@@ -172,14 +172,14 @@ local function face(s: Sculptor, species: string, flesh: Color3, bare: boolean)
 			s.egg("Socket", V(0.36, 0.24, 0.14), C(x * 0.23, 0.06, -0.44) * turn(0, x * -18, x * 24), shade, SMOOTH)
 			s.egg("Eye", V(0.3, 0.17, 0.14), C(x * 0.23, 0.06, -0.49) * turn(0, x * -18, x * 24), Color3.fromRGB(246, 196, 92), Enum.Material.Glass)
 			s.egg("Pupil", V(0.05, 0.15, 0.06), C(x * 0.23, 0.06, -0.55), INK, SMOOTH)
-			for i = 0, 2 do
-				s.egg(
-					"Fin",
-					V(0.09, 1.0 - i * 0.2, 0.34),
-					C(x * (0.43 + i * 0.03), 0.3 - i * 0.24, 0.42 + i * 0.03) * turn(48 + i * 20, 0, x * -13),
-					fin,
-					SMOOTH
-				)
+			for i = 0, 4 do -- a crest of folded fans
+				local lean = 12 + i * 27
+				local long = 1.02 - i * 0.13
+				local a = math.rad(lean)
+				local at = C(x * (0.22 + math.sin(a) * long * 0.42), 0.32 + math.cos(a) * long * 0.46, 0.24) * turn(14, 0, x * -lean)
+				local blade = s.egg("Fin", V(0.32, long, 0.07), at, fin, Enum.Material.Glass)
+				blade.Transparency = 0.12
+				s.egg("FinRib", V(0.05, long * 1.04, 0.1), at, flesh, SMOOTH)
 			end
 		end
 	elseif species == "Brundt" then
@@ -199,17 +199,26 @@ local function face(s: Sculptor, species: string, flesh: Color3, bare: boolean)
 			s.egg("Ear", V(0.24, 0.24, 0.16), C(x * 0.58, 0.06, 0.04), shade, SMOOTH)
 		end
 	elseif species == "Okko" then
-		-- Round, bright and all eyes, with long folded ears
-		s.egg("Skull", V(1.26, 1.08, 1.12), C(0, 0.04, 0), flesh, SMOOTH)
-		s.egg("Muzzle", V(0.52, 0.36, 0.34), C(0, -0.25, -0.44), flesh:Lerp(IVORY, 0.55), SMOOTH)
-		s.egg("Nose", V(0.15, 0.1, 0.1), C(0, -0.15, -0.6), shade, SMOOTH)
-		s.egg("Mouth", V(0.22, 0.04, 0.06), C(0, -0.3, -0.6), shade, SMOOTH)
+		-- A smooth wide skull, tired plum eyes, and banded sensory lobes that curl like a violin's scroll
+		local band = flesh:Lerp(Color3.fromRGB(150, 70, 24), 0.55)
+		s.egg("Skull", V(1.3, 1.12, 1.14), C(0, 0.08, 0), flesh, SMOOTH)
+		s.egg("Jaw", V(0.98, 0.62, 0.9), C(0, -0.26, -0.12), flesh, SMOOTH)
+		s.egg("Mouth", V(0.52, 0.05, 0.12), C(0.02, -0.33, -0.535) * turn(0, 0, 5), shade:Lerp(INK, 0.3), SMOOTH)
 		for _, x in { -1, 1 } do
-			s.egg("Lid", V(0.5, 0.52, 0.26), C(x * 0.3, 0.12, -0.4) * turn(0, x * -20, 0), shade, SMOOTH)
-			s.egg("Eye", V(0.43, 0.45, 0.28), C(x * 0.3, 0.11, -0.44) * turn(0, x * -20, 0), Color3.fromRGB(46, 28, 40), Enum.Material.Glass)
-			s.egg("Glint", V(0.1, 0.12, 0.06), C(x * 0.3 + 0.08, 0.21, -0.57), Color3.new(1, 1, 1), SMOOTH)
-			s.egg("Ear", V(0.17, 0.96, 0.42), C(x * 0.72, -0.05, 0.08) * turn(0, 0, x * 22), flesh, SMOOTH)
-			s.egg("EarInner", V(0.1, 0.72, 0.26), C(x * 0.79, -0.07, 0.02) * turn(0, 0, x * 22), flesh:Lerp(Color3.fromRGB(180, 80, 80), 0.45), SMOOTH)
+			s.egg("Nostril", V(0.035, 0.08, 0.05), C(x * 0.055, -0.11, -0.565) * turn(0, 0, x * -14), INK, SMOOTH)
+			s.egg("Eye", V(0.4, 0.34, 0.26), C(x * 0.3, 0.12, -0.44) * turn(0, x * -20, 0), IVORY, SMOOTH)
+			s.egg("Iris", V(0.27, 0.3, 0.16), C(x * 0.29, 0.1, -0.52) * turn(0, x * -20, 0), Color3.fromRGB(62, 26, 52), Enum.Material.Glass)
+			s.egg("Glint", V(0.07, 0.08, 0.05), C(x * 0.29 + 0.06, 0.16, -0.6), Color3.new(1, 1, 1), SMOOTH)
+			s.egg("Lid", V(0.46, 0.24, 0.32), C(x * 0.3, 0.25, -0.43) * turn(12, x * -20, x * -7), shade, SMOOTH)
+			s.egg("EyeBag", V(0.4, 0.13, 0.22), C(x * 0.3, -0.04, -0.43) * turn(0, x * -20, 0), shade, SMOOTH)
+			-- The lobe: thick at the temple, tightening into a curl beside the jaw
+			for i = 0, 11 do
+				local a = math.rad(110 - i * 38)
+				local reach = 0.36 - i * 0.026
+				local wide = 0.44 - i * 0.024
+				local at = C(x * (0.7 + math.cos(a) * reach), -0.14 + math.sin(a) * reach * 1.25, 0.06)
+				s.egg("Lobe", V(wide, wide, wide * 1.1), at, if i % 2 == 0 then flesh else band, SMOOTH)
+			end
 		end
 	else
 		-- Locked direction: a sculpted steel face, never a screen
@@ -220,11 +229,15 @@ local function face(s: Sculptor, species: string, flesh: Color3, bare: boolean)
 		s.egg("Nose", V(0.1, 0.46, 0.18), C(0, 0.06, -0.59), flesh, METAL)
 		s.egg("BrowPlate", V(0.8, 0.13, 0.24), C(0, 0.24, -0.5), dark, METAL)
 		if bare then
-			s.egg("Crest", V(0.13, 0.7, 1.12), C(0, 0.44, 0.06), BRASS, METAL)
+			s.egg("Crest", V(0.2, 0.5, 1.2), C(0, 0.5, 0.06), flesh, METAL)
+			for _, x in { -1, 1 } do
+				s.egg("CrestWing", V(0.12, 0.42, 0.9), C(x * 0.27, 0.46, 0.16) * turn(-14, 0, x * -16), flesh, METAL)
+				s.egg("CrestLine", V(0.05, 0.4, 0.92), C(x * 0.14, 0.5, 0.1) * turn(-8, 0, x * -8), dark, METAL)
+			end
 		end
 		for _, x in { -1, 1 } do
 			s.egg("Socket", V(0.27, 0.2, 0.16), C(x * 0.2, 0.09, -0.555), INK, METAL)
-			s.egg("Lens", V(0.15, 0.12, 0.1), C(x * 0.2, 0.09, -0.61), Color3.fromRGB(255, 206, 132), Enum.Material.Glass)
+			s.egg("Lens", V(0.15, 0.12, 0.1), C(x * 0.2, 0.09, -0.61), Color3.fromRGB(255, 176, 74), Enum.Material.Neon)
 			s.rod("Audial", 0.16, 0.42, C(x * 0.52, 0.06, 0.04), BRASS, METAL)
 			s.rod("AudialCore", 0.2, 0.22, C(x * 0.53, 0.06, 0.04), dark, METAL)
 		end
@@ -277,7 +290,7 @@ local function tailoring(folder: Folder, model: Model, look: Catalog.Look, flesh
 	local trim, skin = coat:Lerp(INK, 0.38), if steel then METAL else SMOOTH
 	local s = sculptor(folder, model, "UpperTorso")
 	s.egg("Chest", V(1.7 * broad, 1.62, 1.16), C(0, 0.1, 0), coat, CLOTH)
-	s.egg("Yoke", V(2.3 * broad, 0.72, 0.94), C(0, 0.44, 0.02), coat, CLOTH)
+	s.egg("Yoke", V(2.42 * broad, 0.74, 0.92), C(0, 0.36, 0.02), coat, CLOTH)
 	s.egg("Waist", V(1.4 * broad, 1.5, 1.02), C(0, -0.5, 0), coat, CLOTH)
 	s.rod("Neck", 0.6, if look.species == "Brundt" then 0.74 else 0.46, C(0, 0.9, 0.02) * UPRIGHT, if steel then flesh:Lerp(INK, 0.4) else flesh, skin)
 	if steel then
@@ -326,7 +339,7 @@ local function tailoring(folder: Folder, model: Model, look: Catalog.Look, flesh
 		local x = arm.side
 		local inward = -0.4 * x
 		local bulk = if look.species == "Brundt" then 1.22 else 1
-		arm.egg("Shoulder", V(0.64 * bulk, 0.66 * bulk, 0.7 * bulk), C(inward, 0.3, 0), coat, CLOTH)
+		arm.egg("Shoulder", V(0.56 * bulk, 0.62 * bulk, 0.62 * bulk), C(inward, 0.2, 0), coat, CLOTH)
 		arm.rod("Sleeve", 0.98, 0.52 * bulk, C(inward, -0.12, 0) * UPRIGHT, coat, CLOTH)
 		local fore = sculptor(folder, model, `{name}LowerArm`)
 		fore.egg("Elbow", V(0.52 * bulk, 0.56, 0.52 * bulk), C(inward, 0.48, 0), coat, CLOTH)

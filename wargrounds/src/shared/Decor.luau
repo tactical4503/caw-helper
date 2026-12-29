@@ -21,6 +21,7 @@ local IVORY, CREAM = { 226, 214, 188 }, { 244, 234, 210 }
 local BURGUNDY, COPPER, TEAL = { 112, 30, 44 }, { 176, 104, 64 }, { 40, 110, 112 }
 local WALNUT, DARK, BRASS = { 88, 56, 38 }, { 44, 28, 24 }, { 200, 160, 84 }
 local NAVY, STEEL, INK = { 40, 52, 88 }, { 160, 166, 172 }, { 20, 20, 26 }
+local VERDIGRIS = { 74, 140, 122 }
 local GLOW, LEAF, STONE = { 255, 214, 146 }, { 46, 92, 58 }, { 150, 144, 134 }
 
 local Decor = {}
@@ -156,8 +157,11 @@ function Decor.build(add: Add, rugs: { Rug })
 				world.post("SpeedLine", x, y, z, 0.3, 6.5, BRASS, "Metal")
 			end
 			world.post("TurretCap", x, 32.2, z, 1.2, 7.4, NAVY, "Metal")
-			world.egg("TurretDome", x, 32.8, z, 6, 4, 6, COPPER, "Metal")
-			world.post("TurretFinial", x, 36, z, 3.6, 0.3, BRASS, "Metal")
+			world.egg("TurretDome", x, 32.8, z, 6.4, 6, 6.4, VERDIGRIS, "Metal")
+			for i = 0, 3 do -- raised copper seams
+				world.egg("DomeRib", x, 32.8, z, 0.3, 6.25, 6.6, COPPER, "Metal", { ry = i * 45 })
+			end
+			world.post("TurretFinial", x, 37, z, 3.6, 0.3, BRASS, "Metal")
 		end
 	end
 	for _, y in { 12.4, 13.2, 14, 28.4, 29.2 } do
@@ -199,8 +203,8 @@ function Decor.build(add: Add, rugs: { Rug })
 			if i % 2 == 0 then "Concrete" else "Metal"
 		)
 	end
-	world.egg("Meridian", 0, 64.5, 4, 6, 6, 6, COPPER, "Metal")
-	world.box("MeridianRing", 0, 64.5, 4, 9, 0.35, 9, BRASS, "Metal", { shape = "Rod", rz = 66 })
+	world.egg("Meridian", 0, 64.5, 4, 9, 9, 9, COPPER, "Metal")
+	world.box("MeridianRing", 0, 64.5, 4, 0.4, 13, 13, BRASS, "Metal", { shape = "Rod", rz = 66 })
 	world.egg("Beacon", 0, 71, 4, 1.8, 1.8, 1.8, { 255, 120, 90 }, "Neon")
 	for i = 0, 16 do -- roof parapet fins
 		world.box("Parapet", -40 + i * 5, 37.9, 26.2, 1, 2.4, 1, BRASS, "Metal")
@@ -402,6 +406,16 @@ function Decor.build(add: Add, rugs: { Rug })
 		if i ~= 5 and i ~= 6 then
 			world.post("Bottle", x, 4.75, 37.1, 1.1, 0.42, spirits[i % 5 + 1], "Glass", 0.15)
 			world.post("BottleNeck", x, 5.5, 37.1, 0.5, 0.17, spirits[i % 5 + 1], "Glass", 0.15)
+		end
+	end
+	for _, x in { -45, -35 } do -- backlit shelves between the windows
+		world.box("BackBar", x, 7.4, 39.1, 2.9, 7.4, 0.7, WALNUT, "Wood")
+		world.box("BackBarGlow", x, 7.4, 38.72, 2.4, 6.8, 0.06, GLOW, "Neon")
+		for r = 0, 3 do
+			world.box("BackBarShelf", x, 4.3 + r * 1.65, 38.5, 2.7, 0.12, 0.8, BRASS, "Metal")
+			for k = 0, 3 do
+				world.post("Bottle", x - 0.9 + k * 0.6, 4.95 + r * 1.65, 38.4, 1.1, 0.4, spirits[(k + r * 2) % 5 + 1], "Glass", 0.1)
+			end
 		end
 	end
 	sofa(-54, 13, 0, 0, 8, BURGUNDY)
