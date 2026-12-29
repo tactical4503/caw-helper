@@ -20,7 +20,7 @@ static func from_kit(q: Kit) -> ArrayMesh:
 	var B: Kit.Buf = q.bufs[0]; var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = B.P; a[Mesh.ARRAY_NORMAL] = B.N; a[Mesh.ARRAY_TEX_UV] = B.U; a[Mesh.ARRAY_TEX_UV2] = B.L; a[Mesh.ARRAY_COLOR] = B.C; a[Mesh.ARRAY_INDEX] = B.I
 	var x := ArrayMesh.new(); x.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); q.body.free(); q.mi.free(); return x
 func relight() -> void:
-	var g := LightField.gather(global_position + Vector3.UP * .5, zone); var s: Vector3 = g.amb
+	var g = LightField.gather(global_position + Vector3.UP * .5, zone); var s: Vector3 = g.amb
 	for c: Vector3 in g.col: s += c * .75
 	m.set_shader_parameter("dl", s)
 func _process(d: float) -> void:

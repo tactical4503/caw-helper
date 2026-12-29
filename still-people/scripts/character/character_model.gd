@@ -53,7 +53,7 @@ func light(d: float) -> void:
 	if external_light: return
 	_light_t -= d
 	if _light_t <= 0.0 or _lp.is_empty():
-		_light_t = .12; var g := LightField.gather(global_position + Vector3.UP * 1.1, zone)
+		_light_t = .12; var g = LightField.gather(global_position + Vector3.UP * 1.1, zone)
 		if _lp.is_empty(): _lp = g.pos; _lc = g.col; _la = g.amb
 		_tgt = g
 	var k := clampf(d * 7, 0, 1); var tp: Array = _tgt.pos; var tc: Array = _tgt.col

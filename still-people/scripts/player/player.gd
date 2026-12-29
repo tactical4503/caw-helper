@@ -27,7 +27,7 @@ func _physics_process(d: float) -> void:
 		model.speed = 0; model.lean = 0; blocking = false; aiming = false; aim = move_toward(aim, 0, d * 6); gravity(d); velocity.x = move_toward(velocity.x, 0, d * 20); velocity.z = move_toward(velocity.z, 0, d * 20); move_and_slide(); if state in ["attack", "charge"]: set_state("move"); model.stop(); charging = false
 	else: _drive(d)
 func _exposure() -> float:
-	var e := LightField.exposure(global_position + Vector3.UP, zone); if crouching: e *= .62
+	var e = LightField.exposure(global_position + Vector3.UP, zone); if crouching: e *= .62
 	if zone == "out" and crouching and level: for h: Array in level.hides: if h[1] == "out" and h[0].distance_to(global_position) < 1.5: e *= .25; break
 	return clampf(e + (.18 if sprinting else 0.0), .04, 1)
 func _drive(d: float) -> void:
@@ -193,7 +193,7 @@ func _mantling(_d: float) -> void:
 	if u >= 1: set_state("move"); global_position = mant.b
 func _step(k: float) -> void:
 	if level == null: return
-	var sf := level.surface_at(global_position); var m: float = {carpet = .45, grass = .55, lino = .85, wood = 1.0, concrete = .9, asphalt = .8, gravel = 1.2}.get(sf, .8); var r := (1.5 if crouching else (3.0 if k < .35 else (6.5 if not sprinting else 11.0))) * m; last_step_r = r; Sfx.play("step_" + sf, global_position, lerpf(-22, -5, clampf(r / 9, 0, 1))); Game.make_noise(global_position, r, "step", self)
+	var sf = level.surface_at(global_position); var m: float = {carpet = .45, grass = .55, lino = .85, wood = 1.0, concrete = .9, asphalt = .8, gravel = 1.2}.get(sf, .8); var r := (1.5 if crouching else (3.0 if k < .35 else (6.5 if not sprinting else 11.0))) * m; last_step_r = r; Sfx.play("step_" + sf, global_position, lerpf(-22, -5, clampf(r / 9, 0, 1))); Game.make_noise(global_position, r, "step", self)
 ## after a few quiet seconds the look's Personality shows: its idle plays until anything happens
 func _idle(d: float, busy: bool) -> void: still = 0.0 if busy else still + d; model.set_base(CharacterModel.IDLES.get(Game.s.recipe.get("persona", {}).get("nature", "plain"), "") if still > 3.0 else "")
 # ---- camera
@@ -208,7 +208,7 @@ func camera(d: float) -> void:
 		var t := lock.chest() - from; yaw = lerp_angle(yaw, atan2(-t.x, -t.z), 1 - exp(-9 * d)); pitch = lerpf(pitch, clampf(atan2(t.y, Vector2(t.x, t.z).length()) - .1 * (1 - aim), -.6, .4), 1 - exp(-6 * d))
 	_side = lerpf(_side, side, 1 - exp(-10 * d)); shake = maxf(shake - d * 3.2, 0); var hgt := (1.0 if crouching else 1.52) * (model.height() / 1.78 if model.bb else 1.0)
 	var a := smoothstep(0, 1, aim); var piv := global_position + Vector3(0, lerpf(hgt, hgt + .04, a), 0); var b := Basis.from_euler(Vector3(pitch, yaw, 0)); var sp := get_world_3d().direct_space_state; var inside := zone != "out"
-	var sx := _side * lerpf(.46, .52, a) + lean * .5; var o1 := _cast(sp, piv, piv + b.x * sx, .13); var want := lerpf(1.75 if inside else 2.35, .95, a) + (.35 if lock else 0.0); var end := _cast(sp, o1, o1 + b.z * want + Vector3(0, .08, 0), .14); var top := level.ceiling(o1) - .16 if level else INF; if end.y > top and o1.y < top: end = o1 + (end - o1) * (top - o1.y) / (end.y - o1.y)
+	var sx := _side * lerpf(.46, .52, a) + lean * .5; var o1 := _cast(sp, piv, piv + b.x * sx, .13); var want := lerpf(1.75 if inside else 2.35, .95, a) + (.35 if lock else 0.0); var end := _cast(sp, o1, o1 + b.z * want + Vector3(0, .08, 0), .14); var top = level.ceiling(o1) - .16 if level else INF; if end.y > top and o1.y < top: end = o1 + (end - o1) * (top - o1.y) / (end.y - o1.y)
 	var got := o1.distance_to(end); _dist = got if got < _dist else lerpf(_dist, got, 1 - exp(-6 * d))
 	cam.global_position = o1 + (end - o1).normalized() * _dist if got > .02 else o1; var sh = shake * shake * .035 * Cfg.v.shake; cam.global_basis = b * Basis.from_euler(Vector3(randf_range(-sh, sh), randf_range(-sh, sh), randf_range(-sh, sh) - lean * .05)); cam.fov = lerpf(Cfg.v.fov + (4.0 if sprinting else 0.0), 46, a); model.set_fade(clampf(1.25 - cam.global_position.distance_to(global_position + Vector3(0, hgt, 0)) * 1.7, 0, .85)); if level: level.follow(cam.global_position)
 var _sh: SphereShape3D

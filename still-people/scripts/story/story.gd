@@ -88,9 +88,9 @@ func talk(n: NPC, L: Array) -> void:
 var cam2 := Camera3D.new(); var lit: Fighter; var lit_was := 0.0
 func shot(n: Fighter, dist := 1.5) -> bool:
 	if cam2.get_parent() == null: add_child(cam2); cam2.near = .05
-	var h: Vector3 = n.global_position + Vector3.UP * n.model.height() * .9; var fw: Vector3 = (p.global_position - n.global_position) if n != p else n.fwd(); fw.y = 0; fw = fw.normalized() if fw.length() > .1 else n.fwd(); var sp := level.get_world_3d().direct_space_state; var best := Vector3.INF; var bl := 0.0
+	var h: Vector3 = n.global_position + Vector3.UP * n.model.height() * .9; var fw: Vector3 = (p.global_position - n.global_position) if n != p else n.fwd(); fw.y = 0; fw = fw.normalized() if fw.length() > .1 else n.fwd(); var sp = level.get_world_3d().direct_space_state; var best := Vector3.INF; var bl := 0.0
 	for a: float in ([.32, -.32, .7, -.7, 1.1, -1.1] if n != p else [2.0, -2.0, 1.3, -1.3, .6, -.6]):
-		var dir := fw.rotated(Vector3.UP, a); var q := PhysicsRayQueryParameters3D.create(h, h + dir * (dist + .25), 3); var r := sp.intersect_ray(q); var l: float = dist if r.is_empty() else h.distance_to(r.position) - .25; if l > bl + .15: bl = l; best = h + dir * l; if l >= dist - .01: break
+		var dir := fw.rotated(Vector3.UP, a); var q := PhysicsRayQueryParameters3D.create(h, h + dir * (dist + .25), 3); var r = sp.intersect_ray(q); var l: float = dist if r.is_empty() else h.distance_to(r.position) - .25; if l > bl + .15: bl = l; best = h + dir * l; if l >= dist - .01: break
 	if bl < .75: return false
 	lit = n; lit_was = n.model.rim; n.model.rim = maxf(lit_was, .2)
 	cam2.global_position = best + Vector3.UP * .04; cam2.fov = 40; cam2.look_at(h, Vector3.UP); var sz: float = bl * .2; cam2.look_at(h - cam2.global_basis.x * sz - Vector3.UP * bl * .17, Vector3.UP); cam2.current = true; if n != p: p.model.visible = best.distance_to(p.global_position + Vector3.UP * 1.4) > 1.0

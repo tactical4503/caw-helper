@@ -2,7 +2,7 @@ extends Node3D
 # Bakes assets/nav.res from the level's static colliders and checks that every room can reach every other room.
 func _ready() -> void:
 	var l := Level.new(); add_child(l); l.build(); await get_tree().physics_frame
-	var n := NavigationMesh.new(); n.cell_size = .125; n.cell_height = .1; n.agent_radius = .25; n.agent_height = 1.6; n.agent_max_climb = .3; n.agent_max_slope = 46; n.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS; n.geometry_collision_mask = 1; n.region_min_size = 40; n.filter_baking_aabb = AABB(Vector3(-59, -1.6, -37), Vector3(177, 5.0, 61))
+	var n := NavigationMesh.new(); n.cell_size = .125; n.cell_height = .1; n.agent_radius = .25; n.agent_height = 1.6; n.agent_max_climb = .3; n.agent_max_slope = 46; n.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS; n.geometry_collision_mask = 1; n.region_min_size = 40; n.filter_baking_aabb = AABB(Vector3(-59.5, -3.2, -37), Vector3(178, 12, 134))
 	var g := NavigationMeshSourceGeometryData3D.new(); var t := Time.get_ticks_msec(); NavigationServer3D.parse_source_geometry_data(n, g, l); NavigationServer3D.bake_from_source_geometry_data(n, g); print("bake ms ", Time.get_ticks_msec() - t, " polys ", n.get_polygon_count()); ResourceSaver.save(n, "res://assets/nav.res", ResourceSaver.FLAG_COMPRESS)
 	var map := get_world_3d().navigation_map; NavigationServer3D.map_set_cell_size(map, .125); NavigationServer3D.map_set_cell_height(map, .1); l.nav.navigation_mesh = n; while NavigationServer3D.map_get_iteration_id(map) < 2: await get_tree().physics_frame
 	for i in 20: await get_tree().physics_frame

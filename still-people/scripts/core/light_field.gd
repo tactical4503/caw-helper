@@ -4,23 +4,31 @@ class_name LightField
 class L:
 	var pos: Vector3; var col: Color; var r: float; var zones: Array; var on := true; var group := ""; var power := 1.0; var flicker := 0.0
 static var lights: Array[L] = []
+static var _none: Array[L] = []
 static var ambient := {}            # zone -> Color (linear)
 static var sun_dir := Vector3(-0.5, 0.7, 0.45); static var sun_col := Color(0, 0, 0)
 static var default_amb := Color(0.1, 0.09, 0.14)
 
-static func clear() -> void: lights.clear(); ambient.clear()
+static var _by := {}               # zone -> lit lights, rebuilt after any change
+static func clear() -> void: lights.clear(); ambient.clear(); _by = {}
 static func add(pos: Vector3, hex: String, r: float, power: float, zones: Array, group := "") -> L:
-	var l := L.new(); l.pos = pos; l.col = soft(hex); l.r = r * 1.15; l.power = power * 2.1; l.zones = zones; l.group = group; lights.append(l); return l
+	var l := L.new(); l.pos = pos; l.col = soft(hex); l.r = r * 1.15; l.power = power * 2.1; l.zones = zones; l.group = group; lights.append(l); _by = {}; return l
 ## artist colour -> light colour: keeps hue but never crushes the other channels to black
 static func soft(hex: String) -> Color: var a := Color(hex); var q := a.srgb_to_linear(); return q.lerp(a, .5)
 static func set_group(g: String, on: bool) -> void:
 	for l in lights:
 		if l.group == g: l.on = on
+	_by = {}
 static func in_zone(zone: String) -> Array[L]:
-	var o: Array[L] = []
-	for l in lights:
-		if l.on and l.zones.has(zone): o.append(l)
-	return o
+	if _by.is_empty() and lights.size():
+		var d := {}
+		for l in lights:
+			if not l.on: continue
+			for z: String in l.zones:
+				if not d.has(z): var e: Array[L] = []; d[z] = e
+				d[z].append(l)
+		_by = d
+	var o: Array[L] = _by.get(zone, _none); return o.duplicate()
 static func amb(zone: String) -> Color: return ambient.get(zone, default_amb)
 static func bake_point(p: Vector3, n: Vector3, zone: String, set_: Array[L]) -> Vector3:
 	var a := amb(zone); var k := 0.8 + 0.2 * n.y; var o := Vector3(a.r, a.g, a.b) * k

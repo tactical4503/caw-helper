@@ -54,19 +54,22 @@ static func cut(ops: Array, ax: String, at: float, lo: float, hi: float, y0: flo
 ## one wall face. at = finished face, line = centre line. sgn = direction the face looks along its axis.
 func wall(ax: String, at: float, line: float, lo: float, hi: float, y0: float, y1: float, sgn: float, bands: Array, ops: Array, ao := Callable(), trim := "", col := true) -> void:
 	var n := Vector3(sgn, 0, 0) if ax == "x" else Vector3(0, 0, sgn); var P := func(t: float, y: float) -> Vector3: return Vector3(at, y, t) if ax == "x" else Vector3(t, y, at)
-	var rects := []; var t := lo; var hs := cut(ops, ax, line, lo, hi, y0, y1)
+	var rects := []; var hs := cut(ops, ax, line, lo, hi, y0, y1); var br := [lo, hi] # columns between door edges; doors may stand one above another
+	for q: Op in hs: br.append(clampf(q.c0, lo, hi)); br.append(clampf(q.c1, lo, hi))
+	br.sort()
+	for i in br.size() - 1:
+		var a: float = br[i]; var b: float = br[i + 1]; if b - a < .002: continue
+		var y := y0; var here := hs.filter(func(q: Op) -> bool: return q.c0 < (a + b) / 2 and q.c1 > (a + b) / 2); here.sort_custom(func(p: Op, q: Op) -> bool: return p.y0 < q.y0)
+		for q: Op in here:
+			if q.y0 > y + .01: rects.append([a, b, y, q.y0])
+			y = maxf(y, q.y1)
+		if y < y1 - .01: rects.append([a, b, y, y1])
 	for q: Op in hs:
-		var a := maxf(q.c0, lo); var b := minf(q.c1, hi)
-		if a > t: rects.append([t, a, y0, y1])
-		if q.y0 > y0 + .01: rects.append([a, b, y0, q.y0])
-		if q.y1 < y1 - .01: rects.append([a, b, q.y1, y1])
-		t = maxf(t, b)
 		# reveals to the centre line
 		var dp := Vector3(line - at, 0, 0) if ax == "x" else Vector3(0, 0, line - at); var al := Vector3(0, 0, 1) if ax == "x" else Vector3(1, 0, 0); var h := minf(q.y1, y1) - maxf(q.y0, y0); var jl: String = trim if trim != "" else bands[0][0]; var jt: Color = Color("#8a7a66") if trim != "" else bands[0][1]
 		grid(P.call(q.c0, q.y1), dp, Vector3(0, -h, 0), al, jl, jt); grid(P.call(q.c1, q.y1), dp, Vector3(0, -h, 0), -al, jl, jt); grid(P.call(q.c0, q.y1), dp, al * (q.c1 - q.c0), Vector3.DOWN, jl, jt)
 		if q.y0 > y0 + .05: grid(P.call(q.c0, q.y0), dp, al * (q.c1 - q.c0), Vector3.UP, jl, jt)
 		if trim != "" and q.trim: for e: Array in [[q.c0 - .09, q.c0, maxf(q.y0, y0), q.y1 + .09], [q.c1, q.c1 + .09, maxf(q.y0, y0), q.y1 + .09], [q.c0, q.c1, q.y1, q.y1 + .09]]: grid((P.call(e[0], e[3]) as Vector3) + n * .015, al * (e[1] - e[0]), Vector3(0, e[2] - e[3], 0), n, trim, Color("#a89880"), 1.0, 3.0)
-	if t < hi: rects.append([t, hi, y0, y1])
 	for r: Array in rects:
 		if col: var th := absf(at - line) + .02; var mid := (at + line) / 2; solid(Vector3(mid, (r[2] + r[3]) / 2, (r[0] + r[1]) / 2) if ax == "x" else Vector3((r[0] + r[1]) / 2, (r[2] + r[3]) / 2, mid), Vector3(th, r[3] - r[2], r[1] - r[0]) if ax == "x" else Vector3(r[1] - r[0], r[3] - r[2], th))
 		var yb := y0
@@ -78,13 +81,40 @@ func room(x0: float, x1: float, z0: float, z1: float, y: float, h: float, s: Dic
 	var bx := Vector3((x0 + x1) / 2, y + h / 2, (z0 + z1) / 2); var hx := Vector3(x1 - x0, h, z1 - z0) / 2; var ao := func(p: Vector3) -> float:
 		var d := (hx - (p - bx).abs()).max(Vector3.ZERO); var e := [d.x, d.y, d.z]; e.sort(); return clampf(.5 + .55 * e[1], .5, 1.0)
 	var sk: String = s.get("skip", "")
-	if not sk.contains("f"): grid(Vector3(x0, y, z0), Vector3(x1 - x0, 0, 0), Vector3(0, 0, z1 - z0), Vector3.UP, s.floor, s.get("ftint", Color.WHITE), s.get("fuv", .5), 1.0, 2 if s.get("wet", false) else 0, ao, Vector2(x0, z0) * s.get("fuv", .5)); solid(Vector3(bx.x, y - .15, bx.z), Vector3(hx.x * 2, .3, hx.z * 2))
-	if s.get("ceil", "") != "": grid(Vector3(x0, y + h, z0), Vector3(x1 - x0, 0, 0), Vector3(0, 0, z1 - z0), Vector3.DOWN, s.ceil, s.get("ctint", Color("#c8c0b0")), .5, 1.2, 0, ao)
+	if not sk.contains("f"):
+		for q: Array in around(x0, x1, z0, z1, s.get("hole", [])): grid(Vector3(q[0], y, q[2]), Vector3(q[1] - q[0], 0, 0), Vector3(0, 0, q[3] - q[2]), Vector3.UP, s.floor, s.get("ftint", Color.WHITE), s.get("fuv", .5), 1.0, 2 if s.get("wet", false) else 0, ao, Vector2(q[0], q[2]) * s.get("fuv", .5)); solid(Vector3((q[0] + q[1]) / 2, y - .12, (q[2] + q[3]) / 2), Vector3(q[1] - q[0], .24, q[3] - q[2]))
+		if s.has("hole"): var q: Array = s.hole; var dn := Vector3(0, -.3, 0); for e: Array in [[Vector3(q[0], y, q[2]), Vector3(q[1] - q[0], 0, 0), Vector3(0, 0, 1)], [Vector3(q[0], y, q[3]), Vector3(q[1] - q[0], 0, 0), Vector3(0, 0, -1)], [Vector3(q[0], y, q[2]), Vector3(0, 0, q[3] - q[2]), Vector3(1, 0, 0)], [Vector3(q[1], y, q[2]), Vector3(0, 0, q[3] - q[2]), Vector3(-1, 0, 0)]]: grid(e[0], e[1], dn, e[2], "wood_dark", Color("#a09080"), .5, 3)
+	if s.get("ceil", "") != "":
+		for q: Array in around(x0, x1, z0, z1, s.get("chole", [])): grid(Vector3(q[0], y + h, q[2]), Vector3(q[1] - q[0], 0, 0), Vector3(0, 0, q[3] - q[2]), Vector3.DOWN, s.ceil, s.get("ctint", Color("#c8c0b0")), .5, 1.2, 0, ao)
 	var b: Array = s.bands.duplicate(true); b[-1][2] = h; var tr: String = s.get("trim", "wood_dark")
 	if not sk.contains("w"): wall("x", x0 + T, x0, z0 + T, z1 - T, y, y + h, 1, b, ops, ao, tr)
 	if not sk.contains("e"): wall("x", x1 - T, x1, z0 + T, z1 - T, y, y + h, -1, b, ops, ao, tr)
 	if not sk.contains("n"): wall("z", z0 + T, z0, x0 + T, x1 - T, y, y + h, 1, b, ops, ao, tr)
 	if not sk.contains("s"): wall("z", z1 - T, z1, x0 + T, x1 - T, y, y + h, -1, b, ops, ao, tr)
+## a floor with a stairwell in it, as up to four pieces
+static func around(x0: float, x1: float, z0: float, z1: float, h: Array) -> Array:
+	if h.is_empty(): return [[x0, x1, z0, z1]]
+	return [[x0, x1, z0, h[2]], [x0, x1, h[3], z1], [x0, h[0], h[2], h[3]], [h[1], x1, h[2], h[3]]].filter(func(q: Array) -> bool: return q[1] - q[0] > .02 and q[3] - q[2] > .02)
+func quad4(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, layer: String, tint: Color, uvm := .5) -> void: # any flat four-sided piece; texture runs level
+	var B: Buf = bufs[0]; var i := B.P.size(); var u := Vector3.UP.cross(n).normalized(); if u.length() < .1: u = Vector3.RIGHT
+	var v := n.cross(u); for p: Vector3 in [a, b, c, d]: B.P.append(p); B.N.append(n); B.U.append(Vector2(p.dot(u), -p.dot(v)) * uvm); B.L.append(Vector2(Lib.wl(layer), 0)); B.C.append(tint)
+	var fl := (c - a).cross(b - a).dot(n) < 0; B.I.append_array(PackedInt32Array([i, i + 2, i + 1, i, i + 3, i + 2] if fl else [i, i + 1, i + 2, i, i + 2, i + 3]))
+func gable2(x0: float, x1: float, z0: float, z1: float, y: float, h: float, layer: String, tint: Color, wl: String, wt: Color, over := .45, trim := Color("#cfc6b4")) -> void: # ridge along z
+	var xm := (x0 + x1) / 2; var run := (x1 - x0) / 2; var k := (run + over) / run
+	for s in [-1, 1]:
+		var e := Vector3(s * (run + over), -h * k, 0); var n := Vector3(s * h, run, 0).normalized(); var L := Vector3(0, 0, z1 - z0 + over * 2); var o := Vector3(xm, y + h, z0 - over); grid(o, L, e, n, layer, tint, .5, 1.5); grid(o - Vector3(0, .08, 0), L, e, -n, "wood", Color("#6a6058"), .5, 3); grid(o + e, L, Vector3(0, -.14, 0), Vector3(s, 0, 0), "wood", trim, .5, 3)
+		for q: Array in [[z0 - over, -1.0], [z1 + over, 1.0]]: grid(Vector3(xm, y + h, q[0]), e, Vector3(0, -.16, 0), Vector3(0, 0, q[1]), "wood", trim, .5, 3)
+	for q: Array in [[z0 - T, -1.0], [z1 + T, 1.0]]: quad4(Vector3(x0 - T, y, q[0]), Vector3(xm, y + h, q[0]), Vector3(xm, y + h, q[0]), Vector3(x1 + T, y, q[0]), Vector3(0, 0, q[1]), wl, wt)
+func hip(x0: float, x1: float, z0: float, z1: float, y: float, h: float, inset: float, layer: String, tint: Color, over := .5) -> void:
+	x0 -= over; x1 += over; z0 -= over; z1 += over; var zm := (z0 + z1) / 2; var a := Vector3(x0, y, z0); var b := Vector3(x1, y, z0); var c := Vector3(x1, y, z1); var d := Vector3(x0, y, z1); var r0 := Vector3(x0 + inset, y + h, zm); var r1 := Vector3(x1 - inset, y + h, zm)
+	for q: Array in [[a, b, r1, r0], [c, d, r0, r1], [b, c, r1, r1], [d, a, r0, r0]]: var n: Vector3 = (q[1] - q[0] as Vector3).cross(q[2] - q[0]).normalized(); n = n if n.y > 0 else -n; quad4(q[0], q[1], q[2], q[3], n, layer, tint)
+	grid(a, Vector3(x1 - x0, 0, 0), Vector3(0, 0, z1 - z0), Vector3.DOWN, "wood", Color("#6a6058"), .5, 4); for q: Array in [[a, Vector3(x1 - x0, 0, 0), Vector3(0, 0, -1)], [d, Vector3(x1 - x0, 0, 0), Vector3(0, 0, 1)], [a, Vector3(0, 0, z1 - z0), Vector3(-1, 0, 0)], [b, Vector3(0, 0, z1 - z0), Vector3(1, 0, 0)]]: grid(q[0] + Vector3(0, .1, 0), q[1], Vector3(0, -.22, 0), q[2], "wood", Color("#cfc6b4"), .5, 4)
+func rail(a: Vector3, b: Vector3, tint: Color, h := .92, post := true) -> void: # balusters between two points at the same height
+	var d := b - a; var L := d.length(); if L < .1: return
+	var ax := absf(d.x) > absf(d.z); var bar := Vector3(L, .06, .08) if ax else Vector3(.08, .06, L); for y: float in [.1, h]: block((a + b) / 2 + Vector3(0, y, 0), bar, "wood", tint, .5, false)
+	var n := maxi(2, roundi(L / .24)); for i in range(1, n): block(a + d * i / n + Vector3(0, h / 2 + .05, 0), Vector3(.035, h - .08, .035), "wood", tint, .5, false)
+	if post: for p: Vector3 in [a, b]: block(p + Vector3(0, h / 2 + .05, 0), Vector3(.1, h + .1, .1), "wood", tint, .5, false)
+	solid((a + b) / 2 + Vector3(0, h / 2, 0), Vector3(L, h, .08) if ax else Vector3(.08, h, L))
 func shell(x0: float, x1: float, z0: float, z1: float, y0: float, y1: float, layer: String, tint: Color, uvm: float, ops: Array) -> void: # outside faces
 	var b := [[layer, tint, y1 - y0, uvm]]; var ao := func(p: Vector3) -> float: return clampf(.55 + (p.y - y0) * .5, .55, 1.0) * clampf(.7 + (y1 - p.y) * .35, .7, 1.0)
 	wall("x", x0 - T, x0, z0 - T, z1 + T, y0, y1, -1, b, ops, ao, ""); wall("x", x1 + T, x1, z0 - T, z1 + T, y0, y1, 1, b, ops, ao, ""); wall("z", z0 - T, z0, x0 - T, x1 + T, y0, y1, -1, b, ops, ao, ""); wall("z", z1 + T, z1, x0 - T, x1 + T, y0, y1, 1, b, ops, ao, "")
@@ -105,15 +135,18 @@ func steps(x0: float, x1: float, za: float, zb: float, ya: float, yb: float, n: 
 
 # ---- light baking
 func bake() -> void: # thread safe: touches only this zone's buffers
-	var ls := LightField.in_zone(zone); var near: Array[LightField.L] = []
+	var ls = LightField.in_zone(zone); var near: Array[LightField.L] = []
 	var box := AABB(); var got := false
 	for B: Buf in bufs: for p in B.P: box = box.expand(p) if got else AABB(p, Vector3.ZERO); got = true
 	bounds = box
 	for l in ls: if box.grow(l.r).has_point(l.pos): near.append(l)
 	for B: Buf in bufs:
 		B.G.resize(B.P.size()); for i in B.P.size(): B.G[i] = LightField.bake_point(B.P[i], B.N[i], zone, near)
+func attach() -> void: if mi.get_parent() == null: add_child(mi); add_child(body)
+var stale := true
 func commit() -> void:
-	if mi.get_parent() == null: add_child(mi); add_child(body)
+	stale = false
+	attach()
 	var m := ArrayMesh.new(); tris = 0
 	for k in 2:
 		var B: Buf = bufs[k]; if B.P.is_empty(): continue
@@ -123,7 +156,7 @@ func commit() -> void:
 		var mat := Lib.world_mat
 		if k == 1:
 			if wet_mat == null: wet_mat = Lib.new_world_mat()
-			mat = wet_mat; var c := bounds.get_center(); var L := LightField.in_zone(zone); L.sort_custom(func(x: LightField.L, y: LightField.L) -> bool: return x.pos.distance_squared_to(c) < y.pos.distance_squared_to(c)); var ps := PackedVector3Array(); var cs := PackedVector3Array()
+			mat = wet_mat; var c := bounds.get_center(); var L = LightField.in_zone(zone); L.sort_custom(func(x: LightField.L, y: LightField.L) -> bool: return x.pos.distance_squared_to(c) < y.pos.distance_squared_to(c)); var ps := PackedVector3Array(); var cs := PackedVector3Array()
 			for i in mini(8, L.size()): ps.append(L[i].pos); cs.append(Vector3(L[i].col.r, L[i].col.g, L[i].col.b) * minf(L[i].power, 1.6) * .8)
 			mat.set_shader_parameter("wl_n", ps.size()); ps.resize(8); cs.resize(8); mat.set_shader_parameter("wl_pos", ps); mat.set_shader_parameter("wl_col", cs)
 		m.surface_set_material(m.get_surface_count() - 1, mat)
