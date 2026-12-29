@@ -27,12 +27,12 @@ void fragment() {
 	vec2 px = mod(floor(FRAGCOORD.xy), 4.0); float bayer = fract((px.x * 2.0 + px.y * 3.0 + mod(px.x * px.y, 2.0) * 5.0) / 8.0) + 0.06;
 	if (fade > 0.0 && bayer < fade) discard;
 	if (ghost.a > 0.0 && bayer < 0.45) discard;
-	vec3 a = mix(lin(COLOR.rgb), lin(c2.rgb), t.g) * t.r * t.r * 1.1;
+	vec3 a = mix(lin(COLOR.rgb), lin(c2.rgb), t.g) * t.r * (0.35 + 0.65 * t.r) * 1.3 + vec3(0.006) * t.r;
 	if (gloss > 1.5) a = mix(a, vec3(0.72, 0.66, 0.56) * t.r, t.b); else a = mix(a, vec3(0.045, 0.03, 0.02), t.b * c2.a);
 	vec3 c = a * lit;
 	if (gloss > 0.01) {
 		vec3 n = normalize(wn), e = normalize(CAMERA_POSITION_WORLD - wp); float g = gloss > 1.5 ? t.b * 0.6 : gloss;
-		for (int i = 0; i < 4; i++) { vec3 h = normalize(normalize(l_pos[i] - wp) + e); float s = pow(max(dot(n, h), 0.0), 10.0 + 40.0 * g); c += l_col[i] * floor(s * 3.0 + 0.5) / 3.0 * g * (0.2 + 0.6 * t.r); }
+		for (int i = 0; i < 4; i++) { vec3 h = normalize(normalize(l_pos[i] - wp) + e); float s = pow(max(dot(n, h), 0.0), 10.0 + 40.0 * g); c += l_col[i] * floor(s * 3.0 + 0.5) / 3.0 * g * (0.12 + 0.42 * t.r); }
 		c += amb * g * 0.35 * pow(1.0 - max(dot(n, e), 0.0), 3.0);
 	}
 	c = mix(c, sp_fog.rgb, fogk * 0.92);

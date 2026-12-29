@@ -37,6 +37,7 @@ const D := {
 }
 const BONE := {hp = 0, sp = 1, ch = 2, nk = 3, hd = 4, al = 5, fl = 6, hl = 7, ar = 8, fr = 9, hr = 10, tl = 11, sl = 12, tr = 14, sr = 15}
 static func sample(clip: String, t: float) -> Dictionary:
+	if not D.has(clip): push_error("no clip " + clip); clip = "use"
 	var c: Dictionary = D[clip]; var K: Array = c.keys
 	if c.get("loop", false): t = fposmod(t, c.len)
 	t = clampf(t, 0, c.len); var i := 0

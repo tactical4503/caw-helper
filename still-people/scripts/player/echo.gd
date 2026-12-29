@@ -7,7 +7,9 @@ func setup(r: Array, p: Player) -> void:
 func freeze() -> void: frozen = 4.0; Sfx.play("tune_blue", global_position)
 func chest() -> Vector3: return global_position + Vector3.UP * 1.1
 func _physics_process(d: float) -> void:
-	if frozen > 0: frozen -= d; model.speed = 0; if Engine.get_physics_frames() % 40 == 0: Game.make_noise(global_position, 7, "echo", self); return
+	if frozen > 0:
+		frozen -= d; model.speed = 0; if Engine.get_physics_frames() % 40 == 0: Game.make_noise(global_position, 7, "echo", self)
+		return
 	t += d; var i := int(t * 20); if i >= rec.size() - 1: Fx.burst(get_parent(), chest(), "#7a90ff", 12); queue_free(); return
 	var a: Array = rec[i]; var b: Array = rec[i + 1]; var u := t * 20 - i; global_position = (a[0] as Vector3).lerp(b[0], u); model.rotation.y = lerp_angle(a[1], b[1], u); model.speed = a[2]; model.crouch = a[3]; model.move = a[6]; model.zone = owner_p.zone; zone = owner_p.zone; model.set_fade(clampf((t * 20 - rec.size() + 14) / 14.0, 0, 1))
 	if a[4] != "" and model.clip != a[4]: model.play(a[4]); model.clip_t = a[5]

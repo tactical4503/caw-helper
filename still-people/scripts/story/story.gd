@@ -9,7 +9,7 @@ func m(k: String) -> Vector3: return level.mark(k)
 func add(at: Variant, label: Variant, fn: Callable, mesh := "", o := {}) -> Usable:
 	var pos: Vector3 = m(at) if at is String else at; var z: String = level.marks[at][1] if at is String else level.zone_at(pos); var u := Usable.new().setup(pos, label, fn, z, mesh, o); level.add_child(u); props.append(u); return u
 func who(id: String, rec: String, mark: Variant, yaw := 0.0, kind := "res") -> NPC:
-	var pos: Vector3 = m(mark) if mark is String else mark; pos.y = floorf(pos.y * 10 + .5) / 10 if mark is String and pos.y < .4 else pos.y; var n := Cast.npc(kind, id, rec, pos + Vector3(0, .05, 0), yaw, level); level.add_child(n); npcs[id] = n; return n
+	var pos: Vector3 = m(mark) if mark is String else mark; pos.y = floorf(pos.y * 10 + .5) / 10 if mark is String and pos.y < .4 else pos.y; var n = Cast.npc(kind, id, rec, pos + Vector3(0, .05, 0), yaw, level); level.add_child(n); npcs[id] = n; return n
 func clear() -> void:
 	for n: Node in npcs.values() + props: if is_instance_valid(n): n.queue_free()
 	npcs = {}; props = []; ring_at = ""; bus_t = -1; alma = null; ui.hud.boss = null; if bus: bus.queue_free(); bus = null
@@ -59,12 +59,12 @@ func _phones() -> void:
 	for q: String in ["office_phone", "street_phone", "lot_phone", "a_phone", "b_phone", "c_phone"]: add(q, func() -> String: return "Answer" if ring_at == q else "Pick up the receiver", func() -> void: phone(q))
 func _things(st: String) -> void:
 	_phones(); add("booth", "Fitting booth: change your look", func() -> void: ui.creator(), "", {r = 1.9}); add("office_board", "Rehearse a closed contract", rehearse, "", {cond = func() -> bool: return stage() == "free" and not Game.rehearsal}); add("june", "", Callable(), "").on = false
-	add("a_table", "Read the rental receipt", func() -> void: await words([["", "THREE FOLDING CHAIRS. Rented to number nine, October 31. The same receipt, sixteen times, sixteen years."], ["Kit", "Who sits in the third one?"]]); proof("chair"), "acc_ticketroll", {once = true, cond = func() -> bool: return st == "nine" and not Game.has("chair"), s = 1.6})
-	add("b_bedside", "Take the postcards", func() -> void: await words([["", "Alder Street, 1983. Alder Street, 1991. Alder Street, tomorrow. All in your handwriting. All addressed to number nine."]]); proof("postcard"); _wake_coat(), "tape_deck", {once = true, cond = func() -> bool: return st == "nine" and not Game.has("postcard"), s = .01})
+	add("a_table", "Read the rental receipt", func() -> void: await words([["", "THREE FOLDING CHAIRS. Rented to number nine, October 31. The same receipt, sixteen times, sixteen years."], ["Kit", "Who sits in the third one?"]]); proof("chair"), "sheet_paper", {once = true, cond = func() -> bool: return st == "nine" and not Game.has("chair")})
+	add(m("b_bed") + Vector3(-1.4, .62, 1.5), "Take the postcards", func() -> void: await words([["", "Alder Street, 1983. Alder Street, 1991. Alder Street, tomorrow. All in your handwriting. All addressed to number nine."]]); proof("postcard"); _wake_coat(), "sheet_postcards", {once = true, r = 2.1, cond = func() -> bool: return st == "nine" and not Game.has("postcard")})
 	add("c_wash", "Pick up the parcel", func() -> void: await words([["", "UNDELIVERABLE, says the stamp. It is addressed to number nine. It is warm on one side, as if someone has been sitting next to it."]]); proof("parcel"), "parcel", {once = true, cond = func() -> bool: return st == "nine" and not Game.has("parcel")})
-	add("b_bench", "Take the folding rule", func() -> void: Game.give("folding"), "w_folding2", {once = true, s = .8, cond = func() -> bool: return not Game.has("folding")}); add("c_bedside", "Take the office mints", func() -> void: Game.setf("mints_c"); Game.give("mints", 2), "tape_deck", {once = true, s = .5, cond = func() -> bool: return not f("mints_c")}); add("a_bedside", "Take the pattern shears", func() -> void: Game.give("shears"), "w_shears", {once = true, cond = func() -> bool: return not Game.has("shears")})
-	add("office_bench", "Take the tuning fork", func() -> void: Game.give("fork"); hint("fork", "Hold %s to raise the fork. Tap the shot to make a noise over there. Hold the shot and let go for a bolt. %s changes the tuning." % [Cfg.label("aim"), Cfg.label("tuning")]), "w_fork", {once = true, s = 1.4, cond = func() -> bool: return f("receiver") and not Game.has("fork")})
-	add("b_up", "", Callable()).on = false; add(m("b_bed") + Vector3(1.6, .9, .9), "Press play on the recorder", tape_replay, "", {cond = func() -> bool: return st == "nine" and not f("replay")})
+	add("b_bench", "Take the folding rule", func() -> void: Game.give("folding"), "w_folding2", {once = true, s = .8, pitch = 90, yaw = 90, cond = func() -> bool: return not Game.has("folding")}); add("c_bedside", "Take the office mints", func() -> void: Game.setf("mints_c"); Game.give("mints", 2), "sheet_tins", {once = true, cond = func() -> bool: return not f("mints_c")}); add("a_bedside", "Take the pattern shears", func() -> void: Game.give("shears"), "w_shears", {once = true, pitch = 90, cond = func() -> bool: return not Game.has("shears")})
+	add("office_bench", "Take the tuning fork", func() -> void: Game.give("fork"); hint("fork", "Hold %s to raise the fork. Tap the shot to make a noise over there. Hold the shot and let go for a bolt. %s changes the tuning." % [Cfg.label("aim"), Cfg.label("tuning")]), "w_fork", {once = true, s = 1.2, pitch = 90, yaw = 90, cond = func() -> bool: return f("receiver") and not Game.has("fork")})
+	add("b_up", "", Callable()).on = false; add("b_bedside", "Press play on the recorder", tape_replay, "", {cond = func() -> bool: return st == "nine" and not f("replay")})
 	add("office_wardrobe", func() -> String: return "Hang up the league coat" if s().equip == "leaguecoat" else "Wear the league coat", func() -> void: wear(), "", {cond = func() -> bool: return Game.has("leaguecoat")})
 	if st == "nine" and not f("coat_dead"):
 		var c := who("coat", "coat", Vector3(-10.6, 1.42, -17.7), PI / 2, "coat"); c.frozen = true; c.scripted = true; c.died.connect(func(_x: Fighter) -> void: Game.setf("coat_dead"); Game.s.points += 1; Game.toast.emit("Skill point earned", ""); ui.hud.objective(obj()))
@@ -78,8 +78,10 @@ func proof(i: String) -> void:
 	if n == 2: Game.toast.emit("Enough to report. Any phone will do.", "receiver")
 
 # ---------------------------------------------------------------- words
+## one conversation at a time
 func words(L: Array) -> void: await talk(null, L)
 func talk(n: NPC, L: Array) -> void:
+	if talking: return
 	_hold(n); for q: Array in L: await ui.say(q[0], q[1], n)
 	_free(n)
 func _hold(n: NPC) -> void:
@@ -99,7 +101,8 @@ func june(n: NPC) -> void:
 		else: await ui.say("June Pike", "He's still on the payroll. We just can't find which house.", n)
 		await ui.say("June Pike", "Take this. It shows you the room a second late. And here's your old house key, for what it's worth.", n); Game.give("mirror"); Game.give("key"); Game.note("June Pike keeps the ledger at the Address Office. What she writes down tends to become the case."); _free(n); go("call"); return
 	elif st == "call": await ui.say("June Pike", "It won't stop on my account.", n)
-	elif st == "nine": await ui.say("June Pike", "Vale, Song, and yours. Mint door, orange door, violet door. If the violet one sticks, the garage never closed properly. You'd know that.", n); if not Game.has("fork"): await ui.say("June Pike", "And take the fork from the bench in the back. It isn't cutlery.", n)
+	elif st == "nine":
+		await ui.say("June Pike", "Vale, Song, and yours. Mint door, orange door, violet door. If the violet one sticks, the garage never closed properly. You'd know that.", n); if not Game.has("fork"): await ui.say("June Pike", "And take the fork from the bench in the back. It isn't cutlery.", n)
 	elif st == "jubilee":
 		if ended: await ui.say("June Pike", "Don't tell me. Tell the phone. I'll only have to write it down.", n)
 		else: await ui.say("June Pike", "Alma Voss ran the Thursday league. In ninety-one a bus went out and the league didn't come back. She's kept the lanes open ever since. Open's not the word. Kept.", n); await ui.say("June Pike", "She isn't a monster until you get there. Bear that in mind.", n); Game.note("Jubilee Lanes: the Thursday league left on a bus in 1991. Alma Voss never closed the scoreboard.")
@@ -180,9 +183,9 @@ func _jubilee() -> void:
 	var w := who("wick", "wick", "j_wick", -PI / 2); w.talk_label = "Wick, scorekeeper"; w.on_talk = wick; w.routine = [{p = m("j_wick"), yaw = -PI / 2, clip = "write", dur = 30}]
 	var d := who("dot", "dot", "j_dot", PI / 2); d.talk_label = "Woman in a yellow raincoat"; d.on_talk = dot; d.routine = [{p = m("j_dot"), yaw = PI / 2, clip = "peer", dur = 10}, {p = m("j_dotgo"), yaw = PI / 2, dur = 8}]
 	for q: Array in [["pin1", [[107.4, -6], [107.4, 6], [107.4, 11]]], ["pin2", [[99, -10.6], [94, -10.2], [106, -10.4]]], ["pin3", [[90.4, -9.4], [84.2, -9.2], [87.5, -7]]]]: var n := who(q[0], "pin", Vector3(q[1][0][0], .05, q[1][0][1]), 0, "pin"); n.calm_group = "league"; for r: Array in q[1]: n.routine.append({p = Vector3(r[0], 0, r[1]), clip = ["peer", "tend", ""][randi() % 3], dur = randf_range(3, 6)})
-	for i in 3: var tk: String = ["j_t1", "j_t2", "j_t3"][i]; add(tk, "Take the bus transfers", func() -> void: Game.setf(tk); Game.give("transfers"); ui.hud.objective(obj()); if Game.count("transfers") == 1: Game.note("Bus transfers, October 1991. Ten names, three bundles. They were printed and never handed out."), "acc_ticketroll", {once = true, s = 1.8, cond = func() -> bool: return not f(tk)})
+	for i in 3: var tk: String = ["j_t1", "j_t2", "j_t3"][i]; add(tk, "Take the bus transfers", func() -> void: Game.setf(tk); Game.give("transfers"); ui.hud.objective(obj()); if Game.count("transfers") == 1: Game.note("Bus transfers, October 1991. Ten names, three bundles. They were printed and never handed out."), "sheet_paper", {once = true, s = 1.2, tint = "#f0c890", cond = func() -> bool: return not f(tk)})
 	add("j_coat", "Take a league coat", func() -> void: Game.give("leaguecoat"); wear(); hint("coat", "In the league coat the staff see the league. Don't fight, and don't be caught in the back rooms."), "", {once = true, cond = func() -> bool: return not Game.has("leaguecoat")}); add("j_tape", "Play the reel: A. VOSS, UNCUT", tape_alma, "tape_deck", {cond = func() -> bool: return not f("tape_heard")}); add("j_board", "Set the names on the mechanical board", board, "", {cond = func() -> bool: return Game.count("transfers") >= 3 and bus_t < 0 and not ended, r = 2.2})
-	add("j_breaker", func() -> String: return "Reset the breaker" if not power else "Cut the lights", breaker, "", {r = 1.9, cond = func() -> bool: return not (power and bus_t >= 0)}); add("j_foul", "Bowl", bowl, "ball", {r = 1.6, dy = .82, s = 1.0, cond = func() -> bool: return f("signed") and not ended and p.state == "move"}); add("j_desk", "Take the lane wrench", func() -> void: Game.give("wrench"), "w_wrench", {once = true, cond = func() -> bool: return not Game.has("wrench")}); add("j_pin2", "Take a league pin", func() -> void: Game.give("pin"), "w_pin", {once = true, cond = func() -> bool: return not Game.has("pin")})
+	add("j_breaker", func() -> String: return "Reset the breaker" if not power else "Cut the lights", breaker, "", {r = 1.9, cond = func() -> bool: return not (power and bus_t >= 0)}); add("j_foul", "Bowl", bowl, "ball", {r = 1.6, dy = .82, s = 1.0, cond = func() -> bool: return f("signed") and not ended and p.state == "move"}); add("j_desk", "Take the lane wrench", func() -> void: Game.give("wrench"), "w_wrench", {once = true, pitch = 90, cond = func() -> bool: return not Game.has("wrench")}); add("j_pin2", "Take a league pin", func() -> void: Game.give("pin"), "w_pin", {once = true, cond = func() -> bool: return not Game.has("pin")})
 	add("j_window", "The locker room window is loose. (%s climbs)" % Cfg.label("jump"), func() -> void: hint("mantle", "%s near a ledge climbs it." % Cfg.label("jump")), "", {r = 1.6})
 func wear() -> void: s().equip = "" if s().equip == "leaguecoat" else "leaguecoat"; p.apply_look(); Sfx.play("cloth"); Game.changed.emit()
 func tape_alma() -> void:
@@ -192,7 +195,8 @@ func _white(n: NPC) -> void:
 func wick(n: NPC) -> void:
 	_hold(n)
 	if ended: await ui.say("Wick", "I've put down the pencil. It's heavier than it looks.", n)
-	elif s().equip != "leaguecoat": await ui.say("Wick", "League only on Thursdays. It's always Thursday. Coats are in the lockers.", n); if f("signed"): await ui.say("Wick", "And put yours back on before she sees.", n)
+	elif s().equip != "leaguecoat":
+		await ui.say("Wick", "League only on Thursdays. It's always Thursday. Coats are in the lockers.", n); if f("signed"): await ui.say("Wick", "And put yours back on before she sees.", n)
 	elif not f("signed"):
 		await ui.say("Wick", "Ah. You're down as two. League rule: nobody bowls alone. Name?", n); var c := await ask(n, "Wick", "And your partner's?", ["Same name. We're close.", "They're running three seconds late.", "Forget it."])
 		if c < 2: Game.setf("signed"); await ui.say("Wick", "Lane three. Together, mind. She listens for it. If one ball lands before the other she starts the year again.", n); Game.note("Signed in for the Thursday league, party of two. Alma listens for two balls landing together."); hint("bowl", "Bowl from the foul line. Straight after, press %s, then bowl again so you and your Replay go together." % Cfg.label("ability")); if not f("replay"): Game.setf("replay")
@@ -208,6 +212,7 @@ func dot(n: NPC) -> void:
 	_free(n)
 func board() -> void:
 	p.model.play("use"); await words([["", "Ten slats turn over, one at a time. ABEL. BRUNO. CARLA. DEAN. ETTA. FRANK. GUS. HOLLY. IRA. JO. Somewhere a long way off, a bus changes down."]]); bus_t = 0.0; trip_t = 12.0; Game.make_noise(m("j_board"), 14, "tone", p); Sfx.play("board"); ui.hud.objective(obj()); Game.note("The names are up. The bus is coming, as long as the lanes stay lit. The breaker is in the service corridor.")
+func _wake(id: String, at: Vector3) -> void: if npcs.has(id) and is_instance_valid(npcs[id]): npcs[id].hostile_wake(at)
 func breaker() -> void:
 	p.model.play("use"); _power(not power); if power and bus_t >= 0: trip_t = 19.0
 func _power(on: bool) -> void:
@@ -224,7 +229,7 @@ func _physics_process(d: float) -> void:
 	if e and e.model.clip == "bowl" and not e.has_meta("b"): e.set_meta("b", 1); get_tree().create_timer(.5).timeout.connect(func() -> void: if is_instance_valid(e): _ball(e.global_position + Vector3(.8, 0, 1.4)))
 	if e and e.model.clip == "bowl" and p.model.clip == "bowl" and f("signed") and s().equip == "leaguecoat" and not busy and alma.mind != "chase": _perform()
 	if bus_t >= 0 and not busy:
-		if power: bus_t += d; trip_t -= d; if trip_t <= 0 and bus_t < 44: _power(false); ui.hud.objective("The breaker has tripped. Reset it in the service corridor."); npcs.pin2.hostile_wake(m("j_breaker")) if npcs.has("pin2") and is_instance_valid(npcs.pin2) else null
+		if power: bus_t += d; trip_t -= d; if trip_t <= 0 and bus_t < 44: _power(false); ui.hud.objective("The breaker has tripped. Reset it in the service corridor."); _wake("pin2", m("j_breaker"))
 		if bus_t > 48: _return()
 func _perform() -> void:
 	busy = true; alma.scripted = true; await get_tree().create_timer(2.3).timeout; if not is_inside_tree() or alma == null or alma.dead: return
@@ -242,7 +247,27 @@ func finish(e: String) -> void:
 	await get_tree().create_timer(2.2 if e == "fight" else .3).timeout; if not is_inside_tree(): return
 	busy = false; setup(); Game.save(); ui.hud.objective(obj()); Game.toast.emit("Contract resolved. Leave how you like.", "")
 func rehearse() -> void:
-	if await ui.choose("", "Rehearse Jubilee Lanes? You can try another way through. Nothing you do in there will be kept.", ["Rehearse it", "Leave it"]) != 0: ui.end_talk(); p.control = true; return
-	ui.end_talk(); Game.begin_rehearsal(); for k in ["j_done", "j_open", "signed", "bowled", "tape_heard", "met_dot", "j_t1", "j_t2", "j_t3", "alley_open", "breaker_off", "spotted"]: Game.s.flags.erase(k)
+	if talking or Game.rehearsal: return
+	talking = true; p.control = false
+	if await ui.choose("", "Rehearse Jubilee Lanes? You can try another way through. Nothing you do in there will be kept.", ["Rehearse it", "Leave it"]) != 0: ui.end_talk(); talking = false; p.control = true; return
+	ui.end_talk(); talking = false; Game.begin_rehearsal(); for k in ["j_done", "j_open", "signed", "bowled", "tape_heard", "met_dot", "j_t1", "j_t2", "j_t3", "alley_open", "breaker_off", "spotted"]: Game.s.flags.erase(k)
 	Game.s.items.transfers = 0; Game.s.items.mints = 3; Game.s.stage = "jubilee"; Game.s.ending = ""; Game.s.witnesses = []; Game.s.equip = ""; ended = false; busy = false; p.control = true; p.hp = 100; p.apply_look(); setup(); p.place(Vector3(62, .1, 2), -PI / 2)
 func end_rehearsal() -> void: Game.end_rehearsal(); ended = false; busy = false; p.dead = false; p.hp = 100; p.set_state("move"); p.apply_look(); setup(); p.place(m("office_in"), 0)
+func resume_music() -> void: Sfx.loop({dusk = "music_dusk", night = "music_night", dawn = "music_dawn"}[level.time])
+func locked(d: Door) -> void:
+	if d.key != "" and Game.has(d.key): d.locked = false
+	elif d == level.doors.j_alley and p.zone.begins_with("j_"): Game.setf("alley_open"); d.locked = false; Game.toast.emit("Unlocked from inside", "")
+	elif d == level.doors.j_front and p.zone.begins_with("j_"): Game.setf("j_open"); d.locked = false; Game.toast.emit("Unlocked from inside", "")
+	elif d == level.doors.b_front and p.zone.begins_with("b_"): Game.setf("b_open"); d.locked = false
+func quieted(n: NPC) -> void: if n.id == "coat": Game.s.flags.quiet = true
+func targets() -> Array:
+	var o := []; match stage():
+		"office", "dawn": o.append([m("june"), "June Pike"])
+		"call": o.append([m("office_phone"), "Dead payphone"])
+		"nine":
+			if not Game.has("chair"): o.append([m("a_table"), "Mint door"])
+			if not Game.has("postcard"): o.append([m("b_bedside"), "Violet door"])
+			if not Game.has("parcel"): o.append([m("c_wash"), "Orange door"])
+			if proofs() >= 2: o.append([m("street_phone"), "Phone"])
+		"jubilee": o.append([m("lot_phone"), "Phone"] if ended else [m("j_window"), "Locker window"])
+	return o

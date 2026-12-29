@@ -21,8 +21,11 @@ func _ready() -> void:
 func pl() -> Player: return Game.player
 func say(t: String, dur := 2.6) -> void:
 	if bark_cd > 0 and dur < 3: return
-	bark_cd = 4.0; model.talking = 1.0; speech_t = dur; Game.said.emit(title, t, dur) if pl() and global_position.distance_to(pl().global_position) < 14 else null; Sfx.voice(id, t, global_position)
-func set_mind(m: String) -> void: if mind != m: mind = m; mt = 0; model.set_base("") if m != "routine" else null
+	bark_cd = 4.0; model.talking = 1.0; speech_t = dur; Sfx.voice(id, t, global_position)
+	if pl() and global_position.distance_to(pl().global_position) < 14: Game.said.emit(title, t, dur)
+func set_mind(m: String) -> void:
+	if mind == m: return
+	mind = m; mt = 0; if m != "routine": model.set_base("")
 func _physics_process(d: float) -> void:
 	tick(d); mt += d; bark_cd -= d; witness_cd -= d; speech_t -= d; if speech_t <= 0: model.talking = 0
 	var p := pl(); if p == null: return
@@ -35,7 +38,7 @@ func _physics_process(d: float) -> void:
 	for k: String in cool: cool[k] -= d
 	var want := Vector3.ZERO
 	match state:
-		"attack": _attacking(d); want = Vector3.ZERO if st * atk.get("rate", 1.0) < atk.t0 - .06 or st > atk.t1 else fwd() * atk.get("step", 1.2)
+		"attack": _attacking(d); want = Vector3.ZERO if state != "attack" or st * atk.get("rate", 1.0) < atk.t0 - .06 or st > atk.t1 else fwd() * atk.get("step", 1.2)
 		"hit": want = -fwd() * (1.8 if st < .12 else 0.0); if st > .34: set_state("move")
 		"stagger": if st > float(atk.get("dur", 1.4)): set_state("move"); atk = {}
 		"held": model.lean = sin(st * 40) * .15; if st > held_t: set_state("move"); model.lean = 0; model.stop()

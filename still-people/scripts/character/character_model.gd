@@ -1,6 +1,7 @@
 class_name CharacterModel
 extends Node3D
 ## Visual body: one skinned mesh, one draw call, one projected-shadow draw call. Animation is driven here, gameplay never is.
+const IDLES := {plain = "", polite = "talk", curious = "peer", restless = "tend", stern = ""}
 signal footstep(strength: float)
 var recipe := {}
 var human_shadow := {}                 # optional recipe: the shadow this body *really* casts
@@ -9,7 +10,7 @@ var joints: Array[Vector3] = []; var bb: BodyBuilder
 var held_r: MeshInstance3D; var held_l: MeshInstance3D; var at_r := BoneAttachment3D.new(); var at_l := BoneAttachment3D.new()
 # animation inputs
 var speed := 0.0; var move := Vector2(0, 1); var crouch := 0.0; var lean := 0.0; var look := Vector2.ZERO; var persona := "plain"; var step_rate := 0; var talking := 0.0
-var clip := ""; var clip_t := 0.0; var clip_rate := 1.0; var base_clip := ""; var base_t := 0.0; var tris := 0
+var clip := ""; var clip_t := 0.0; var clip_rate := 1.0; var base_clip := ""; var _base_last := "peer"; var base_t := 0.0; var tris := 0
 var _ph := 0.0; var _time := randf() * 10.0; var _acc := 0.0; var _crouch := 0.0; var _spd := 0.0; var _mv := Vector2(0, 1); var _side := 0; var _cw := 0.0; var _tail := Vector2.ZERO; var _lastp := Vector3.ZERO; var _bw := 0.0
 var zone := "out"; var _light_t := 0.0; var _lp: Array = []; var _lc: Array = []; var _la := Vector3.ONE * .3; var external_light := false; var unscaled := Vector3.ONE
 var _rest: Array[Quaternion] = []
@@ -38,7 +39,8 @@ static func gear_mesh(id: String, p := {}) -> ArrayMesh:
 func play(c: String, rate := 1.0) -> void: clip = c; clip_t = 0.0; clip_rate = rate; _acc = 1.0
 func stop() -> void: clip = ""
 func set_base(c: String) -> void:
-	if base_clip != c: base_clip = c; base_t = 0.0
+	if c != "": _base_last = c
+	if base_clip != c: base_clip = c; base_t = 0.0 if c != "" else base_t
 func hand_pos() -> Vector3: return at_r.global_position
 func head_pos() -> Vector3: return global_position + Vector3(0, (joints[4].y if joints.size() else 1.55) * (1 - .32 * _crouch) + .1, 0)
 func set_flash(c: Color) -> void: mat.set_shader_parameter("flash", c)
@@ -53,8 +55,8 @@ func light(d: float) -> void:
 	var k := clampf(d * 7, 0, 1); var tp: Array = _tgt.pos; var tc: Array = _tgt.col
 	for i in 4: _lp[i] = tp[i]; _lc[i] = (_lc[i] as Vector3).lerp(tc[i], k)
 	_la = _la.lerp(_tgt.amb, k); apply_light(_lp, _lc, _la)
-var _tgt := {}
-func apply_light(p: Array, c: Array, a: Vector3) -> void: mat.set_shader_parameter("l_pos", PackedVector3Array(p)); mat.set_shader_parameter("l_col", PackedVector3Array(c)); mat.set_shader_parameter("amb", a)
+var rim := .05; var _tgt := {}
+func apply_light(p: Array, c: Array, a: Vector3) -> void: mat.set_shader_parameter("l_pos", PackedVector3Array(p)); mat.set_shader_parameter("l_col", PackedVector3Array(c)); mat.set_shader_parameter("amb", a + Vector3.ONE * rim)
 func _process(d: float) -> void:
 	light(d); shmat.set_shader_parameter("ground", global_position.y); animate(d)
 func animate(d: float) -> void:
@@ -93,7 +95,7 @@ func _pose(stride: float) -> void:
 		"limping": e[2].z = sin(_ph * TAU) * 6 * go; e[0].z += 4 * go
 	e[2].z += -lean * 20; e[1].z += -lean * 14; e[4].z += lean * 22; e[4].x += look.x * .6; e[2].x += look.x * .25; e[4].y += look.y
 	e[17].x = -talking * (6 + 12 * absf(sin(_time * 13)))
-	var hp := Vector3(sway, hip, 0); if _bw > 0: hp = _layer(e, base_clip, base_t, _bw, hp)
+	var hp := Vector3(sway, hip, 0); if _bw > 0: hp = _layer(e, _base_last, base_t, _bw, hp)
 	if clip != "":
 		var ln: float = Clips.D[clip].len; if clip_t > ln and not Clips.D[clip].get("hold", false) and not Clips.D[clip].get("loop", false): clip = ""
 		else: hp = _layer(e, clip, clip_t, 1.0, hp)

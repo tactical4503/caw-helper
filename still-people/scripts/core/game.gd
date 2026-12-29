@@ -67,5 +67,9 @@ func load_slot(n: int) -> bool:
 	played = 0; return true
 func erase(n: int) -> void: for p: String in [path(n), path(n) + ".bak"]: if FileAccess.file_exists(p): DirAccess.remove_absolute(p)
 ## Rehearsal: a copy of your life. Nothing in it is ever written back.
-func begin_rehearsal() -> void: _real = s; s = s.duplicate(true); rehearsal = true
-func end_rehearsal() -> void: s = _real; _real = {}; rehearsal = false; changed.emit()
+func begin_rehearsal() -> void:
+	if rehearsal: return
+	_real = s; s = s.duplicate(true); rehearsal = true
+func end_rehearsal() -> void:
+	if not rehearsal: return
+	s = _real; _real = {}; rehearsal = false; changed.emit()

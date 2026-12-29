@@ -20,3 +20,13 @@ for f in sys.argv[1:]:
                     out.append('\t'*ind+body[s:e+1]);out.append('\t'*(ind+1)+body[e+2:]);print(f,i+1);continue
         out.append(l)
     open(f,'w').write('\n'.join(out))
+# one-line `func f(): body` followed by an indented line: move the body down
+import re as _re
+for f in sys.argv[1:]:
+    L=open(f).read().split('\n');out=[];ch=False
+    for i,p in enumerate(L):
+        m=_re.match(r'^(\t*)((?:static )?func \w+\(.*?\) -> [\w\[\], .]+:) (\S.*)$',p)
+        n=L[i+1] if i+1<len(L) else ''
+        if m and _re.match('^'+m[1]+'\t+\\S',n): out+= [m[1]+m[2],m[1]+'\t'+m[3]];ch=True
+        else: out.append(p)
+    if ch: open(f,'w').write('\n'.join(out))

@@ -2,7 +2,7 @@ class_name Player
 extends Fighter
 ## Third-person controller: camera, movement, stealth, melee, fork, coin and Replay.
 var cam := Camera3D.new(); var pitch := -.12; var side := 1.0; var _side := 1.0; var dist := 2.2; var _dist := 2.2; var crouching := false; var level: Level; var control := true; var lock: Fighter = null; var aim := 0.0; var aiming := false; var lean := 0.0; var buf := ""; var buf_t := 0.0; var chain := 0; var charge := 0.0; var charging := false; var charges := 3; var charge_regen := 0.0; var hold := 0.0; var shake := 0.0; var kick := Vector2.ZERO; var expo := 0.0; var focus: Node = null; var ease_t := 0.0; var used_ease := false; var last_step_r := 0.0; var bot := {}; var _look := Vector2.ZERO; var _rec: Array = []; var _rec_t := 0.0; var echo_cd := 0.0; var echo: Node3D = null; var mant := {}; var _blk := false; var cam_free := false; var sprinting := false; var tint_hurt := 0.0
-func _init() -> void: super(); team = "kit"; collision_layer = 4; max_posture = 70; name = "Player"
+func _init() -> void: super(); team = "kit"; collision_layer = 4; max_posture = 70; name = "Player"; model.rim = .16
 func _ready() -> void: add_child(cam); cam.top_level = true; cam.fov = 62; cam.near = .06; cam.far = 260; model.footstep.connect(_step); refresh()
 func refresh() -> void: max_stam = 100 + 4 * Game.skill("nerve"); stam = minf(stam, max_stam); set_weapon(Game.s.weapon)
 func apply_look() -> void:
@@ -23,7 +23,8 @@ func _physics_process(d: float) -> void:
 	if charges < 3: charge_regen += d; if charge_regen > 18: charge_regen = 0; charges += 1; Game.changed.emit()
 	expo = lerpf(expo, _exposure(), d * 5); _record(d)
 	if dead: gravity(d); velocity.x = 0; velocity.z = 0; move_and_slide(); return
-	if not control: model.speed = 0; model.lean = 0; blocking = false; aiming = false; aim = move_toward(aim, 0, d * 6); gravity(d); velocity.x = move_toward(velocity.x, 0, d * 20); velocity.z = move_toward(velocity.z, 0, d * 20); move_and_slide(); if state in ["attack", "charge"]: set_state("move"); model.stop(); charging = false
+	if not control:
+		model.speed = 0; model.lean = 0; blocking = false; aiming = false; aim = move_toward(aim, 0, d * 6); gravity(d); velocity.x = move_toward(velocity.x, 0, d * 20); velocity.z = move_toward(velocity.z, 0, d * 20); move_and_slide(); if state in ["attack", "charge"]: set_state("move"); model.stop(); charging = false
 	else: _drive(d)
 func _exposure() -> float:
 	var e := LightField.exposure(global_position + Vector3.UP, zone); if crouching: e *= .62
@@ -45,7 +46,8 @@ func _drive(d: float) -> void:
 	if lock and (lock.dead or lock.global_position.distance_to(global_position) > 13): lock = null
 	var was := aiming; aiming = held("aim") and Game.has("fork") and state in ["move", "aim", "shoot"]; if aiming != was: set_weapon(Game.s.weapon); Sfx.play("fork_up" if aiming else "cloth")
 	aim = move_toward(aim, 1.0 if aiming else 0.0, d * 7)
-	if Cfg.v.block_toggle: if pressed("block"): _blk = not _blk
+	if Cfg.v.block_toggle:
+		if pressed("block"): _blk = not _blk
 	else: _blk = held("block")
 	var v := stick(); var mag := minf(v.length(), 1.0); var wish := Vector3(v.x, 0, v.y).rotated(Vector3.UP, yaw); var target := Vector3.ZERO; var acc := 30.0
 	sprinting = held("sprint") and mag > .5 and state == "move" and stam > 2 and not aiming and not blocking
@@ -55,13 +57,16 @@ func _drive(d: float) -> void:
 			if sprinting and crouching: _crouch(false)
 			var sp := 5.7 if sprinting else (1.75 if crouching else (1.5 if held("walk") or aiming else 3.5)); if blocking: sp = 1.7
 			target = wish * sp; if sprinting: spend(9 * d); stam_wait = .35
-			if _blk and not aiming: if not blocking: blocking = true; guard_time = 0.0; model.play("block")
+			if _blk and not aiming:
+				if not blocking: blocking = true; guard_time = 0.0; model.play("block")
 			elif model.clip == "block": model.stop()
 			var a := facing
 			if aiming or blocking: a = yaw if lock == null else look_yaw(lock.global_position)
 			elif lock and not sprinting: a = look_yaw(lock.global_position)
 			elif mag > .1: a = atan2(-wish.x, -wish.z)
-			turn_to(a, d, 16 if aiming or blocking else 12); if aiming: _aim(d); if model.clip == "": model.play("aim")
+			turn_to(a, d, 16 if aiming or blocking else 12)
+			if aiming:
+				_aim(d); if model.clip == "": model.play("aim")
 			elif model.clip == "aim": model.stop()
 			if not aiming: _actions(d)
 		"attack":
@@ -132,7 +137,8 @@ func ray(mask := 1 | 2 | 8, L := 24.0) -> Dictionary:
 	var o := cam.global_position; var dr := -cam.global_basis.z; o += dr * maxf(0.0, (chest() - o).dot(dr)); var q := PhysicsRayQueryParameters3D.create(o, o + dr * L, mask, [get_rid()]); var r := get_world_3d().direct_space_state.intersect_ray(q); if r.is_empty(): r = {position = o + dr * L, collider = null, normal = -dr}
 	return r
 func _aim(d: float) -> void:
-	if held("light"): hold += d; if hold > .1 and hold - d <= .1: Sfx.play("fork_hum", chest())
+	if held("light"):
+		hold += d; if hold > .1 and hold - d <= .1: Sfx.play("fork_hum", chest())
 	elif hold > 0:
 		var r := ray(); var muzzle := model.hand_pos() + fwd() * .3; var col: String = Game.TUNE_COL[Game.s.tuning]
 		if hold >= .6 and charges > 0:
@@ -157,7 +163,8 @@ func _replay() -> void:
 	echo = Echo.new(); echo.setup(_rec.duplicate(), self); get_parent().add_child(echo); Sfx.play("replay", chest()); Game.changed.emit()
 func fork(_t: String, _f: Node) -> void: pass
 # ---- mantle and vault
-func _try_mantle() -> bool:
+func _try_mantle() -> bool: return _ledge() or _try_duck()
+func _ledge() -> bool:
 	var sp := get_world_3d().direct_space_state; var o := global_position; var f := fwd(); var hit := {}
 	for h: float in [.4, .8, 1.2]: hit = sp.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3(0, h, 0), o + Vector3(0, h, 0) + f * .95, 1)); if not hit.is_empty(): break
 	if hit.is_empty() or absf(hit.normal.y) > .4: return false
@@ -170,6 +177,14 @@ func _try_mantle() -> bool:
 	if dest == Vector3.INF: return false
 	mant = {a = o, b = dest, top = top}; set_state("mantle"); model.play("mantle"); Sfx.play("mantle", chest()); Game.make_noise(o, 4, "step", self); blocking = false; if cr: _crouch(true)
 	return true
+func _try_duck() -> bool: # a gap at waist height with a wall above it: go through folded up
+	var o := global_position; var f := fwd(); var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3(0, 1.45, 0), o + Vector3(0, 1.45, 0) + f * 1.1, 1)); if r.is_empty() or absf(r.normal.y) > .4: return false
+	var n: Vector3 = Vector3(r.normal.x, 0, r.normal.z).normalized(); var sill := _down(r.position - n * .1, o.y - .9); if is_nan(sill): sill = o.y
+	for q: float in [.65, .95]:
+		var c: Vector3 = r.position - n * q; var g := _down(c, o.y - .9); if is_nan(g): continue
+		var p := Vector3(c.x, g + .03, c.z)
+		if _fits(p, .95): mant = {a = o, b = p, top = maxf(sill, o.y)}; set_state("mantle"); model.play("mantle"); Sfx.play("mantle", chest()); Game.make_noise(o, 4, "step", self); blocking = false; _crouch(true); return true
+	return false
 func _down(c: Vector3, y: float) -> float: var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(c.x, y + 1.95, c.z), Vector3(c.x, y - 1.6, c.z), 1)); return r.position.y if not r.is_empty() else NAN
 func _fits(p: Vector3, h: float, r := .26) -> bool: var c := CapsuleShape3D.new(); c.radius = r; c.height = maxf(h, r * 2 + .01); var q := PhysicsShapeQueryParameters3D.new(); q.shape = c; q.transform.origin = p + Vector3(0, h / 2 + .02, 0); q.collision_mask = 3; return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 func _mantling(_d: float) -> void:

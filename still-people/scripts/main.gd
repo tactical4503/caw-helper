@@ -1,0 +1,73 @@
+extends Node
+## Boot, the low-resolution world, interaction, and the way in and out of a file.
+var vp := SubViewport.new(); var view := TextureRect.new(); var mat := ShaderMaterial.new(); var level: Level; var player: Player; var story: Story; var ui = Shell.new(); var running := false; var item_pics := {}; var focus: Object = null; var hold := 0.0; var eased := false; var use_down := false
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS; add_child(vp); vp.process_mode = Node.PROCESS_MODE_PAUSABLE; vp.audio_listener_enable_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; vp.handle_input_locally = false; vp.own_world_3d = true; vp.positional_shadow_atlas_size = 0
+	var cl := CanvasLayer.new(); cl.layer = 0; add_child(cl); cl.add_child(view); view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; view.stretch_mode = TextureRect.STRETCH_SCALE; view.texture = vp.get_texture(); view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; view.mouse_filter = Control.MOUSE_FILTER_IGNORE; mat.shader = preload("res://shaders/screen.gdshader"); view.material = mat; view.visible = false
+	ui.main = self; add_child(ui); get_tree().root.size_changed.connect(settings_changed); settings_changed(); Game.world = self; await get_tree().process_frame; await _pics(); if not get_tree().root.has_meta("test"): ui.title()
+func settings_changed() -> void:
+	var w := Vector2(get_tree().root.size); var h := int(Cfg.v.world_height); vp.size = Vector2i(maxi(int(ceilf(h * w.x / maxf(w.y, 1))), 64), h); mat.set_shader_parameter("dither", Cfg.v.dither); mat.set_shader_parameter("gain", Cfg.v.brightness)
+func _pics() -> void:
+	# photograph the three weapons that have no painted icon
+	var s := SubViewport.new(); s.size = Vector2i(96, 96); s.own_world_3d = true; s.transparent_bg = true; s.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(s); var c := Camera3D.new(); s.add_child(c); c.position = Vector3(0, 0, 2); c.projection = Camera3D.PROJECTION_ORTHOGONAL; var mi := MeshInstance3D.new(); s.add_child(mi); var mm := Lib.new_actor_mat(); mi.material_override = mm; mm.set_shader_parameter("amb", Vector3(.6, .6, .6)); mm.set_shader_parameter("l_pos", PackedVector3Array([Vector3(1, 2, 2), Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])); mm.set_shader_parameter("l_col", PackedVector3Array([Vector3(.8, .8, .8), Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]))
+	for id: String in ["w_pin", "w_shears", "w_wrench"]:
+		mi.mesh = CharacterModel.gear_mesh(id); var b := mi.mesh.get_aabb(); mi.rotation = Vector3(0, .5, -.75); mi.position = -(mi.basis * b.get_center()); c.size = b.get_longest_axis_size() * 1.05; await get_tree().process_frame; await get_tree().process_frame
+		item_pics[id] = ImageTexture.create_from_image(s.get_texture().get_image())
+	s.queue_free()
+func mouse(capture: bool) -> void: if not get_tree().root.has_meta("test"): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture and running else Input.MOUSE_MODE_VISIBLE
+func _world() -> void:
+	if level == null: level = Level.new(); vp.add_child(level); level.build(); await get_tree().process_frame
+	if player: vp.remove_child(player); player.queue_free()
+	player = Player.new(); player.level = level; Game.player = player; vp.add_child(player); player.cam.current = true; player.apply_look(); player.died.connect(func(_x: Fighter) -> void: _dead()); player.hp = Game.s.hp; player.charges = int(Game.s.charges); player.refresh()
+	if story: story.clear(); story.queue_free()
+	story = Story.new(); story.level = level; story.p = player; story.ui = ui; vp.add_child(story); running = true; view.visible = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; Sfx.ear = player.cam; ui.hud.muted = false
+func new_game() -> void: await ui.fade_to(1, .35); await _world(); ui.close(); player.place(level.mark("spawn"), 0.0); player.yaw = 0.0; story.go("office"); player.place(level.mark("spawn"), _spawn_yaw()); Game.save(); await ui.fade_to(0, .8)
+func _spawn_yaw() -> float: return player.look_yaw(level.doors.o_back.center())
+func load_game(n: int) -> void:
+	await ui.fade_to(1, .25); if Game.rehearsal: Game.end_rehearsal()
+	if not Game.load_slot(n): await ui.fade_to(0, .2); ui.title(); return
+	if Game.s.hp <= 0: Game.s.hp = 100.0
+	await _world(); ui.close(); var q: Array = Game.s.pos; player.place(Vector3(q[0], q[1] + .02, q[2]) if q.size() == 4 else level.mark("spawn"), q[3] if q.size() == 4 else 0.0); story.setup(); await ui.fade_to(0, .5)
+func to_title() -> void:
+	await ui.fade_to(1, .3); if Game.rehearsal: Game.end_rehearsal()
+	running = false; get_tree().paused = false; if story: story.clear(); story.queue_free(); story = null
+	if player: player.queue_free(); player = null; Game.player = null
+	Sfx.ear = null; view.visible = false; vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; ui.hud.muted = true; ui.end_talk(); ui.rain(false); ui.title(); await ui.fade_to(0, .4)
+func _dead() -> void: player.control = false; Game.s.deaths += 1; await get_tree().create_timer(1.6).timeout; if running and player and player.dead: ui.death()
+func _unhandled_input(e: InputEvent) -> void: if running and e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and ui.playing(): player.mouse(e.relative)
+# ---- using things
+func _physics_process(d: float) -> void:
+	if not running or player == null or get_tree().paused: return
+	var h = ui.hud; h.prompt = ""; h.prompt2 = ""
+	if not player.control or player.dead or player.state != "move" or player.aiming or story.talking: _focus(null); return
+	_focus(_find()); if focus == null: use_down = false; return
+	if focus is Usable: h.prompt = focus.label()
+	elif focus is Door: h.prompt = focus.lock_text if focus.locked else ("Close the door" if focus.is_open() else "Open the door"); h.prompt2 = "" if focus.locked or focus.is_open() else "Hold to ease it open"
+	elif focus is NPC: h.prompt = "Quiet it" if focus.hostile else "Talk to " + focus.talk_label
+	if player.pressed("interact"): use_down = true; hold = 0; eased = false
+	if use_down:
+		hold += d; if focus is Door and hold > .32 and not eased and not focus.locked and not focus.is_open(): eased = true; use_down = false; focus.use(player.global_position, true)
+		elif player.released("interact") or not (focus is Door): use_down = false; _use()
+func _use() -> void:
+	if focus is Usable: focus.use()
+	elif focus is Door:
+		if focus.locked: story.locked(focus)
+		if focus.use(player.global_position): Game.make_noise(focus.center(), 6.0 * (.6 if player.crouching else 1.0), "door", player)
+	elif focus is NPC and focus.hostile: _hush(focus)
+	elif focus is NPC: focus.on_talk.call(focus)
+func _hush(n: NPC) -> void: player.control = false; player.place(n.global_position - n.fwd() * .55, n.facing); player.model.play("hush"); n.quiet_down(); story.quieted(n); await get_tree().create_timer(1.5, false).timeout; if is_instance_valid(player): player.control = true
+func _focus(x: Object) -> void:
+	if x == focus: return
+	if focus != null and is_instance_valid(focus) and focus is Usable: focus.focus(false)
+	focus = x; if x is Usable: x.focus(true)
+func _find() -> Object:
+	var best: Object = null; var bs := 9.0; var o := player.global_position; var f := Vector3(-sin(player.yaw), 0, -cos(player.yaw)); var sc := func(p: Vector3, r: float) -> float:
+		var v := p - o; var dy := absf(v.y); v.y = 0; var q := v.length(); if q > r or dy > 2.1: return 99.0
+		return q + (0.0 if q < .5 else (1 - f.dot(v / q)) * 1.3)
+	for u: Usable in get_tree().get_nodes_in_group("usable"):
+		var s: float = sc.call(u.global_position, u.radius); if s < bs - .15 and u.ok() and (level.zone_at(u.global_position) == player.zone or s < 1.3): bs = s - .15; best = u
+	for n: Node in get_tree().get_nodes_in_group("res") + get_tree().get_nodes_in_group("foe"):
+		if n.dead or (n.hostile and not n.quietable()) or (not n.hostile and n.talk_label == "") or n.mind == "flee": continue
+		var s: float = sc.call(n.global_position, 1.35 if n.hostile else 2.2); if s < bs and (n.zone == player.zone or s < 1.6 and player.clear_to(n.chest())): bs = s; best = n
+	for q: Door in level.doors.values(): var s: float = sc.call(q.center() - Vector3.UP, 1.7); if s < bs: bs = s; best = q
+	return best

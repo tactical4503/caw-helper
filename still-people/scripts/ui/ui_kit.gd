@@ -40,6 +40,6 @@ static func slider(name: String, lo: float, hi: float, val: float, fn: Callable,
 static func _num(x: float, step: float) -> String: return str(int(x)) if step >= 1 else "%.2f" % x
 static func icon(n: String, sz := 40) -> TextureRect: var t := TextureRect.new(); t.texture = Lib.icon(n); t.custom_minimum_size = Vector2(sz, sz); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; return t
 static func clear(n: Node) -> void: for c in n.get_children(): n.remove_child(c); c.queue_free()
-static func full(c: Control) -> Control: c.set_anchors_preset(Control.PRESET_FULL_RECT); return c
+static func full(c: Control) -> Control: c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); return c
 static func first_focus(n: Node) -> void:
 	for b in n.find_children("*", "Button", true, false): if b.is_visible_in_tree() and not b.disabled: b.grab_focus(); return

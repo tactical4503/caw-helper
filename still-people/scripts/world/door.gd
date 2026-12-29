@@ -19,7 +19,7 @@ func use(from: Vector3, ease := false) -> bool:
 	var l := global_transform.affine_inverse() * from if absf(ang) < .05 else Vector3.ZERO; var side: float = signf(l.z) if l.z != 0 else signf(target if target != 0 else 1.0); target = side * (deg_to_rad(28) if ease else deg_to_rad(100)); quiet = ease; speed = 1.1 if ease else 5.0
 	Sfx.play("door_ease" if ease else "door_open", center(), -14 if ease else 0); opened.emit(self); return true
 func push(from: Vector3) -> void: # NPCs
-	if absf(target) < 1.0: use(from) if not locked else null
+	if absf(target) < 1.0 and not locked: use(from)
 	_auto = 2.6
 func _physics_process(d: float) -> void:
 	if _auto > 0: _auto -= d; if _auto <= 0: target = 0.0

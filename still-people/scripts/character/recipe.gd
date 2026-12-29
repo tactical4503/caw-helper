@@ -10,6 +10,7 @@ const GLOSS := {patent = 0.95, rubber = 0.55, enamel = 0.45, brass = 0.8, leathe
 const MASK_SLOTS := ["m_shell", "m_fore", "m_brow_l", "m_brow_r", "m_socket_l", "m_socket_r", "m_lens_l", "m_lens_r", "m_nose", "m_cheek_l", "m_cheek_r", "m_mouth", "m_jaw", "m_chin", "m_ear_l", "m_ear_r", "m_horn_l", "m_horn_r", "m_side_l", "m_side_r", "m_back", "m_hinge", "m_strap", "m_cable", "m_decor"]
 const WEAR_SLOTS := ["hair", "top", "outer", "bottom", "shoe_l", "shoe_r", "glove_l", "glove_r", "hat", "neck", "waist", "back", "wrist", "badge"]
 const MOVES := ["plain", "elegant", "nervous", "exhausted", "heavy", "limping", "rigid"]
+const NATURES := {plain = "Unremarkable", polite = "Polite", curious = "Curious", restless = "Restless", stern = "Stern"}
 const VOICES := ["silent", "low", "thin", "radio", "reed", "gravel"]
 ## slots a shell has no socket for. The part is parked, never deleted.
 const BLOCKS := {shell_bell = ["m_fore", "m_brow", "m_socket", "m_lens", "m_nose", "m_cheek", "m_mouth", "m_jaw", "m_chin", "m_hinge"], shell_slats = ["m_nose", "m_cheek", "m_mouth", "m_jaw", "m_chin", "m_fore"], shell_moon = ["m_ear", "m_cheek", "m_hinge"], shell_hood = ["m_back", "m_strap", "m_ear"], shell_fold = ["m_jaw", "m_ear"], shell_pin = ["m_jaw", "m_hinge"]}
@@ -18,7 +19,7 @@ const PALETTE := ["#8a1f2b", "#c8452c", "#e0702c", "#e8a838", "#d8c890", "#efe8c
 const SKINS := ["#f0cdb0", "#e0b08c", "#c98f68", "#a86c48", "#875036", "#643824", "#452618", "#b8a898", "#9aa89a", "#c8b8c8"]
 
 static func blank() -> Dictionary:
-	return {v = 1, name = "", body = {}, face = {eye_l = "eye_tired", eye_r = "eye_tired", mouth = "mouth_flat"}, skin = "#c98f68", eye_l = "#6a5030", eye_r = "#6a5030", hair_c = "#2a1c18", slots = {}, persona = {move = "plain", voice = "low", pitch = 1.0}, locks = []}
+	return {v = 1, name = "", body = {}, face = {eye_l = "eye_tired", eye_r = "eye_tired", mouth = "mouth_flat"}, skin = "#c98f68", eye_l = "#6a5030", eye_r = "#6a5030", hair_c = "#2a1c18", slots = {}, persona = {move = "plain", voice = "low", pitch = 1.0, nature = "plain"}, locks = []}
 static func part(id: String, c1 := "", c2 := "", mat := "", extra := {}) -> Dictionary:
 	var d := {id = id}
 	if c1 != "": d.c1 = c1
@@ -81,6 +82,7 @@ static func sanitize(d: Variant) -> Dictionary:
 		r.slots[s] = q
 	var pe: Dictionary = d.get("persona", {})
 	if pe.get("move") in MOVES: r.persona.move = pe.move
+	if pe.get("nature", "") in NATURES: r.persona.nature = pe.nature
 	if pe.get("voice") in VOICES: r.persona.voice = pe.voice
 	r.persona.pitch = clampf(float(pe.get("pitch", 1.0)), .6, 1.6)
 	r.locks = (d.get("locks", []) as Array).filter(func(x: Variant) -> bool: return x is String); return r
@@ -152,6 +154,7 @@ static func randomize(base: Dictionary, rng: RandomNumberGenerator, only := "") 
 		if rng.randf() < .6: var c: String = pal[rng.randi() % 5]; A.m_shell.c1 = c
 		r.slots.merge(A, true)
 	if ok.call("movement"): r.persona.move = MOVES[rng.randi() % MOVES.size()]
+	if ok.call("personality"): r.persona.nature = NATURES.keys()[rng.randi() % NATURES.size()]
 	if ok.call("voice"): r.persona.voice = VOICES[rng.randi() % VOICES.size()]; r.persona.pitch = snappedf(rng.randf_range(.7, 1.4), .01)
 	return r
 ## What a witness can put into words.
@@ -162,6 +165,7 @@ static func traits(r: Dictionary) -> Array:
 	if s.get("badge", {}).get("id", "") != "": o.append({badge_star = "a big star on the back", badge_circles = "two circles on the back", badge_pin = "a bowling pin on the back", badge_eye = "an eye on the back", badge_phone = "a telephone on the back"}.get(s.badge.id, "a patch on the back"))
 	if s.get("shoe_l", {}).get("id", "") != "": o.append(color_word(s.shoe_l.get("c1", "#333333")) + " " + {welly = "rubber boots", boot = "boots", sneaker = "sneakers", clown = "enormous shoes", hoof = "hooves", platform = "platform shoes", slipper = "slippers"}.get(s.shoe_l.id, "shoes"))
 	if s.get("back", {}).get("id", "") == "acc_windkey": o.append("a key turning in the back")
+	var na: String = r.get("persona", {}).get("nature", "plain"); if na != "plain": o.append({polite = "somebody with very good manners", curious = "somebody looking into every window", restless = "somebody who couldn't stand still", stern = "somebody who stared"}[na])
 	if b.get("height", 0) > .5: o.append("very tall")
 	elif b.get("height", 0) < -.5: o.append("no taller than a child, but not a child")
 	if b.get("fat", 0) > .5: o.append("big as a doorway")
