@@ -27,7 +27,7 @@ func label(a: String) -> String:
 func set_v(k: String, x: Variant) -> void: v[k] = x; apply(); save()
 func rebind(a: String, code: Variant) -> void:
 	for o: String in binds:
-		if o != a and binds[o][0] == code: binds[o][0] = binds[a][0]
+		if o != a and typeof(binds[o][0]) == typeof(code) and binds[o][0] == code: binds[o][0] = binds[a][0]
 	binds[a][0] = code; apply(); save()
 func apply() -> void:
 	for a: String in binds:

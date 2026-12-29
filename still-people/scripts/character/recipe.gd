@@ -73,7 +73,7 @@ static func sanitize(d: Variant) -> Dictionary:
 		if not sl.has(s) or not sl[s] is Dictionary: continue
 		var p: Dictionary = sl[s]; if not options(s).has(p.get("id", "")): continue
 		var q := {id = p.id}
-		for c in ["c1", "c2"]: if Color.html_is_valid(str(p.get(c, ""))): q[c] = str(p[c])
+		for c in ["c1", "c2", "cm"]: if Color.html_is_valid(str(p.get(c, ""))): q[c] = str(p[c])
 		if p.get("mat", "") in MATS: q.mat = p.mat
 		for k in ["wear", "gloss", "fit", "len", "sleeve", "flare", "cuff", "collar", "sole", "shaft", "toe"]: if p.has(k): q[k] = clampf(float(p[k]), -1, 1)
 		for k in ["pos", "rot", "scl"]:

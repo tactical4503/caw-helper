@@ -94,8 +94,14 @@ func colors_for(list: Array) -> void:
 	for i in list.size():
 		var b := Ui.button(list[i][0], func() -> void: _tgt(cur, i, bs, list), 0, true); b.button_pressed = i == 0; bs.append(b); row.add_child(b)
 	pick.picked.connect(func(x: String) -> void: list[cur[0]][1] = x; list[cur[0]][2].call(x)); opts.add_child(pick); pick.set_hex(list[0][1])
-func slot_colors(slot: String) -> void: colors_for([["Main colour", part(slot).get("c1", "#888888"), func(x: String) -> void: setp(slot, "c1", x, slot + "c1")], ["Second colour", part(slot).get("c2", "#555555"), func(x: String) -> void: setp(slot, "c2", x, slot + "c2")]])
+func slot_colors(slot: String) -> void:
+	var id: String = part(slot).get("id", ""); if id == "": opts.add_child(Ui.label("Pick something first.", 14, Ui.TOBACCO)); return
+	var t := BodyBuilder.tints(id) if Lib.has_mesh("gear/" + id) else {c1 = true, c2 = true, fixed = "", mat = true}; var L := []
+	for q: Array in [["c1", "Main colour", "#888888", t.c1], ["c2", "Second colour" if t.c1 else "Main colour", "#555555", t.c2], ["cm", "Fittings", t.fixed, t.fixed != ""]]:
+		if q[3]: L.append([q[1], part(slot).get(q[0], q[2]), func(x: String) -> void: setp(slot, q[0], x, slot + q[0])])
+	colors_for(L)
 func material(slot: String) -> void:
+	var id: String = part(slot).get("id", ""); if id == "" or (Lib.has_mesh("gear/" + id) and not BodyBuilder.tints(id).mat): return
 	section("Material"); var o := OptionButton.new(); o.add_item("As made"); for m_: String in Recipe.MATS: o.add_item(m_.replace("_v", " (tall)").replace("_h", " (wide)").capitalize())
 	o.selected = Recipe.MATS.find(part(slot).get("mat", "")) + 1; o.item_selected.connect(func(i: int) -> void: _mat(slot, i)); opts.add_child(o); opts.add_child(Ui.slider("Wear", 0, 1, part(slot).get("wear", .15), func(x: float) -> void: setp(slot, "wear", x, slot + "wear"))); opts.add_child(Ui.slider("Shine", 0, 1, part(slot).get("gloss", Recipe.GLOSS.get(part(slot).get("mat", ""), 0.0)), func(x: float) -> void: setp(slot, "gloss", x, slot + "gloss")))
 func xform(slot: String) -> void:
@@ -223,7 +229,7 @@ func import_text(t: String) -> void:
 ## Thumbnails: the real character with the real part on, photographed one per frame and cached.
 class Thumbs extends Node:
 	var vp := SubViewport.new(); var cam := Camera3D.new(); var m := CharacterModel.new(); var q: Array = []; var cache := {}; var cur: Array = []; var wait := 0
-	const V := {full = [.93, 3.9, .35], face = [1.6, 1.0, .35], torso = [1.2, 1.7, .35], legs = [.55, 2.1, .35], feet = [.14, 1.2, .8], hands = [.92, 1.3, .9], back = [1.2, 1.7, 3.3]}
+	const V := {full = [.93, 3.9, .35], face = [1.6, 1.0, .35], torso = [1.2, 1.7, .35], legs = [.55, 2.1, .35], feet = [.14, 1.2, .8], hands = [.86, .95, 1.45], back = [1.2, 1.7, 3.3]}
 	func _ready() -> void: vp.size = Vector2i(64, 64); vp.own_world_3d = true; vp.transparent_bg = true; vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; add_child(vp); vp.add_child(cam); vp.add_child(m); m.set_process(false); m.external_light = true; cam.fov = 32; m.apply_light([Vector3(-1.6, 2.4, -2.4), Vector3(2, 1.8, -1.2), Vector3(0, 2.6, 2.6), Vector3.ZERO], [Vector3(1.6, 1.45, 1.25), Vector3(.4, .5, .6), Vector3(.9, .5, .4), Vector3.ZERO], Vector3(.42, .4, .42))
 	func clear() -> void: q.clear()
 	func want(t: TextureRect, r: Dictionary, v: String) -> void:

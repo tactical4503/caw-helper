@@ -22,6 +22,9 @@ func out(x: float) -> Kit:
 func zone_at(p: Vector3) -> String:
 	for r: Array in rects: if p.x >= r[1] and p.x <= r[2] and p.z >= r[3] and p.z <= r[4] and p.y > r[5] - .4 and p.y < r[6] - .1: return r[0]
 	return "out"
+func ceiling(p: Vector3) -> float:
+	for r: Array in rects: if p.x >= r[1] and p.x <= r[2] and p.z >= r[3] and p.z <= r[4] and p.y > r[5] - .4 and p.y < r[6]: return r[6]
+	return INF
 func surface_at(p: Vector3) -> String:
 	for r: Array in rects: if p.x >= r[1] and p.x <= r[2] and p.z >= r[3] and p.z <= r[4] and p.y > r[5] - .4 and p.y < r[6] - .1: return r[7]
 	if absf(p.z) < 6.6 and p.x < 58: return "asphalt"

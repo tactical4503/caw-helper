@@ -28,7 +28,7 @@ func set_mind(m: String) -> void:
 	mind = m; mt = 0; if m != "routine": model.set_base("")
 func _physics_process(d: float) -> void:
 	tick(d); mt += d; bark_cd -= d; witness_cd -= d; speech_t -= d; if speech_t <= 0: model.talking = 0
-	var p := pl(); if p == null: return
+	var p = pl(); if p == null: return
 	var far := global_position.distance_to(p.global_position); var tick_ok := far < 26 or (Engine.get_physics_frames() + get_instance_id()) % 6 == 0; visible = visible
 	if dead: gravity(d); velocity.x = move_toward(velocity.x, 0, d * 8); velocity.z = move_toward(velocity.z, 0, d * 8); if not is_on_floor(): move_and_slide()
 	if dead or not tick_ok: return
@@ -50,7 +50,7 @@ func _physics_process(d: float) -> void:
 # ---- senses
 func disguised() -> bool: return Game.s.equip == "leaguecoat" and level.zone_at(pl().global_position).begins_with("j_") and calm_group == "league"
 func _sense(d: float) -> void:
-	var p := pl(); sees = false; seen_t += d
+	var p = pl(); sees = false; seen_t += d
 	if not hostile:
 		if witness_cd <= 0 and p.state in ["attack", "charge"] and not p.dead and _sight(p, 13.0, 70): witness_cd = 12; Game.witness(title, "fighting"); say(["Oh. Oh no.", "I didn't see that. I did, though.", "Not on this street."][randi() % 3])
 		return
@@ -79,7 +79,8 @@ func _hear(at: Vector3, r: float, k: String, who: Node) -> void:
 	if not hostile: return
 	if mind in ["chase", "fight"]: return
 	if disguised() and k in ["step", "echo"]: return
-	var add: float = {coin = .5, tone = .6, fight = .8, fork = .7, echo = .45, step = .16, swing = .3, alarm = 1.0}.get(k, .3); susp = minf(susp + add * (1.2 - q / eff), .97 if k != "alarm" else 1.0); last_seen = at
+	var add: float = {coin = .5, tone = .6, fight = .8, fork = .7, echo = .45, step = .32, swing = .3, alarm = 1.0}.get(k, .3); if k == "step": add *= clampf(r / 6.0, .6, 2.2)
+	susp = minf(susp + add * (1.2 - q / eff), .97 if k != "alarm" else 1.0); last_seen = at
 	if susp > .3 or k in ["coin", "tone", "alarm"]: set_mind("search"); goal = at; repath = 0; bark("hear")
 func _alert(t: Node3D) -> void:
 	set_mind("chase"); last_seen = t.global_position; alarm = true; bark("alert"); Sfx.play("alert", global_position); spotted.emit(self); if t is Player: Game.s.flags.spotted = true
@@ -131,7 +132,7 @@ func _doors() -> void:
 		if absf(q.position.x - global_position.x) > 2 or absf(q.position.z - global_position.z) > 2 or absf(q.position.y - global_position.y) > .8: continue
 		if q.center().distance_to(global_position + Vector3.UP) < 1.25: var v := q.center() - global_position; v.y = 0; if velocity.normalized().dot(v.normalized()) > .2 or absf(q.ang) > .4: q.locked = false; q.push(global_position)
 func _fight(d: float) -> Vector3:
-	var p := pl(); var v := p.global_position - global_position; v.y = 0; var q := v.length(); token -= d / maxi(1, get_tree().get_nodes_in_group("foe").size())
+	var p = pl(); var v = p.global_position - global_position; v.y = 0; var q = v.length(); token -= d / maxi(1, get_tree().get_nodes_in_group("foe").size())
 	if p.dead: set_mind("routine"); susp = 0; return Vector3.ZERO
 	if not sees and seen_t > .8:
 		if last_seen.distance_to(global_position) > 1.0 and seen_t < 9: return go(last_seen, cfg.run, d)
@@ -145,7 +146,7 @@ func _fight(d: float) -> Vector3:
 	var stop: float = 1.7 if kind != "alma" else 2.3
 	if q > stop + .5: return go(p.global_position, cfg.run if q > 3 else cfg.walk * 1.7, d)
 	if fmod(mt, 3.1) < .02: strafe = -strafe if randf() < .6 else strafe
-	var r := v.normalized().rotated(Vector3.UP, PI / 2) * strafe * .8; if q < stop - .5: r -= v.normalized()
+	var r = v.normalized().rotated(Vector3.UP, PI / 2) * strafe * .8; if q < stop - .5: r -= v.normalized()
 	return r
 func _start(a: Dictionary) -> void:
 	var b := a.duplicate(); b.rate = 1.0 if phase == 1 else 1.18; b.rate *= 1.0 - .18 * Cfg.v.assist; begin_attack(b); cool[a.clip] = a.get("cd", 1.2); Sfx.play("tell_" + kind, chest(), -2)
@@ -191,5 +192,5 @@ class Roller extends Node3D:
 	func go(p: Vector3, dr: Vector3, s: NPC, x: float) -> void: add_child(m); m.position.y = -.1; global_position = p; v = dr * 11.5; src = s; dmg = x; m.zone = s.zone; Sfx.play("roll", p)
 	func _physics_process(d: float) -> void:
 		t += d; var q := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position, global_position + v * d * 1.6, 3)); if not q.is_empty() or t > 2.4: Sfx.play("pins", global_position); Fx.burst(get_parent(), global_position, "#c04848", 8); queue_free(); return
-		global_position += v * d; m.rotation.x -= d * 20; var p := Game.player as Player
+		global_position += v * d; m.rotation.x -= d * 20; var p = Game.player as Player
 		if not hit and p and p.global_position.distance_to(global_position) < .62 and p.state != "mantle": hit = true; var w := src if is_instance_valid(src) else null; if w: if p.receive({dmg = dmg, post = 24.0, from = w, kind = "ball"}) != "dodge": t = 9

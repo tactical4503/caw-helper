@@ -293,6 +293,7 @@ func _foot(s: int) -> void:
 		"pointed": L *= 1.25; toe = .3
 		"hoof": L *= .75; toe = .9; h = .09
 		"platform": w *= 1.1
+		"slipper": w *= 1.1; toe = 1.2; h *= .8
 	toe *= 1 + .4 * p.get("toe", 0.0); w += e; var g := func(z: float, hw: float, y0: float, y1: float, v: float) -> Ring: # section across the foot, front to back
 		return ring([J + Vector3(0, y1 - J.y, z), J + Vector3(-hw * .75, lerpf(y0, y1, .75) - J.y, z), J + Vector3(-hw, y0 - J.y, z), J + Vector3(hw, y0 - J.y, z), J + Vector3(hw * .75, lerpf(y0, y1, .75) - J.y, z)], W, v)
 	var bz := .062 + e; var y := sole; loft([g.call(bz, w * .72, y, y + h * 1.25, 0), g.call(bz * .3, w * .85, y, y + h * 1.75, .15), g.call(-L * .3, w * .95, y, y + h * 1.25, .35), g.call(-L * .62, w * 1.08 * lerpf(1, toe, .6), y, y + h * .85 * (1.35 if id == "clown" else 1.0), .55), g.call(-L * .86, w * .82 * toe, y, y + h * .6 * (1.6 if id == "clown" else 1.0), .7), g.call(-L * .92, w * .45 * toe, y, y + h * .3, .75)], 1.0, true, 3, .35)
@@ -302,6 +303,7 @@ func _foot(s: int) -> void:
 		var S := F0 - 1; var R := []; for i in 4: var u := i / 3.0; var y2 := lerpf(J.y + shin_len * shaft, J.y - .02, u); var lu := 2 - shaft * (1 - u); R.append(limb_ring(J, y2, Vector2.ONE * (leg_r(lu) + (.03 if id == "welly" else .018)), .004, [F0, S, 0.0 if u < .5 else u * .6], u))
 		loft(R, 2.0, true, 1); trim_style(p, "rubber"); loft([limb_ring(J, J.y + shin_len * shaft + .006, Vector2.ONE * (leg_r(2 - shaft) + (.036 if id == "welly" else .024)), .004, [S, S, 1.0], 0), limb_ring(J, J.y + shin_len * shaft - .03, Vector2.ONE * (leg_r(2 - shaft) + (.036 if id == "welly" else .024)), .004, [S, S, 1.0], .1)], 2.0, true, 1)
 	trim_style(p, "rubber"); var t := maxf(sole, .012); loft([ring([J + Vector3(-w * .8, t - J.y, bz + .004), J + Vector3(w * .8, t - J.y, bz + .004), J + Vector3(w * 1.05, t - J.y, -L * .3), J + Vector3(w * 1.14 * lerpf(1, toe, .6), t - J.y, -L * .64), J + Vector3(w * .55 * toe, t - J.y, -L * .95), J + Vector3(-w * .55 * toe, t - J.y, -L * .95), J + Vector3(-w * 1.14 * lerpf(1, toe, .6), t - J.y, -L * .64), J + Vector3(-w * 1.05, t - J.y, -L * .3)].map(func(q: Vector3) -> Vector3: return q), W, 0), ring([J + Vector3(-w * .8, -J.y, bz + .004), J + Vector3(w * .8, -J.y, bz + .004), J + Vector3(w * 1.05, -J.y, -L * .3), J + Vector3(w * 1.14 * lerpf(1, toe, .6), -J.y, -L * .64), J + Vector3(w * .55 * toe, -J.y, -L * .95), J + Vector3(-w * .55 * toe, -J.y, -L * .95), J + Vector3(-w * 1.14 * lerpf(1, toe, .6), -J.y, -L * .64), J + Vector3(-w * 1.05, -J.y, -L * .3)], W, .1)].map(func(q: Ring) -> Ring: var P := Array(q.p); P.reverse(); return ring(P, W, q.v)), 3.0, true, 3, 0.0)
+	if id == "slipper": style("cloth", p.get("c2", "#efe8cf")); _box(J + Vector3(0, sole + h * 1.35 - J.y + .012, -L * .5), Vector3(.045, .04, .045), W); _box(J + Vector3(0, sole + h * 1.3 - J.y, -L * .22), Vector3(w * 1.9, .03, .05), W)
 	if id in ["boot", "sneaker"]: style("cloth", p.get("c2", "#efe8cf")); for i in 4: _box(J + Vector3(0, sole + h * lerpf(1.0, 1.95, i / 3.0) - J.y + .004, -L * lerpf(.56, .2, i / 3.0)), Vector3(w * 1.0, .007, .012), W)
 
 func _head() -> void:
@@ -352,11 +354,19 @@ func _ball(c: Vector3, rad: float, bone := HEAD, sq := Vector3.ONE) -> void:
 		var t := PI * (i + .15) / 4.3; var P := []; for j in 7: var a := ang(j, 7); P.append(c + Vector3(sin(a) * sin(t), cos(t), -cos(a) * sin(t)) * rad * sq)
 		R.append(ring(P, [bone, bone, 1.0], i * .2))
 	loft(R, 2.0, true, 3, .5)
+## which colours a gear mesh really has: "c1"/"c2" from the recipe, or the biggest fixed one (tinted through "cm"). Drives which pickers the creator shows.
+static func tints(id: String) -> Dictionary:
+	var o := {c1 = false, c2 = false, fixed = "", mat = false}; var most := 0
+	for s: Dictionary in Lib.surfaces("gear/" + id):
+		if s.layer == "*": o.mat = true
+		if s.color in ["c1", "c2"]: o[s.color] = true
+		elif s.v.size() > most: most = s.v.size(); o.fixed = s.color
+	return o
 func _gear(id: String, p: Dictionary, at: Vector3, rot_deg: Vector3, scl: Vector3, flip: bool, bone: int, sec := -1) -> void:
 	var sc: Array = p.get("scl", [1, 1, 1]); var po: Array = p.get("pos", [0, 0, 0]); var ro: Array = p.get("rot", [0, 0, 0]); var bs := Basis.from_euler(Vector3(deg_to_rad(rot_deg.x + ro[0]), deg_to_rad(rot_deg.y + ro[1]), deg_to_rad(rot_deg.z + ro[2]))) * Basis.from_scale(Vector3(sc[0], sc[1], sc[2]) * scl); var mir := Basis.from_scale(Vector3(-1, 1, 1)); if flip: bs = mir * bs
-	var of := Vector3(-po[0] if flip else po[0], po[1], po[2]); var c1: String = p.get("c1", "#8a8478"); var c2: String = p.get("c2", "#" + Color(c1).darkened(.35).to_html(false)); var mat: String = p.get("mat", "enamel"); var W := [bone, sec if sec >= 0 else bone, 1.0]; var nb := bs.inverse().transposed()
+	var of := Vector3(-po[0] if flip else po[0], po[1], po[2]); var c1: String = p.get("c1", "#8a8478"); var c2: String = p.get("c2", "#" + Color(c1).darkened(.35).to_html(false)); var mat: String = p.get("mat", "cloth" if id.begins_with("hat_") else "enamel"); var W := [bone, sec if sec >= 0 else bone, 1.0]; var nb := bs.inverse().transposed(); var fixed: String = tints(id).fixed if p.has("cm") else ""
 	for s: Dictionary in Lib.surfaces("gear/" + id):
-		var ly: String = mat if s.layer == "*" else s.layer; var col: String = c1 if s.color == "c1" else c2 if s.color == "c2" else s.color; style(ly, col, c2 if s.color == "c1" else null, p.get("wear", .2) if s.layer == "*" else .1, p.get("gloss", -1.0) if s.layer == "*" else -1.0)
+		var ly: String = mat if s.layer == "*" else s.layer; var col: String = c1 if s.color == "c1" else c2 if s.color == "c2" else (p.cm if s.color == fixed else s.color); style(ly, col, c2 if s.color == "c1" else null, p.get("wear", .2) if s.layer == "*" else .1, p.get("gloss", -1.0) if s.layer == "*" else -1.0)
 		var v: PackedVector3Array = s.v; var n: PackedVector3Array = s.n; var uv: PackedVector2Array = s.uv; var um := 1.0 if s.fit else 1.0
 		for i in range(0, v.size(), 3): for j: int in ([0, 2, 1] if flip else [0, 1, 2]): vert(at + of + bs * v[i + j], (nb * n[i + j]).normalized(), uv[i + j] * um, W[0], W[1], 1.0)
 func _headgear() -> void:

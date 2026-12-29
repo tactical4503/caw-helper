@@ -61,8 +61,8 @@ func _focus(x: Object) -> void:
 	if focus != null and is_instance_valid(focus) and focus is Usable: focus.focus(false)
 	focus = x; if x is Usable: x.focus(true)
 func _find() -> Object:
-	var best: Object = null; var bs := 9.0; var o := player.global_position; var f := Vector3(-sin(player.yaw), 0, -cos(player.yaw)); var sc := func(p: Vector3, r: float) -> float:
-		var v := p - o; var dy := absf(v.y); v.y = 0; var q := v.length(); if q > r or dy > 2.1: return 99.0
+	var best: Object = null; var bs := 9.0; var o = player.global_position; var f := Vector3(-sin(player.yaw), 0, -cos(player.yaw)); var sc := func(p: Vector3, r: float) -> float:
+		var v = p - o; var dy := absf(v.y); v.y = 0; var q = v.length(); if q > r or dy > 2.1: return 99.0
 		return q + (0.0 if q < .5 else (1 - f.dot(v / q)) * 1.3)
 	for u: Usable in get_tree().get_nodes_in_group("usable"):
 		var s: float = sc.call(u.global_position, u.radius); if s < bs - .15 and u.ok() and (level.zone_at(u.global_position) == player.zone or s < 1.3): bs = s - .15; best = u

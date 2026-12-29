@@ -1,0 +1,10 @@
+extends Harness
+## Pictures of extreme bodies in every kind of clothing, standing, crouched and swinging.
+func _ready() -> void:
+	await boot(); main.ui.root.visible = false; var L: Array = [["big", {fat = 1, belly = 1, belly_hang = 1, waist = 1, hips = 1, thigh = 1, chest = 1, seat = 1, upper_arm = 1, calf = 1}], ["thin", {fat = -1, muscle = -1, waist = -1, shoulders = -1, thigh = -1, chest = -1, height = 1, arm_len = 1}], ["short", {height = -1, leg_len = -1, belly = 1, head = 1, hand = 1, foot_len = 1}], ["strong", {muscle = 1, shoulders = 1, chest = 1, upper_arm = 1, neck = 1, waist = -.6}], ["bust", {bust = 1, hips = 1, waist = -.8, seat = 1, thigh = .6}], ["hunch", {hunch = 1, torso_len = 1, arm_len = 1, neck_len = 1, leg_len = -1}]]; var P: Array = Recipe.presets().values(); var vp := SubViewport.new(); vp.own_world_3d = true; vp.size = Vector2i(1280, 720); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp); var cam := Camera3D.new(); vp.add_child(cam); cam.position = Vector3(0, 1.15, 7.4); cam.fov = 26; var env := WorldEnvironment.new(); env.environment = Environment.new(); env.environment.background_mode = Environment.BG_COLOR; env.environment.background_color = Color("#5a5a68"); vp.add_child(env)
+	for i in 6: for row in 1:
+		var m := CharacterModel.new(); m.external_light = true; vp.add_child(m); var r: Dictionary = (P[(i * 2 + int(args[1])) % P.size()] as Dictionary).duplicate(true); r = Recipe.sanitize(r); for k: String in Recipe.BODY: r.body[k] = L[i][1].get(k, 0.0)
+		m.set_recipe(Recipe.sanitize(r)); m.position.x = (i - 2.5) * 1.05; m.rotation.y = PI + .4; m.apply_light([Vector3(2, 3, 5), Vector3(-3, 2, 4), Vector3.ZERO, Vector3.ZERO], [Vector3.ONE * 2.5, Vector3.ONE * 1.2, Vector3.ZERO, Vector3.ZERO], Vector3.ONE * .3); if args[2] == "crouch": m.crouch = 1
+		if args[2] == "swing": m.play("light2"); m.clip_rate = .25
+	RenderingServer.render_loop_enabled = true; for i in 30: await get_tree().process_frame
+	await RenderingServer.frame_post_draw; vp.get_texture().get_image().save_png(args[0] + "/bodies_%s_%s.png" % [args[1], args[2]]); finish()

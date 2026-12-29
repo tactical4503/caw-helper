@@ -243,7 +243,7 @@ func finish(e: String) -> void:
 	if e == "fight": Game.give("clapper"); Game.note("The Bell is broken. It took her with it. Her shadow never had a bell for a head."); Sfx.loop("")
 	elif e == "perform": Game.give("belljaw"); Game.note("We played the league out. Alma turned the scoreboard off herself.")
 	else: Game.give("postcard", 1, true); Game.note("The nine-forty came back for them. Alma got on with her daughter.")
-	Game.witness("Wick", {fight = "breaking the Bell", perform = "bowling with yourself", returned = "calling the bus"}[e]); if s().flags.get("spotted", false): Game.witness("Someone at a window", "running")
+	Game.witness("Wick", {fight = "breaking the Bell", perform = "bowling beside a perfect copy", returned = "calling the bus"}[e]); if s().flags.get("spotted", false): Game.witness("Someone at a window", "running")
 	await get_tree().create_timer(2.2 if e == "fight" else .3).timeout; if not is_inside_tree(): return
 	busy = false; setup(); Game.save(); ui.hud.objective(obj()); Game.toast.emit("Contract resolved. Leave how you like.", "")
 func rehearse() -> void:

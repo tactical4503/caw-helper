@@ -1,7 +1,7 @@
 class_name Player
 extends Fighter
 ## Third-person controller: camera, movement, stealth, melee, fork, coin and Replay.
-var cam := Camera3D.new(); var pitch := -.12; var side := 1.0; var _side := 1.0; var dist := 2.2; var _dist := 2.2; var crouching := false; var level: Level; var control := true; var lock: Fighter = null; var aim := 0.0; var aiming := false; var lean := 0.0; var buf := ""; var buf_t := 0.0; var chain := 0; var charge := 0.0; var charging := false; var charges := 3; var charge_regen := 0.0; var hold := 0.0; var shake := 0.0; var kick := Vector2.ZERO; var expo := 0.0; var focus: Node = null; var ease_t := 0.0; var used_ease := false; var last_step_r := 0.0; var bot := {}; var _look := Vector2.ZERO; var _rec: Array = []; var _rec_t := 0.0; var echo_cd := 0.0; var echo: Node3D = null; var mant := {}; var _blk := false; var cam_free := false; var sprinting := false; var tint_hurt := 0.0
+var cam := Camera3D.new(); var pitch := -.12; var side := 1.0; var _side := 1.0; var dist := 2.2; var _dist := 2.2; var crouching := false; var level: Level; var control := true; var lock: Fighter = null; var aim := 0.0; var aiming := false; var lean := 0.0; var buf := ""; var buf_t := 0.0; var chain := 0; var charge := 0.0; var charging := false; var charges := 3; var charge_regen := 0.0; var hold := 0.0; var shake := 0.0; var kick := Vector2.ZERO; var expo := 0.0; var focus: Node = null; var ease_t := 0.0; var used_ease := false; var last_step_r := 0.0; var bot := {}; var _look := Vector2.ZERO; var _rec: Array = []; var _rec_t := 0.0; var echo_cd := 0.0; var echo: Node3D = null; var mant := {}; var _blk := false; var cam_free := false; var sprinting := false; var tint_hurt := 0.0; var still := 0.0
 func _init() -> void: super(); team = "kit"; collision_layer = 4; max_posture = 70; name = "Player"; model.rim = .16
 func _ready() -> void: add_child(cam); cam.top_level = true; cam.fov = 62; cam.near = .06; cam.far = 260; model.footstep.connect(_step); refresh()
 func refresh() -> void: max_stam = 100 + 4 * Game.skill("nerve"); stam = minf(stam, max_stam); set_weapon(Game.s.weapon)
@@ -64,6 +64,7 @@ func _drive(d: float) -> void:
 			if aiming or blocking: a = yaw if lock == null else look_yaw(lock.global_position)
 			elif lock and not sprinting: a = look_yaw(lock.global_position)
 			elif mag > .1: a = atan2(-wish.x, -wish.z)
+			_idle(d, mag > .1 or crouching or aiming or blocking or lock != null)
 			turn_to(a, d, 16 if aiming or blocking else 12)
 			if aiming:
 				_aim(d); if model.clip == "": model.play("aim")
@@ -193,6 +194,8 @@ func _mantling(_d: float) -> void:
 func _step(k: float) -> void:
 	if level == null: return
 	var sf := level.surface_at(global_position); var m: float = {carpet = .45, grass = .55, lino = .85, wood = 1.0, concrete = .9, asphalt = .8, gravel = 1.2}.get(sf, .8); var r := (1.5 if crouching else (3.0 if k < .35 else (6.5 if not sprinting else 11.0))) * m; last_step_r = r; Sfx.play("step_" + sf, global_position, lerpf(-22, -5, clampf(r / 9, 0, 1))); Game.make_noise(global_position, r, "step", self)
+## after a few quiet seconds the look's Personality shows: its idle plays until anything happens
+func _idle(d: float, busy: bool) -> void: still = 0.0 if busy else still + d; model.set_base(CharacterModel.IDLES.get(Game.s.recipe.get("persona", {}).get("nature", "plain"), "") if still > 3.0 else "")
 # ---- camera
 func camera(d: float) -> void:
 	if cam_free: return
@@ -200,12 +203,18 @@ func camera(d: float) -> void:
 	var pl := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)); if pl.length() > .15: _look += pl * pl.length() * d * 2.9 * Cfg.v.pad_sens * (1 - .4 * aim)
 	if control or dead: yaw -= _look.x; pitch = clampf(pitch - _look.y * (-1 if Cfg.v.invert_y else 1), -1.15, 1.0)
 	_look = Vector2.ZERO
-	if lock and not dead: var t := lock.chest() - (global_position + Vector3.UP * 1.5); yaw = lerp_angle(yaw, atan2(-t.x, -t.z), 1 - exp(-9 * d)); pitch = lerpf(pitch, clampf(atan2(t.y, Vector2(t.x, t.z).length()) - .1, -.6, .4), 1 - exp(-6 * d))
+	if lock and not dead:
+		var from := cam.global_position if aim > .3 else global_position + Vector3.UP * 1.5
+		var t := lock.chest() - from; yaw = lerp_angle(yaw, atan2(-t.x, -t.z), 1 - exp(-9 * d)); pitch = lerpf(pitch, clampf(atan2(t.y, Vector2(t.x, t.z).length()) - .1 * (1 - aim), -.6, .4), 1 - exp(-6 * d))
 	_side = lerpf(_side, side, 1 - exp(-10 * d)); shake = maxf(shake - d * 3.2, 0); var hgt := (1.0 if crouching else 1.52) * (model.height() / 1.78 if model.bb else 1.0)
 	var a := smoothstep(0, 1, aim); var piv := global_position + Vector3(0, lerpf(hgt, hgt + .04, a), 0); var b := Basis.from_euler(Vector3(pitch, yaw, 0)); var sp := get_world_3d().direct_space_state; var inside := zone != "out"
-	var sx := _side * lerpf(.46, .52, a) + lean * .5; var o1 := _cast(sp, piv, piv + b.x * sx, .13); var want := lerpf(1.75 if inside else 2.35, .95, a) + (.35 if lock else 0.0); var end := _cast(sp, o1, o1 + b.z * want + Vector3(0, .08, 0), .14); var got := o1.distance_to(end); _dist = got if got < _dist else lerpf(_dist, got, 1 - exp(-6 * d))
+	var sx := _side * lerpf(.46, .52, a) + lean * .5; var o1 := _cast(sp, piv, piv + b.x * sx, .13); var want := lerpf(1.75 if inside else 2.35, .95, a) + (.35 if lock else 0.0); var end := _cast(sp, o1, o1 + b.z * want + Vector3(0, .08, 0), .14); var top := level.ceiling(o1) - .16 if level else INF; if end.y > top and o1.y < top: end = o1 + (end - o1) * (top - o1.y) / (end.y - o1.y)
+	var got := o1.distance_to(end); _dist = got if got < _dist else lerpf(_dist, got, 1 - exp(-6 * d))
 	cam.global_position = o1 + (end - o1).normalized() * _dist if got > .02 else o1; var sh = shake * shake * .035 * Cfg.v.shake; cam.global_basis = b * Basis.from_euler(Vector3(randf_range(-sh, sh), randf_range(-sh, sh), randf_range(-sh, sh) - lean * .05)); cam.fov = lerpf(Cfg.v.fov + (4.0 if sprinting else 0.0), 46, a); model.set_fade(clampf(1.25 - cam.global_position.distance_to(global_position + Vector3(0, hgt, 0)) * 1.7, 0, .85)); if level: level.follow(cam.global_position)
 var _sh: SphereShape3D
 func _cast(sp: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3, r: float) -> Vector3:
 	if _sh == null: _sh = SphereShape3D.new()
-	_sh.radius = r; var q := PhysicsShapeQueryParameters3D.new(); q.shape = _sh; q.transform.origin = a; q.motion = b - a; q.collision_mask = 3; var f := sp.cast_motion(q); return a + (b - a) * f[0]
+	_sh.radius = r; var q := PhysicsShapeQueryParameters3D.new(); q.shape = _sh; q.transform.origin = a; q.motion = b - a; q.collision_mask = 3; var f: float = sp.cast_motion(q)[0]; var L := a.distance_to(b); if L < .001: return a
+	var dr := (b - a) / L; var h := sp.intersect_ray(PhysicsRayQueryParameters3D.create(a, b + dr * r, 3)) # the sweep ignores what it already touches, a ray does not
+	if not h.is_empty(): f = minf(f, maxf(0.0, a.distance_to(h.position) - r - .02) / L)
+	return a + (b - a) * f
