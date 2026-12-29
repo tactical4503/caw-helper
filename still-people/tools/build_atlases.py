@@ -1,7 +1,7 @@
 """Turns the Higgsfield-painted source sheets into the engine's texture arrays.
 
   python tools/build_atlases.py      reads assets/source/higgsfield/*.webp
-                                     writes assets/tex/{world,actor}.png + .json, icons.png, sky_*.png, ui_*.png
+                                     writes assets/tex/{world,actor}.png + .json, icons.png, sky_*.png, ui_*
 WORLD layers: full colour + cutout alpha.   ACTOR layers are data: R shade, G second-dye mask, B wear (or sclera), A cutout.
 Every layer is 128px. To replace a surface: repaint its cell in the source sheet and re-run.
 """
@@ -71,12 +71,26 @@ def icons():
             if 0 <= y < 128 and 0 <= x < 128 and not bg[y, x] and lum[y, x] > 205: bg[y, x] = True; q.extend(((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)))
         a[..., 3] = np.where(bg, 0, 255); out.paste(Image.fromarray(a).resize((64, 64), Image.BOX), (i * 64, 0))
     out.save(f'{OUT}/icons.png', optimize=True); json.dump(names, open(f'{OUT}/icons.json', 'w'))
+def icons2():
+    """second icon sheet, painted on magenta"""
+    names = 'knife hammer bat hatchet nailer flare camera umbrella potlid remote motelkey newspaper dialring shavemirror nightlight watch'.split(); old = Image.open(f'{OUT}/icons.png'); had = json.load(open(f'{OUT}/icons.json')); out = Image.new('RGBA', (64 * (len(had) + 16), 64)); out.paste(old, (0, 0))
+    for i, im in enumerate(cells('hf_icons2', inset=.012, size=256, resample=Image.LANCZOS)):
+        a = np.asarray(im).astype(float).copy(); r, g, b = a[..., 0], a[..., 1], a[..., 2]; key = np.clip((np.minimum(r, b) - g - 40) / 90, 0, 1); key = np.where(np.abs(r - b) > 70, 0, key); a[..., 0] = np.where(key > .1, np.minimum(r, g + 30), r); a[..., 2] = np.where(key > .1, np.minimum(b, g + 30), b); a[..., 3] = np.where(key > .5, 0, 255)
+        k = Image.fromarray(a.astype(np.uint8)); m = np.asarray(k)[..., 3:4] / 255.; pm = np.dstack([a[..., :3] * m, a[..., 3]]); s = np.asarray(Image.fromarray(pm.astype(np.uint8)).resize((64, 64), Image.BOX)).astype(float); al = s[..., 3:4] / 255.; s[..., :3] = np.where(al > .01, s[..., :3] / np.maximum(al, .01), 0); s[..., 3] = np.where(s[..., 3] > 110, 255, 0); out.paste(Image.fromarray(np.clip(s, 0, 255).astype(np.uint8)), ((len(had) + i) * 64, 0))
+    out.save(f'{OUT}/icons.png', optimize=True); json.dump(had + names, open(f'{OUT}/icons.json', 'w'))
+def interface():
+    a = np.asarray(sheet('hf_ui_carbon').resize((512, 512), Image.LANCZOS), float)[..., :3]; g = a.mean(2, keepdims=True); a = np.clip((a * .45 + g * .55) * np.array([.62, .5, .74]), 0, 255); Image.fromarray(a.astype(np.uint8)[56:456]).resize((960, 750), Image.LANCZOS).save(f'{OUT}/ui_carbon.webp', quality=92)
+    for n in ('vacant', 'desk'): sheet(f'hf_ui_{n}').convert('RGB').resize((960, 540), Image.LANCZOS).save(f'{OUT}/ui_{n}.webp', quality=90)
+    im = np.asarray(sheet('hf_ui_form').convert('RGB')).copy(); k = im.shape[1] / 768  # lift the ruled lines out: the game sets its own
+    for y0, y1, xs in ((70, 188, (503,)), (108, 143, (370,)), (146, 188, (302, 543)), (739, 786, (310, 506)), (791, 898, (445,))):
+        for x in xs: a, b, c, w = int(y0 * k) - 3, int(y1 * k) + 4, int(x * k), 6; im[a:b, c - w:c + w] = im[a:b, c + w:c + 3 * w]
+    for y in (107, 144, 190, 737, 788): c, w = int(y * k), 6; im[c - w:c + w, int(108 * k) + 1:int(726 * k)] = im[c + w:c + 3 * w, int(108 * k) + 1:int(726 * k)]
+    Image.fromarray(im).resize((im.shape[1] * 3 // 4, im.shape[0] * 3 // 4), Image.LANCZOS).save(f'{OUT}/ui_form.webp', quality=92)
 def skies():
     for n in ('dusk', 'night', 'dawn'):
         im = sheet(f'hf_sky_{n}').convert('RGB').resize((1024, 384), Image.BOX); a = np.asarray(im, float); w = np.linspace(0, 1, 96)[None, :, None]; body = a[:, :928].copy(); body[:, :96] = a[:, :96] * w + a[:, 928:] * (1 - w); Image.fromarray(body.astype(np.uint8)).resize((1024, 384), Image.BOX).save(f'{OUT}/sky_{n}.png', optimize=True)
-    for n, im in zip('mint bone ink orange'.split(), cells('hf_panels', 2, .008, 96, Image.LANCZOS)): im.convert('RGB').save(f'{OUT}/ui_{n}.png', optimize=True)
 def save(kind, d):
     names = list(d); rows = -(-len(names) // 8); s = np.zeros((rows * N, 8 * N, 4), np.uint8)
     for i, n in enumerate(names): s[i // 8 * N:i // 8 * N + N, i % 8 * N:i % 8 * N + N] = d[n]
     Image.fromarray(s).save(f'{OUT}/{kind}.png', optimize=True); json.dump(names, open(f'{OUT}/{kind}.json', 'w')); print(kind, len(names), 'layers')
-world(); actor(); save('world', W); save('actor', A); icons(); skies()
+world(); actor(); save('world', W); save('actor', A); icons(); icons2(); interface(); skies()

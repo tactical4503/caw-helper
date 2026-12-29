@@ -9,7 +9,7 @@ func settings_changed() -> void:
 	var w := Vector2(get_tree().root.size); var h := int(Cfg.v.world_height); vp.size = Vector2i(maxi(int(ceilf(h * w.x / maxf(w.y, 1))), 64), h); mat.set_shader_parameter("dither", Cfg.v.dither); mat.set_shader_parameter("gain", Cfg.v.brightness)
 func _pics() -> void:
 	# photograph the three weapons that have no painted icon
-	var s := SubViewport.new(); s.size = Vector2i(96, 96); s.own_world_3d = true; s.transparent_bg = true; s.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(s); var c := Camera3D.new(); s.add_child(c); c.position = Vector3(0, 0, 2); c.projection = Camera3D.PROJECTION_ORTHOGONAL; var mi := MeshInstance3D.new(); s.add_child(mi); var mm := Lib.new_actor_mat(); mi.material_override = mm; mm.set_shader_parameter("amb", Vector3(.6, .6, .6)); mm.set_shader_parameter("l_pos", PackedVector3Array([Vector3(1, 2, 2), Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])); mm.set_shader_parameter("l_col", PackedVector3Array([Vector3(.8, .8, .8), Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]))
+	var s := SubViewport.new(); s.size = Vector2i(96, 96); s.own_world_3d = true; s.transparent_bg = true; s.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(s); var c := Camera3D.new(); s.add_child(c); c.position = Vector3(0, 0, 2); c.projection = Camera3D.PROJECTION_ORTHOGONAL; var mi := MeshInstance3D.new(); s.add_child(mi); var mm := Lib.new_actor_mat(); mi.material_override = mm; mm.set_shader_parameter("amb", Vector3(1.3, 1.3, 1.4)); mm.set_shader_parameter("l_pos", PackedVector3Array([Vector3(1, 2, 2), Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])); mm.set_shader_parameter("l_col", PackedVector3Array([Vector3(1.6, 1.5, 1.4), Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]))
 	for id: String in ["w_pin", "w_shears", "w_wrench"]:
 		mi.mesh = CharacterModel.gear_mesh(id); var b := mi.mesh.get_aabb(); mi.rotation = Vector3(0, .5, -.75); mi.position = -(mi.basis * b.get_center()); c.size = b.get_longest_axis_size() * 1.05; await get_tree().process_frame; await get_tree().process_frame
 		item_pics[id] = ImageTexture.create_from_image(s.get_texture().get_image())
@@ -41,6 +41,7 @@ func _physics_process(d: float) -> void:
 	var h = ui.hud; h.prompt = ""; h.prompt2 = ""
 	if not player.control or player.dead or player.state != "move" or player.aiming or story.talking: _focus(null); return
 	_focus(_find()); if focus == null: use_down = false; return
+	h.prompt_at = focus.global_position if focus is Usable else (focus.center() + Vector3.UP * .2 if focus is Door else focus.chest())
 	if focus is Usable: h.prompt = focus.label()
 	elif focus is Door: h.prompt = focus.lock_text if focus.locked else ("Close the door" if focus.is_open() else "Open the door"); h.prompt2 = "" if focus.locked or focus.is_open() else "Hold to ease it open"
 	elif focus is NPC: h.prompt = "Quiet it" if focus.hostile else "Talk to " + focus.talk_label

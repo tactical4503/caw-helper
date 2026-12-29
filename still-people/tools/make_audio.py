@@ -56,6 +56,19 @@ def sfx():
     for n,f,d in (('coat',90,.45),('pin',420,.3),('watch',700,.4),('alma',147,.6)): t=T(d); save('tell_'+n,(np.sin(2*np.pi*np.cumsum(f*(1+.9*t/d))/SR)+.4*bp(noise(len(t),r),300,3000)*.6)*(t/d)**1.5*np.minimum((d-t)*30,1),.6)
     for n,f in (('coat',70),('pin',300),('watch',500),('alma',110)): t=T(1.4); save('die_'+n,np.sin(2*np.pi*np.cumsum(f*np.exp(-t*1.6)+30)/SR)*env(t,.01,.5)+.5*bp(noise(len(t),r),200,2200)*env(t,.05,.3)+(bell(t,110,.8) if n=='alma' else 0),.8)
     t=T(.05); save('ui_move',ring(t,[1300],[.008],[1]),.25); t=T(.09); save('ui_ok',ring(t,[760,1140],[.02,.015],[1,.5]),.35); save('ui_back',ring(t,[520,380],[.02,.02],[1,.5]),.35)
+    # interface and introductions
+    r=rg('ui2'); t=T(.32); save('stamp',np.sin(2*np.pi*np.cumsum(130*np.exp(-t*22)+48)/SR)*env(t,.001,.07)*1.3+.7*bp(noise(len(t),r),300,2400)*env(t,.001,.02)+.25*bp(noise(len(t),r),900,4000)*env(t,.05,.03),.85)
+    t=T(.5); save('paper',bp(noise(len(t),r),1400,6500)*(np.sin(np.pi*t/.5)**2)*(.5+.5*np.sin(2*np.pi*9*t+2*np.sin(2*np.pi*3*t))),.32); t=T(.22); save('ui_note',ring(t,[523,1046],[.06,.03],[1,.25]),.25); t=T(1.6); save('place',lp(noise(len(t),r),300)*env(t,.3,.4)*.6+ring(t,[65.4,98,196],[.9,.7,.4],[1,.5,.15])*np.minimum(t/.03,1),.55)
+    t=T(2.6); buzz=lp(np.sign(np.sin(2*np.pi*120*t)),2600)*.4+.2*np.sin(2*np.pi*60*t); gate=np.where(t<1.9,(np.sin(2*np.pi*3.3*t+4*np.sin(2*np.pi*1.7*t))>-.1),1.)*np.minimum((2.6-t)*3,1); save('neon',buzz*gate+.6*np.sin(2*np.pi*41*t)*env(t,.02,1.1),.6); t=T(.12); save('neon_tick',ring(t,[2100,3700],[.012,.008],[1,.6])+.5*lp(np.sign(np.sin(2*np.pi*120*t)),2500)*env(t,.01,.05),.5)
+    # introductions: June = typewriter bell and a low clarinet; the Receiver = dial tone that bends; Alma = pins, then the bell
+    t=T(2.8); x=np.zeros(len(t))
+    for d0 in (.02,.14,.22,.38,.46): k=int(d0*SR); x[k:]+=.5*(ring(t[:len(t)-k],[430,1650,2900],[.012,.01,.006],[1,.7,.4]))
+    k=int(.62*SR); x[k:]+=.45*bell(t[:len(t)-k],1760,.35); cl=lambda f: np.sin(2*np.pi*f*t)+.33*np.sin(2*np.pi*3*f*t)+.12*np.sin(2*np.pi*5*f*t)
+    save('intro_june',x+.3*(cl(146.8)*env(np.maximum(t-.3,0),.4,.8)+cl(174.6)*env(np.maximum(t-1.,0),.4,.7)*(t>1))*(t>.3),.6)
+    t=T(3.2); bend=1-.12*np.clip(t-1.2,0,1)**2; ph1=np.cumsum(350*bend)/SR; ph2=np.cumsum(440*bend)/SR; x=(np.sin(2*np.pi*ph1)+np.sin(2*np.pi*ph2))*np.minimum(t*20,1)*np.exp(-np.maximum(t-1.6,0)*1.6); x*=np.where((t>.5)&(t<.62)|(t>.8)&(t<.86),0,1); save('intro_receiver',bp(x,300,3000)+.25*bp(noise(len(t),r),600,2800)*env(t,1.2,.8)+.6*np.sin(2*np.pi*38*t)*env(np.maximum(t-1.1,0),.1,.8)*(t>1.1),.6)
+    t=T(3.4); x=np.zeros(len(t))
+    for i in range(12): k=int((.02+r.random()**2*.35)*SR); x[k:]+=ring(t[:len(t)-k],[900+700*r.random(),1700+900*r.random()],[.03,.02],[1,.6])*(.3+.5*r.random())
+    k=int(.55*SR); x[k:]+=1.2*bell(t[:len(t)-k],87.3,1.3)+.6*bell(t[:len(t)-k],92.5,1.); save('intro_alma',x+.3*lp(noise(len(t),r),500)*env(t,.6,.8),.85)
     # murmured speech grains
     for g,f,forms,br in (('low',105,(500,900),.1),('thin',235,(700,1900),.12),('reed',170,(420,2100),.05),('gravel',85,(600,1200),.5),('radio',140,(900,1700),.35)):
         for i in range(1,5):

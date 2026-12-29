@@ -10,7 +10,8 @@ func frames(k := 1) -> void: for i in k: await get_tree().process_frame
 func secs(t: float) -> void: await get_tree().create_timer(t, true).timeout
 ## Frames are only drawn around a screenshot. Needs --fixed-fps 60 (tools/gd.sh passes it); drop this if the game ever uses GPU particles.
 func shot(name_: String) -> void:
-	RenderingServer.render_loop_enabled = true; await frames(4); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(dir + "/" + name_ + ".png"); RenderingServer.render_loop_enabled = always
+	RenderingServer.render_loop_enabled = true; await frames(4); while main and main.ui.photo.q.size() + main.ui.photo.wait > 0: await frames(1)
+	await frames(2); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(dir + "/" + name_ + ".png"); RenderingServer.render_loop_enabled = always
 func ok(c: bool, what: String) -> void:
 	n += 1; print(("PASS " if c else "FAIL ") + what); if not c: fails += 1
 func key(code: int) -> void:
@@ -21,7 +22,7 @@ func click(p: Vector2) -> void:
 	var q := get_viewport().get_screen_transform() * p; var m := InputEventMouseMotion.new(); m.position = q; m.global_position = q; Input.parse_input_event(m); await frames(1)
 	for d in [true, false]: var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.position = q; e.global_position = q; e.pressed = d; Input.parse_input_event(e); await frames(2)
 func btn(t: String) -> Button:
-	for b: Button in main.ui.root.find_children("*", "Button", true, false): if b.text.begins_with(t) and b.is_visible_in_tree(): return b
+	for b: Button in main.ui.root.find_children("*", "Button", true, false): if (b.text.begins_with(t) or "File %s" % b.get_meta("file", 0) == t) and b.is_visible_in_tree(): return b
 	return null
 func press(t: String) -> bool:
 	var b := btn(t); if b == null: ok(false, "button exists: " + t); return false

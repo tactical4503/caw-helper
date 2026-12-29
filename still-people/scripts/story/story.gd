@@ -59,7 +59,7 @@ func _phones() -> void:
 	for q: String in ["office_phone", "street_phone", "lot_phone", "a_phone", "b_phone", "c_phone"]: add(q, func() -> String: return "Answer" if ring_at == q else "Pick up the receiver", func() -> void: phone(q))
 func _things(st: String) -> void:
 	_phones(); add("booth", "Fitting booth: change your look", func() -> void: ui.creator(), "", {r = 1.9}); add("office_board", "Rehearse a closed contract", rehearse, "", {cond = func() -> bool: return stage() == "free" and not Game.rehearsal}); add("june", "", Callable(), "").on = false
-	add("a_table", "Read the rental receipt", func() -> void: await words([["", "THREE FOLDING CHAIRS. Rented to number nine, October 31. The same receipt, sixteen times, sixteen years."], ["Kit", "Who sits in the third one?"]]); proof("chair"), "sheet_paper", {once = true, cond = func() -> bool: return st == "nine" and not Game.has("chair")})
+	add("a_table", "Read the rental receipt", func() -> void: await words([["", "THREE FOLDING CHAIRS. Rented to number nine, October 31. The same receipt, sixteen times, sixteen years."], [People.you(), "Who sits in the third one?"]]); proof("chair"), "sheet_paper", {once = true, cond = func() -> bool: return st == "nine" and not Game.has("chair")})
 	add(m("b_bed") + Vector3(-1.4, .62, 1.5), "Take the postcards", func() -> void: await words([["", "Alder Street, 1983. Alder Street, 1991. Alder Street, tomorrow. All in your handwriting. All addressed to number nine."]]); proof("postcard"); _wake_coat(), "sheet_postcards", {once = true, r = 2.1, cond = func() -> bool: return st == "nine" and not Game.has("postcard")})
 	add("c_wash", "Pick up the parcel", func() -> void: await words([["", "UNDELIVERABLE, says the stamp. It is addressed to number nine. It is warm on one side, as if someone has been sitting next to it."]]); proof("parcel"), "parcel", {once = true, cond = func() -> bool: return st == "nine" and not Game.has("parcel")})
 	add("b_bench", "Take the folding rule", func() -> void: Game.give("folding"), "w_folding2", {once = true, s = .8, pitch = 90, yaw = 90, cond = func() -> bool: return not Game.has("folding")}); add("c_bedside", "Take the office mints", func() -> void: Game.setf("mints_c"); Game.give("mints", 2), "sheet_tins", {once = true, cond = func() -> bool: return not f("mints_c")}); add("a_bedside", "Take the pattern shears", func() -> void: Game.give("shears"), "w_shears", {once = true, pitch = 90, cond = func() -> bool: return not Game.has("shears")})
@@ -67,7 +67,7 @@ func _things(st: String) -> void:
 	add("b_up", "", Callable()).on = false; add("b_bedside", "Press play on the recorder", tape_replay, "", {cond = func() -> bool: return st == "nine" and not f("replay")})
 	add("office_wardrobe", func() -> String: return "Hang up the league coat" if s().equip == "leaguecoat" else "Wear the league coat", func() -> void: wear(), "", {cond = func() -> bool: return Game.has("leaguecoat")})
 	if st == "nine" and not f("coat_dead"):
-		var c := who("coat", "coat", Vector3(-10.6, 1.42, -17.7), PI / 2, "coat"); c.frozen = true; c.scripted = true; c.died.connect(func(_x: Fighter) -> void: Game.setf("coat_dead"); Game.s.points += 1; Game.toast.emit("Skill point earned", ""); ui.hud.objective(obj()))
+		var c := who("coat", "coat", Vector3(-10.6, 1.42, -17.7), PI / 2, "coat"); c.frozen = true; c.scripted = true; c.died.connect(func(_x: Fighter) -> void: Game.setf("coat_dead"); Game.s.points += 1; Game.tell("Skill point earned", "skill"); ui.hud.objective(obj()))
 		if f("coat_awake"): _wake_coat()
 	if st in ["jubilee"]:
 		var w := who("watch", "watch", Vector3(-2, 1.0, 9.4), 0, "watch"); w.position.y = .15; w.routine = [{p = Vector3(-2, 0, 9.2), yaw = 0, clip = "peer", dur = 9}, {p = Vector3(22, .1, 5.4), yaw = 0, clip = "peer", dur = 7}, {p = Vector3(-24, .1, 5.4), yaw = 0, clip = "peer", dur = 7}]
@@ -75,7 +75,7 @@ func _things(st: String) -> void:
 	if st in ["dawn", "free"]: add("a_yard", "", Callable()).on = false
 func proof(i: String) -> void:
 	Game.give(i); var n := proofs(); Game.note({chair = "Mrs Vale rents three chairs every October. Two are for her. She never says who the third is for.", postcard = "The postcards in my old room are in my own handwriting. I don't remember writing them.", parcel = "Lester has a parcel for number nine that nobody will sign for. It was posted from the Address Office."}[i]); ui.hud.objective(obj())
-	if n == 2: Game.toast.emit("Enough to report. Any phone will do.", "receiver")
+	if n == 2: Game.tell("Enough to report. Any phone will do.", "receiver")
 
 # ---------------------------------------------------------------- words
 ## one conversation at a time
@@ -84,17 +84,35 @@ func talk(n: NPC, L: Array) -> void:
 	if talking: return
 	_hold(n); for q: Array in L: await ui.say(q[0], q[1], n)
 	_free(n)
+## The camera leaves your shoulder for a conversation: a close shot with the face clear of the words. Falls back to the normal view if a wall is in the way.
+var cam2 := Camera3D.new(); var lit: Fighter; var lit_was := 0.0
+func shot(n: Fighter, dist := 1.5) -> bool:
+	if cam2.get_parent() == null: add_child(cam2); cam2.near = .05
+	var h: Vector3 = n.global_position + Vector3.UP * n.model.height() * .9; var fw: Vector3 = (p.global_position - n.global_position) if n != p else n.fwd(); fw.y = 0; fw = fw.normalized() if fw.length() > .1 else n.fwd(); var sp := level.get_world_3d().direct_space_state; var best := Vector3.INF; var bl := 0.0
+	for a: float in ([.32, -.32, .7, -.7, 1.1, -1.1] if n != p else [2.0, -2.0, 1.3, -1.3, .6, -.6]):
+		var dir := fw.rotated(Vector3.UP, a); var q := PhysicsRayQueryParameters3D.create(h, h + dir * (dist + .25), 3); var r := sp.intersect_ray(q); var l: float = dist if r.is_empty() else h.distance_to(r.position) - .25; if l > bl + .15: bl = l; best = h + dir * l; if l >= dist - .01: break
+	if bl < .75: return false
+	lit = n; lit_was = n.model.rim; n.model.rim = maxf(lit_was, .2)
+	cam2.global_position = best + Vector3.UP * .04; cam2.fov = 40; cam2.look_at(h, Vector3.UP); var sz: float = bl * .2; cam2.look_at(h - cam2.global_basis.x * sz - Vector3.UP * bl * .17, Vector3.UP); cam2.current = true; if n != p: p.model.visible = best.distance_to(p.global_position + Vector3.UP * 1.4) > 1.0
+	return true
+func unshot() -> void:
+	if is_instance_valid(lit): lit.model.rim = lit_was; lit = null
+	if cam2.current: p.cam.current = true; p.model.visible = true
+## first sight of Alma: the lanes stop for her name
+func _meet_alma() -> void:
+	talking = true; p.control = false; Game.setf("met_alma"); alma.frozen = true; var was := alma.mind; Engine.time_scale = .15; shot(alma, 2.0); await ui.introduce("alma"); Engine.time_scale = 1.0; unshot(); if not is_inside_tree() or alma == null or not is_instance_valid(alma): return
+	alma.frozen = false; talking = false; p.control = true; if was == "chase": ui.hud.heat = 3
 func _hold(n: NPC) -> void:
-	talking = true; p.control = false; if n: n.frozen = false; n.scripted = true; n.set_meta("r", n.routine); n.routine = []; n.home = n.global_position; n.home_yaw = n.look_yaw(p.global_position); n.model.set_base("talk"); n.model.look = Vector2.ZERO
+	talking = true; p.control = false; if n: n.frozen = false; n.scripted = true; n.set_meta("r", n.routine); n.routine = []; n.home = n.global_position; n.home_yaw = n.look_yaw(p.global_position); n.model.set_base("talk"); n.model.look = Vector2.ZERO; shot(n)
 func _free(n: NPC) -> void:
-	ui.end_talk(); talking = false; p.control = true
+	ui.end_talk(); talking = false; p.control = true; unshot()
 	if n and is_instance_valid(n): n.scripted = false; n.model.set_base(""); n.routine = n.get_meta("r", []); n.model.talking = 0
 func ask(n: NPC, who_: String, line: String, opts: Array) -> int: return await ui.choose(who_, line, opts, n)
 func hint(k: String, t: String) -> void: if not f("h_" + k): Game.setf("h_" + k); ui.hint(t)
 func june(n: NPC) -> void:
 	_hold(n); var st := stage()
 	if st == "office":
-		await ui.say("June Pike", "You're the relief. You look exactly like the relief. That's meant kindly.", n); await ui.say("June Pike", "Address Office rules. We don't decide who lives where. We just write it down and then it's true.", n)
+		Game.setf("met_june"); await ui.introduce("june"); await ui.say("June Pike", "You're the relief. You look exactly like the relief. That's meant kindly.", n); await ui.say("June Pike", "Address Office rules. We don't decide who lives where. We just write it down and then it's true.", n)
 		var c := await ask(n, "June Pike", "Anything you'd like to know before it rings?", ["What rings?", "I grew up on this street.", "What happened to the last relief?"])
 		if c == 0: await ui.say("June Pike", "That payphone. It's been disconnected since eighty-six. It's very punctual.", n)
 		elif c == 1: await ui.say("June Pike", "I know. Number nine. All three of them, as of this morning.", n); Game.setf("kin")
@@ -148,8 +166,9 @@ func rumour(who_: String) -> String:
 # ---------------------------------------------------------------- phones
 func phone(q: String) -> void:
 	if talking: return
-	ring_at = "" if ring_at == q else ring_at; _hold(null); p.turn_to(p.look_yaw(m(q)), 1, 20); p.model.play("phone"); Sfx.play("pickup_phone", m(q)); var R := "Receiver"; var st := stage()
+	ring_at = "" if ring_at == q else ring_at; _hold(null); p.turn_to(p.look_yaw(m(q)), 1, 20); p.model.play("phone"); Sfx.play("pickup_phone", m(q)); shot(p); var R := "Receiver"; var st := stage()
 	if st == "call" and q == "office_phone":
+		await ui.introduce("receiver")
 		await ui.say(R, "Hello. Good evening. Hello. You are the relief."); await ui.say(R, "There is one number nine on Alder Street. There are three. Tell me who lives at number nine.")
 		var c := await ask(null, R, "Take your time. I have already waited.", ["Which one?", "Who is this?", "I used to."])
 		await ui.say(R, ["Yes.", "This is the line. You are the other end.", "Used to is a very large house."][c]); await ui.say(R, "Bring two proofs or three. Whoever you say lives there, will. Whoever you do not say, won't. Sorry.")
@@ -162,7 +181,8 @@ func phone(q: String) -> void:
 	elif st == "nine": await ui.say(R, "Two proofs or three. I am not particular. I am only particular.")
 	elif st == "jubilee" and ended:
 		await ui.say(R, "The bell has stopped. We heard it stop. Tell me what happened at Jubilee Lanes."); var tr: String = {fight = "I broke the Bell. She fell.", perform = "We played out the league. She let them go.", returned = "I called the bus back. She got on."}[s().ending]; var c := await ask(null, R, "Whatever you say will be what happened.", [tr + " (True)", "The tenant moved out years ago. (Lie)", "It was me. I'm the noise complaint. (Take the blame)"])
-		Game.s.flags["report2"] = ["truth", "lie", "blame"][c]; Game.rep("office", [1, -1, 0][c]); Game.rep("trust", [0, 1, 2][c]); Game.rep("fear", [0, 0, 2][c]); await ui.say(R, ["Thank you. It is filed.", "Then she did. How kind of the past to change for you.", "Then the street will need something to call you."][c]); s().legend = Game.legend(); Game.note("I closed Contract 01. The street has started calling me %s." % s().legend); _hang(); await ui.night_card(); go("dawn"); p.place(m("spawn"), PI); return
+		Game.s.flags["report2"] = ["truth", "lie", "blame"][c]; Game.rep("office", [1, -1, 0][c]); Game.rep("trust", [0, 1, 2][c]); Game.rep("fear", [0, 0, 2][c]); await ui.say(R, ["Thank you. It is filed.", "Then she did. How kind of the past to change for you.", "Then the street will need something to call you."][c]); s().legend = Game.legend(); if not s().aliases.has(s().legend): s().aliases.append(s().legend)
+		Game.note("I closed Contract 01. The street has started calling me %s." % s().legend); _hang(); await ui.night_card(); go("dawn"); p.place(m("spawn"), PI); return
 	elif st == "jubilee": await ui.say(R, "She keeps the league coat in the lockers, the tickets in three places, and her voice in the office. How you use them is your department.")
 	else: await ui.say(R, ["You have reached you. Leave a message.", "The line is open. The line is always open.", "Nothing has happened yet today."][randi() % 3]); if not Game.rehearsal: ui.saved(Game.save())
 	_hang()
@@ -189,11 +209,11 @@ func _jubilee() -> void:
 	add("j_window", "The locker room window is loose. (%s climbs)" % Cfg.label("jump"), func() -> void: hint("mantle", "%s near a ledge climbs it." % Cfg.label("jump")), "", {r = 1.6})
 func wear() -> void: s().equip = "" if s().equip == "leaguecoat" else "leaguecoat"; p.apply_look(); Sfx.play("cloth"); Game.changed.emit()
 func tape_alma() -> void:
-	await words([["Alma, on tape", "This is Alma Voss, Jubilee Lanes, for the station. The Thursday league left on the nine-forty. My daughter had their transfers. She forgot to hand them out."], ["Alma, on tape", "So they couldn't get back on. That's all. Nobody vanished. They had no ticket home. I told her it was all right. Please leave that part in."], ["", "The station did not leave that part in."]]); Game.setf("tape_heard"); Game.give("tape"); Game.note("The uncut reel. Dot forgot to hand out the bus transfers. Alma has been waiting for a league that had no ticket home."); if alma and not alma.dead: alma.model.set_recipe(Cast.get_("alma")); Sfx.play("sting"); Game.toast.emit("You can see her face now", "")
+	await words([["Alma, on tape", "This is Alma Voss, Jubilee Lanes, for the station. The Thursday league left on the nine-forty. My daughter had their transfers. She forgot to hand them out."], ["Alma, on tape", "So they couldn't get back on. That's all. Nobody vanished. They had no ticket home. I told her it was all right. Please leave that part in."], ["", "The station did not leave that part in."]]); Game.setf("tape_heard"); Game.give("tape"); Game.note("The uncut reel. Dot forgot to hand out the bus transfers. Alma has been waiting for a league that had no ticket home."); if alma and not alma.dead: alma.model.set_recipe(Cast.get_("alma")); Sfx.play("sting"); Game.tell("You can see her face now", "")
 func _white(n: NPC) -> void:
 	n.say("Dot? Is that you with the tickets?" if not f("tape_heard") else "I told her it was all right.", 3.4); if not f("tape_heard"): n.model.set_recipe(Cast.get_("alma")); await get_tree().create_timer(3.0).timeout; if is_instance_valid(n) and not n.dead and not f("tape_heard"): n.model.set_recipe(Cast.get_("bell"))
 func wick(n: NPC) -> void:
-	_hold(n)
+	_hold(n); Game.setf("met_wick")
 	if ended: await ui.say("Wick", "I've put down the pencil. It's heavier than it looks.", n)
 	elif s().equip != "leaguecoat":
 		await ui.say("Wick", "League only on Thursdays. It's always Thursday. Coats are in the lockers.", n); if f("signed"): await ui.say("Wick", "And put yours back on before she sees.", n)
@@ -225,6 +245,7 @@ func _physics_process(d: float) -> void:
 	if p == null or level == null: return
 	if ring_at != "": ring_t -= d; if ring_t <= 0: ring_t = 3.0; Sfx.play("phone_ring", m(ring_at), 2)
 	if stage() != "jubilee" or ended: return
+	if alma and not alma.dead and not talking and not busy and not f("intro_alma") and p.state == "move" and (alma.mind == "chase" or (p.global_position.distance_to(alma.global_position) < 13 and p.clear_to(alma.chest()))): _meet_alma(); return
 	bowl_t = maxf(bowl_t - d, 0); var e := p.echo as Echo if p.echo and is_instance_valid(p.echo) else null
 	if e and e.model.clip == "bowl" and not e.has_meta("b"): e.set_meta("b", 1); get_tree().create_timer(.5).timeout.connect(func() -> void: if is_instance_valid(e): _ball(e.global_position + Vector3(.8, 0, 1.4)))
 	if e and e.model.clip == "bowl" and p.model.clip == "bowl" and f("signed") and s().equip == "leaguecoat" and not busy and alma.mind != "chase": _perform()
@@ -243,9 +264,9 @@ func finish(e: String) -> void:
 	if e == "fight": Game.give("clapper"); Game.note("The Bell is broken. It took her with it. Her shadow never had a bell for a head."); Sfx.loop("")
 	elif e == "perform": Game.give("belljaw"); Game.note("We played the league out. Alma turned the scoreboard off herself.")
 	else: Game.give("postcard", 1, true); Game.note("The nine-forty came back for them. Alma got on with her daughter.")
-	Game.witness("Wick", {fight = "breaking the Bell", perform = "bowling beside a perfect copy", returned = "calling the bus"}[e]); if s().flags.get("spotted", false): Game.witness("Someone at a window", "running")
+	Game.deed("Contract 01, Jubilee Lanes. " + Contracts.D.jubilee.ends[e]); Game.witness("Wick", {fight = "breaking the Bell", perform = "bowling beside a perfect copy", returned = "calling the bus"}[e]); if s().flags.get("spotted", false): Game.witness("Someone at a window", "running")
 	await get_tree().create_timer(2.2 if e == "fight" else .3).timeout; if not is_inside_tree(): return
-	busy = false; setup(); Game.save(); ui.hud.objective(obj()); Game.toast.emit("Contract resolved. Leave how you like.", "")
+	busy = false; setup(); Game.save(); ui.hud.objective(obj()); Game.tell("Contract resolved. Leave how you like.", "")
 func rehearse() -> void:
 	if talking or Game.rehearsal: return
 	talking = true; p.control = false
@@ -256,8 +277,8 @@ func end_rehearsal() -> void: Game.end_rehearsal(); ended = false; busy = false;
 func resume_music() -> void: Sfx.loop({dusk = "music_dusk", night = "music_night", dawn = "music_dawn"}[level.time])
 func locked(d: Door) -> void:
 	if d.key != "" and Game.has(d.key): d.locked = false
-	elif d == level.doors.j_alley and p.zone.begins_with("j_"): Game.setf("alley_open"); d.locked = false; Game.toast.emit("Unlocked from inside", "")
-	elif d == level.doors.j_front and p.zone.begins_with("j_"): Game.setf("j_open"); d.locked = false; Game.toast.emit("Unlocked from inside", "")
+	elif d == level.doors.j_alley and p.zone.begins_with("j_"): Game.setf("alley_open"); d.locked = false; Game.tell("Unlocked from inside", "")
+	elif d == level.doors.j_front and p.zone.begins_with("j_"): Game.setf("j_open"); d.locked = false; Game.tell("Unlocked from inside", "")
 	elif d == level.doors.b_front and p.zone.begins_with("b_"): Game.setf("b_open"); d.locked = false
 func quieted(n: NPC) -> void: if n.id == "coat": Game.s.flags.quiet = true
 func targets() -> Array:
