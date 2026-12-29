@@ -1,0 +1,3 @@
+#!/bin/bash
+# Render character sheets in parallel: tools/prev.sh <outdir> mode...
+O=$1; shift; cd "$(dirname "$0")/.."; for m in "$@"; do (tools/gd.sh 55 res://tests/preview.tscn "$O/$m.png" "$m" | head -8) & done; wait

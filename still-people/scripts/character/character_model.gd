@@ -1,0 +1,115 @@
+class_name CharacterModel
+extends Node3D
+## Visual body: one skinned mesh, one draw call, one projected-shadow draw call. Animation is driven here, gameplay never is.
+signal footstep(strength: float)
+var recipe := {}
+var human_shadow := {}                 # optional recipe: the shadow this body *really* casts
+var sk := Skeleton3D.new(); var mi := MeshInstance3D.new(); var sh := MeshInstance3D.new(); var mat: ShaderMaterial; var shmat := ShaderMaterial.new()
+var joints: Array[Vector3] = []; var bb: BodyBuilder
+var held_r: MeshInstance3D; var held_l: MeshInstance3D; var at_r := BoneAttachment3D.new(); var at_l := BoneAttachment3D.new()
+# animation inputs
+var speed := 0.0; var move := Vector2(0, 1); var crouch := 0.0; var lean := 0.0; var look := Vector2.ZERO; var persona := "plain"; var step_rate := 0; var talking := 0.0
+var clip := ""; var clip_t := 0.0; var clip_rate := 1.0; var base_clip := ""; var base_t := 0.0; var tris := 0
+var _ph := 0.0; var _time := randf() * 10.0; var _acc := 0.0; var _crouch := 0.0; var _spd := 0.0; var _mv := Vector2(0, 1); var _side := 0; var _cw := 0.0; var _tail := Vector2.ZERO; var _lastp := Vector3.ZERO; var _bw := 0.0
+var zone := "out"; var _light_t := 0.0; var _lp: Array = []; var _lc: Array = []; var _la := Vector3.ONE * .3; var external_light := false; var unscaled := Vector3.ONE
+var _rest: Array[Quaternion] = []
+func _init() -> void:
+	mat = Lib.new_actor_mat(); shmat.shader = Lib.sh_shadow; add_child(sk); sk.add_child(mi); sk.add_child(sh); mi.skeleton = NodePath(".."); sh.skeleton = NodePath(".."); mi.material_override = mat; sh.material_override = shmat; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in 19: sk.add_bone(BodyBuilder.NAMES[i])
+	for i in 19: sk.set_bone_parent(i, BodyBuilder.PARENT[i])
+	at_r.bone_name = "hand_r"; at_l.bone_name = "hand_l"; sk.add_child(at_r); sk.add_child(at_l)
+func set_recipe(r: Dictionary) -> void:
+	recipe = r; bb = BodyBuilder.new(r); var o := bb.build(); joints = o.joints; tris = o.tris; persona = r.get("persona", {}).get("move", "plain")
+	for i in 19: var p: int = BodyBuilder.PARENT[i]; sk.set_bone_rest(i, Transform3D(Basis.IDENTITY, joints[i] - (joints[p] if p >= 0 else Vector3.ZERO)))
+	sk.reset_bone_poses(); var skin := sk.create_skin_from_rest_transforms(); mi.mesh = o.mesh; mi.skin = skin
+	if human_shadow.is_empty(): sh.mesh = o.mesh; sh.skin = skin
+	else: var h := BodyBuilder.new(human_shadow).build(); sh.mesh = h.mesh; sh.skin = skin
+	_acc = 1.0; animate(0.0)
+func height() -> float: return joints[4].y + .25 * bb.hs if bb else 1.75
+func set_held(id: String, left := false, p := {}) -> void:
+	var a := at_l if left else at_r; for c in a.get_children(): c.queue_free()
+	var m: MeshInstance3D = null
+	if id != "": m = MeshInstance3D.new(); m.mesh = gear_mesh(id, p); m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; a.add_child(m); m.position = Vector3(0, -.075, -.01); m.rotation_degrees = Vector3(-82, 0, 0)
+	if left: held_l = m
+	else: held_r = m
+static func gear_mesh(id: String, p := {}) -> ArrayMesh:
+	var g := BodyBuilder.new(Recipe.blank()); g._gear(id, p, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false, 0); var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = g.V; a[Mesh.ARRAY_NORMAL] = g.N; a[Mesh.ARRAY_TEX_UV] = g.U; a[Mesh.ARRAY_TEX_UV2] = g.U2; a[Mesh.ARRAY_COLOR] = g.C; a[Mesh.ARRAY_CUSTOM0] = g.C0
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); return m
+func play(c: String, rate := 1.0) -> void: clip = c; clip_t = 0.0; clip_rate = rate; _acc = 1.0
+func stop() -> void: clip = ""
+func set_base(c: String) -> void:
+	if base_clip != c: base_clip = c; base_t = 0.0
+func hand_pos() -> Vector3: return at_r.global_position
+func head_pos() -> Vector3: return global_position + Vector3(0, (joints[4].y if joints.size() else 1.55) * (1 - .32 * _crouch) + .1, 0)
+func set_flash(c: Color) -> void: mat.set_shader_parameter("flash", c)
+func set_fade(f: float) -> void: mat.set_shader_parameter("fade", f); sh.visible = f < .9
+func light(d: float) -> void:
+	if external_light: return
+	_light_t -= d
+	if _light_t <= 0.0 or _lp.is_empty():
+		_light_t = .12; var g := LightField.gather(global_position + Vector3.UP * 1.1, zone)
+		if _lp.is_empty(): _lp = g.pos; _lc = g.col; _la = g.amb
+		_tgt = g
+	var k := clampf(d * 7, 0, 1); var tp: Array = _tgt.pos; var tc: Array = _tgt.col
+	for i in 4: _lp[i] = tp[i]; _lc[i] = (_lc[i] as Vector3).lerp(tc[i], k)
+	_la = _la.lerp(_tgt.amb, k); apply_light(_lp, _lc, _la)
+var _tgt := {}
+func apply_light(p: Array, c: Array, a: Vector3) -> void: mat.set_shader_parameter("l_pos", PackedVector3Array(p)); mat.set_shader_parameter("l_col", PackedVector3Array(c)); mat.set_shader_parameter("amb", a)
+func _process(d: float) -> void:
+	light(d); shmat.set_shader_parameter("ground", global_position.y); animate(d)
+func animate(d: float) -> void:
+	_time += d; _spd = lerpf(_spd, speed, minf(1, d * 10)); _crouch = lerpf(_crouch, crouch, minf(1, d * 9)); _mv = _mv.lerp(move, minf(1, d * 9)); if clip != "": clip_t += d * clip_rate
+	if base_clip != "": base_t += d
+	_bw = move_toward(_bw, 1.0 if base_clip != "" and speed < .1 else 0.0, d * 5); _acc += d
+	if joints.is_empty(): return
+	var stride := _stride(); var before := _ph; _ph = fposmod(_ph + d * _spd / maxf(stride * 2, .2), 1.0)
+	if _spd > .25 and ((before < .5) != (_ph < .5)): footstep.emit(clampf(_spd / 5.0, .15, 1.0))
+	if step_rate > 0 and _acc < 1.0 / step_rate: return
+	_acc = 0.0; _pose(stride)
+func _stride() -> float: return clampf(.42 + _spd * .13, .35, 1.15) * (bb.leg / .86 if bb else 1.0) * (1 - .25 * _crouch) * .5 * 2
+func _ik(fwd: float, down: float) -> Vector2: # thigh, shin X rotation
+	var a := bb.thigh_len; var b := bb.shin_len; var q := clampf(sqrt(fwd * fwd + down * down), absf(a - b) + .02, (a + b) * .999); var base := atan2(fwd, down); var t := acos(clampf((a * a + q * q - b * b) / (2 * a * q), -1, 1)); var kn := PI - acos(clampf((a * a + b * b - q * q) / (2 * a * b), -1, 1)); return Vector2(base + t, -kn)
+func _pose(stride: float) -> void:
+	var e: Array[Vector3] = []; e.resize(19); var mv := _mv.normalized() if _mv.length() > .05 else Vector2(0, 1); var run := smoothstep(2.6, 5.2, _spd); var go := smoothstep(.05, .7, _spd); var fat: float = bb.b("fat"); var per := persona
+	var wid := maxf(bb.torso_w(.6) + bb.arm_r(.6) - bb.joint[8].x + (.03 if bb.slot("outer").get("id", "") != "" else .01), 0); var splay := rad_to_deg(atan2(wid, bb.up_len)) + 6.0
+	var hip := -.0 - .30 * _crouch * bb.leg - .02 * go - .05 * run; var bob := absf(sin(_ph * TAU)) * (.022 + .03 * run) * go; hip += bob; var sway := sin(_ph * TAU) * (.018 + .02 * maxf(fat, 0)) * go * (1 - run * .5)
+	var tw := sin(_ph * TAU) * lerpf(5, 11, run) * go
+	e[0] = Vector3(0, tw * mv.y, -sway * 60); e[1] = Vector3(4 * go + 11 * run + 20 * _crouch, -tw * .7, 0); e[2] = Vector3(2 * run + 16 * _crouch + 9 * bb.b("hunch") + sin(_time * 1.7) * .9, -tw * .9, 0); e[3] = Vector3(-8 * _crouch - 5 * bb.b("hunch"), 0, 0); e[4] = Vector3(-(e[1].x + e[2].x) * .62 + sin(_time * .9) * 1.2, tw * .5, 0)
+	var br := sin(_time * 1.7) * 1.2
+	for s in [-1, 1]:
+		var o := 0 if s < 0 else 3; var ph := fposmod(_ph + (0.0 if s < 0 else .5), 1.0); var sw := sin(ph * TAU)
+		var fz: float; var lift := 0.0
+		if ph < .5: fz = lerpf(.5, -.5, ph * 2) # planted
+		else: var u := (ph - .5) * 2; fz = lerpf(-.5, .5, u * u * (3 - 2 * u)); lift = sin(u * PI) * lerpf(.07, .2, run) * (1 + .5 * _crouch)
+		var span := stride * go * (1 - .15 * absf(mv.x)); var fwd = fz * span * mv.y + (.06 * _crouch * -s); var side := fz * span * .55 * mv.x; if per == "limping" and s > 0: lift *= .3; fwd *= .7
+		var q := _ik(fwd, bb.leg + hip - lift * go); var ab := maxf(bb.leg_r(.15) - absf(bb.joint[14].x) + .012, 0) * 40; e[11 + o] = Vector3(rad_to_deg(q.x), -s * 8 * _crouch, s * (3 + ab + 9 * _crouch) + rad_to_deg(atan2(side, bb.leg)) - rad_to_deg(sway * .5)); e[12 + o] = Vector3(rad_to_deg(q.y), 0, 0); e[13 + o] = Vector3(-(e[11 + o].x + e[12 + o].x) - (22 * lift / .2 * go) - e[0].x, 0, -e[11 + o].z)
+		var a := -sw * lerpf(20, 46, run) * go * mv.y * (-1.0 if false else 1.0); e[5 + o] = Vector3(a + 14 * _crouch + 6 * run - e[2].x * .3, 0, s * (splay + br + 4 * run)); e[6 + o] = Vector3(12 + lerpf(8, 66, run) * go + 26 * _crouch + maxf(a, 0) * .35, 0, -s * splay * .55); e[7 + o] = Vector3(0, 0, 0)
+	match per:
+		"elegant": e[2].x -= 6; e[4].x += 3; e[1].y += tw * .4; e[7].x = 14; e[10].x = 14; e[10].z = 16; if go < .5 and fmod(_time, 9) < 1.4: e[8] = Vector3(30, 0, -12); e[9] = Vector3(92, 0, 0)
+		"nervous": e[2].x += 7; e[4].y += (sin(_time * 1.3) + sin(_time * 3.7)) * 9; e[5].x += 22; e[6].x += 50; if fmod(_time, 6) < 1.0: e[9] = Vector3(120, 0, -10); e[8] = Vector3(60, 0, -14)
+		"exhausted": e[1].x += 7; e[2].x += 10; e[4].x += 9; e[5].x -= 4; e[8].x -= 4; e[4].z = sin(_time * .7) * 6
+		"heavy": e[0].z *= 1.9; e[2].z = sway * 90; e[5].z -= 5; e[8].z += 5; e[1].y *= 1.5
+		"rigid": for i in [1, 2]: e[i].y = 0; e[5].x *= .35; e[8].x *= .35; e[6].x = 8; e[9].x = 8; e[4].y = roundf(sin(_time * .8) * 1.4) * 14
+		"limping": e[2].z = sin(_ph * TAU) * 6 * go; e[0].z += 4 * go
+	e[2].z += -lean * 20; e[1].z += -lean * 14; e[4].z += lean * 22; e[4].x += look.x * .6; e[2].x += look.x * .25; e[4].y += look.y
+	e[17].x = -talking * (6 + 12 * absf(sin(_time * 13)))
+	var hp := Vector3(sway, hip, 0); if _bw > 0: hp = _layer(e, base_clip, base_t, _bw, hp)
+	if clip != "":
+		var ln: float = Clips.D[clip].len; if clip_t > ln and not Clips.D[clip].get("hold", false) and not Clips.D[clip].get("loop", false): clip = ""
+		else: hp = _layer(e, clip, clip_t, 1.0, hp)
+	var vel := (global_position - _lastp) if is_inside_tree() else Vector3.ZERO; _lastp = global_position if is_inside_tree() else Vector3.ZERO; var lv := global_transform.basis.inverse() * vel if is_inside_tree() else Vector3.ZERO; _tail = _tail.lerp(Vector2(clampf(lv.z * 120, -14, 14), clampf(lv.x * 120, -14, 14)), .3); e[18] = Vector3(_tail.x, 0, _tail.y) + Vector3(0, 0, fposmod(_time * 90, 360) if bb.slot("back").get("id", "") == "acc_windkey" else 0.0)
+	for i in 19: sk.set_bone_pose_rotation(i, Quaternion.from_euler(Vector3(deg_to_rad(e[i].x if i > 4 or i == 0 else -e[i].x), deg_to_rad(e[i].y), deg_to_rad(e[i].z))))
+	sk.set_bone_pose_position(0, joints[0] + hp)
+func _layer(e: Array[Vector3], c: String, t: float, w0: float, hp: Vector3) -> Vector3:
+	var p := Clips.sample(c, t); var w: float = p._w * w0; var full: bool = Clips.D[c].get("full", false); var LL := bb.leg
+	for q: String in p:
+		if q == "hy": hp.y = hp.y * (1 - w if full else 1.0) + p[q] * LL * w; continue
+		if q == "hz": hp.z += p[q] * w; continue
+		if q == "_w": continue
+		var i: int = Clips.BONE[q]; if i >= 11 and not full: continue
+		var v: Vector3 = p[q]; if i in [5, 8]: v.z += e[i].z * .35
+		e[i] = e[i].lerp(v, w)
+	if full: for i in [13, 16]: e[i] = Vector3(-(e[i - 2].x + e[i - 1].x) * .5, 0, 0) if c != "down" else Vector3(-20, 0, 0)
+	elif p.has("hy"): # keep feet planted when a clip drops the hips
+		for s in [0, 3]: var q := _ik(tan(deg_to_rad(e[11 + s].x + e[12 + s].x * .5)) * .1 + (.16 if s == 0 else -.12) * w, LL + hp.y); e[11 + s].x = lerpf(e[11 + s].x, rad_to_deg(q.x), w); e[12 + s].x = lerpf(e[12 + s].x, rad_to_deg(q.y), w); e[13 + s].x = -(e[11 + s].x + e[12 + s].x)
+	return hp
