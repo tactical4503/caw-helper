@@ -1,0 +1,57 @@
+{
+  "name": "WARGROUNDS",
+  "globIgnorePaths": ["tests/**", "tools/**", "docs/**"],
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "WARGROUNDS": { "$path": "src/shared" },
+      "Net": {
+        "$className": "Folder",
+        "Action": { "$className": "RemoteEvent" },
+        "Feed": { "$className": "RemoteEvent" }
+      }
+    },
+    "ServerScriptService": {
+      "WARGROUNDS": { "$path": "src/server" }
+    },
+    "StarterPlayer": {
+      "$properties": { "CameraMaxZoomDistance": 16, "CameraMinZoomDistance": 0.5 },
+      "StarterPlayerScripts": {
+        "WARGROUNDS": { "$path": "src/client" }
+      }
+    },
+    "Players": { "$properties": { "CharacterAutoLoads": false } },
+    "Workspace": { "$properties": { "StreamingEnabled": false } },
+    "Lighting": {
+      "$properties": {
+        "Ambient": [0.2, 0.2, 0.26],
+        "OutdoorAmbient": [0.24, 0.28, 0.38],
+        "Brightness": 1.4,
+        "ClockTime": 0.3,
+        "FogColor": [0.12, 0.15, 0.22],
+        "FogEnd": 420,
+        "FogStart": 60,
+        "GlobalShadows": true,
+        "Technology": "Future",
+        "EnvironmentDiffuseScale": 0.5,
+        "EnvironmentSpecularScale": 1,
+        "ShadowSoftness": 0.35
+      },
+      "Air": {
+        "$className": "Atmosphere",
+        "$properties": { "Density": 0.28, "Offset": 0.1, "Color": [0.42, 0.48, 0.62], "Decay": [0.2, 0.2, 0.3], "Haze": 1.6 }
+      },
+      "Bloom": {
+        "$className": "BloomEffect",
+        "$properties": { "Intensity": 0.5, "Size": 22, "Threshold": 1.4 }
+      },
+      "Grade": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": { "Contrast": 0.14, "Saturation": 0.06, "TintColor": [1, 0.96, 0.9] }
+      }
+    },
+    "TextChatService": {
+      "$properties": { "ChatVersion": "TextChatService" }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+# Minimal Roblox globals so linting works offline. tools/typecheck.mjs checks the actual API.
+---
+base: luau
+name: wargrounds_std
+globals:
+  game:
+    any: true
+  workspace:
+    any: true
+  script:
+    any: true
+  Enum:
+    any: true
+  Instance:
+    any: true
+  Vector2:
+    any: true
+  Vector3:
+    any: true
+  CFrame:
+    any: true
+  Color3:
+    any: true
+  ColorSequence:
+    any: true
+  NumberSequence:
+    any: true
+  NumberRange:
+    any: true
+  UDim:
+    any: true
+  UDim2:
+    any: true
+  TweenInfo:
+    any: true
+  RaycastParams:
+    any: true
+  Random:
+    any: true
+  task:
+    any: true
+  warn:
+    any: true
+  typeof:
+    any: true
