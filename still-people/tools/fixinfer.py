@@ -1,5 +1,6 @@
 """Loop: compile, and turn 'var x :=' into an untyped 'var x =' wherever the compiler says it cannot infer. Then print what is left."""
 import re,subprocess
+subprocess.run(['timeout','90','godot','--headless','--audio-driver','Dummy','--import'],capture_output=True)
 for it in range(12):
     o=subprocess.run(['timeout','60','godot','--headless','--audio-driver','Dummy','res://tests/compile.tscn'],capture_output=True,text=True);t=o.stdout+o.stderr
     hits=set(re.findall(r'Cannot infer the type of "(\w+)" variable.*?\n\s+at: GDScript::reload \(res://(\S+?):(\d+)\)',t));n=0

@@ -10,7 +10,9 @@ static var default_amb := Color(0.1, 0.09, 0.14)
 
 static func clear() -> void: lights.clear(); ambient.clear()
 static func add(pos: Vector3, hex: String, r: float, power: float, zones: Array, group := "") -> L:
-	var l := L.new(); l.pos = pos; l.col = Color(hex).srgb_to_linear(); l.r = r; l.power = power; l.zones = zones; l.group = group; lights.append(l); return l
+	var l := L.new(); l.pos = pos; l.col = soft(hex); l.r = r * 1.15; l.power = power * 2.1; l.zones = zones; l.group = group; lights.append(l); return l
+## artist colour -> light colour: keeps hue but never crushes the other channels to black
+static func soft(hex: String) -> Color: var a := Color(hex); var q := a.srgb_to_linear(); return q.lerp(a, .5)
 static func set_group(g: String, on: bool) -> void:
 	for l in lights:
 		if l.group == g: l.on = on
@@ -27,14 +29,14 @@ static func bake_point(p: Vector3, n: Vector3, zone: String, set_: Array[L]) -> 
 	for l in set_:
 		var d := l.pos - p; var q := d.length()
 		if q < l.r:
-			var f := 1.0 - q / l.r; f = f * f * l.power * maxf(n.dot(d / maxf(q, 0.01)) * 0.75 + 0.25, 0.0); o += Vector3(l.col.r, l.col.g, l.col.b) * f
+			var f := 1.0 - q / l.r; f = pow(f, 1.7) * l.power * maxf(n.dot(d / maxf(q, 0.01)) * 0.75 + 0.25, 0.0); o += Vector3(l.col.r, l.col.g, l.col.b) * f
 	return o
 ## strongest four lights at a point, for the actor shader
 static func gather(p: Vector3, zone: String) -> Dictionary:
 	var best := []
 	for l in in_zone(zone):
 		var q := l.pos.distance_to(p)
-		if q < l.r: var f := pow(1.0 - q / l.r, 2) * l.power; best.append([f * l.col.get_luminance() + f * 0.2, l, f])
+		if q < l.r: var f := pow(1.0 - q / l.r, 1.7) * l.power * .85; best.append([f * l.col.get_luminance() + f * 0.2, l, f])
 	best.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var pos: Array[Vector3] = []; var col: Array[Vector3] = []
 	for i in 4:
@@ -47,4 +49,4 @@ static func gather(p: Vector3, zone: String) -> Dictionary:
 static func exposure(p: Vector3, zone: String) -> float:
 	var g := gather(p, zone); var s: float = (g.amb as Vector3).dot(Vector3(0.3, 0.5, 0.2))
 	for c: Vector3 in g.col: s += c.dot(Vector3(0.35, 0.5, 0.25)) * 0.8
-	return clampf(s * 2.2, 0.0, 1.0)
+	return clampf((s - .12) * 1.15, 0.0, 1.0)

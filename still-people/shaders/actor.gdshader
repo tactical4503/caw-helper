@@ -10,13 +10,15 @@ uniform float fade = 0.0;
 uniform vec4 flash : source_color = vec4(0.0);
 uniform vec4 ghost = vec4(0.0);
 global uniform float sp_jitter;
+global uniform vec4 sp_fog;
+varying float fogk;
 varying flat float layer; varying flat float gloss; varying vec4 c2; varying vec3 lit; varying vec3 wn; varying vec3 wp;
 vec3 lin(vec3 c) { return c * c * (c * 0.305306 + 0.682171) + c * 0.0125229; }
 void vertex() {
 	layer = UV2.x; gloss = UV2.y; c2 = CUSTOM0; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
-	lit = amb * (0.72 + 0.28 * wn.y);
+	lit = amb * (1.3 + 0.4 * wn.y) + vec3(0.02);
 	for (int i = 0; i < 4; i++) { vec3 d = l_pos[i] - wp; float n = max(dot(wn, normalize(d)) * 0.72 + 0.28, 0.0); lit += l_col[i] * n; }
-	vec4 v = VIEW_MATRIX * vec4(wp, 1.0);
+	vec4 v = VIEW_MATRIX * vec4(wp, 1.0); fogk = smoothstep(sp_fog.w * 0.28, sp_fog.w, -v.z);
 	if (sp_jitter > 0.0) { float g = 0.0018 * sp_jitter * max(-v.z, 0.6); v.xy = floor(v.xy / g + 0.5) * g; }
 	POSITION = PROJECTION_MATRIX * v;
 }
@@ -33,6 +35,7 @@ void fragment() {
 		for (int i = 0; i < 4; i++) { vec3 h = normalize(normalize(l_pos[i] - wp) + e); float s = pow(max(dot(n, h), 0.0), 10.0 + 40.0 * g); c += l_col[i] * floor(s * 3.0 + 0.5) / 3.0 * g * (0.2 + 0.6 * t.r); }
 		c += amb * g * 0.35 * pow(1.0 - max(dot(n, e), 0.0), 3.0);
 	}
+	c = mix(c, sp_fog.rgb, fogk * 0.92);
 	c = mix(c, flash.rgb, flash.a);
 	if (ghost.a > 0.0) c = ghost.rgb * (0.35 + c * 1.4 + 0.3 * sin(wp.y * 60.0));
 	ALBEDO = c;

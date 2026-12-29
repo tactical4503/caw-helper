@@ -8,6 +8,8 @@ uniform vec3 wl_col[8];
 uniform int wl_n = 0;
 uniform float wet = 1.0;
 global uniform float sp_jitter;
+global uniform vec4 sp_fog;
+varying float fogk;
 varying flat float layer;
 varying flat float flag;
 varying vec3 wpos;
@@ -15,7 +17,7 @@ varying vec3 light;
 void vertex() {
 	layer = UV2.x; flag = UV2.y; light = CUSTOM0.rgb;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0); fogk = smoothstep(sp_fog.w * 0.28, sp_fog.w, -v.z);
 	if (sp_jitter > 0.0) { float g = 0.0022 * sp_jitter * max(-v.z, 0.6); v.xy = floor(v.xy / g + 0.5) * g; }
 	POSITION = PROJECTION_MATRIX * v;
 }
@@ -41,5 +43,6 @@ void fragment() {
 		float fres = 0.25 + 0.75 * pow(1.0 - clamp(-d.y, 0.0, 1.0), 2.0);
 		c += r * fres * (0.22 + 0.95 * pud) * (0.45 + 0.75 * rip);
 	}
+	if (flag != 1.0) c = mix(c, sp_fog.rgb, fogk * 0.92);
 	ALBEDO = c;
 }
