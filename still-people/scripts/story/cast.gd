@@ -3,7 +3,7 @@ extends RefCounted
 ## Who lives here. Every resident is a Recipe, the same data the creator edits.
 static func P(id: String, c1 := "", c2 := "", mat := "", e := {}) -> Dictionary: return Recipe.part(id, c1, c2, mat, e)
 static func mk(n: String, body: Dictionary, skin: String, hair: Array, eye: String, mouth: String, sl: Dictionary, move := "plain", face := {}) -> Dictionary:
-	var r := Recipe.blank(); r.name = n; r.body = body; r.skin = skin; r.hair_c = hair[1]; r.face.eye_l = eye; r.face.eye_r = eye; r.face.mouth = mouth; r.face.merge(face, true); r.slots = {hair = P(hair[0], hair[1], hair[2] if hair.size() > 2 else "")}
+	var r = Recipe.blank(); r.name = n; r.body = body; r.skin = skin; r.hair_c = hair[1]; r.face.eye_l = eye; r.face.eye_r = eye; r.face.mouth = mouth; r.face.merge(face, true); r.slots = {hair = P(hair[0], hair[1], hair[2] if hair.size() > 2 else "")}
 	for k: String in sl:
 		if k in ["shoe", "glove", "m_lens", "m_socket", "m_brow", "m_ear", "m_horn", "m_cheek"]: Recipe.both(r.slots, k, sl[k])
 		else: r.slots[k] = sl[k]

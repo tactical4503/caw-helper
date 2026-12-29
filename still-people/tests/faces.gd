@@ -14,7 +14,10 @@ func _ready() -> void:
 	for k: String in Recipe.presets():
 		var r: Dictionary = Recipe.presets()[k]; r = r.duplicate(true); for s: String in Recipe.MASK_SLOTS + ["hat"]: r.slots.erase(s)
 		out["preset " + k] = h(r)
-	var T := DirAccess.open("res://assets/tex"); for f: String in T.get_files(): if not f.ends_with(".import") and ("skin" in f or "face" in f or "eye" in f or "mouth" in f or "actor" in f): out["file " + f] = FileAccess.get_md5("res://assets/tex/" + f)
+	var im := Image.load_from_file("res://assets/tex/actor.png"); im.convert(Image.FORMAT_RGBA8); var L: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/tex/actor.json"))
+	for i in L.size():
+		var nm: String = L[i]; if nm != "skin" and not nm.begins_with("eye_") and not nm.begins_with("mouth_"): continue
+		var hc := HashingContext.new(); hc.start(HashingContext.HASH_MD5); hc.update(im.get_region(Rect2i(i % 8 * 128, i / 8 * 128, 128, 128)).get_data()); out["art " + nm] = hc.finish().hex_encode()
 	if args.size() > 1 and args[1] == "record": var w := FileAccess.open("res://tests/faces.json", FileAccess.WRITE); w.store_string(JSON.stringify(out, "\t")); w.close(); print("recorded ", out.size())
 	var was: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/faces.json")); var bad := []; for k: String in was: if out.get(k) != was[k]: bad.append(k)
 	ok(bad.is_empty(), "%d approved face parts unchanged %s" % [was.size(), bad]); finish()

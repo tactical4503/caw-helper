@@ -8,6 +8,7 @@ uniform vec3 l_col[4];
 uniform vec3 amb = vec3(0.35);
 uniform float fade = 0.0;
 uniform vec4 flash : source_color = vec4(0.0);
+uniform float blink = 0.0;
 uniform vec4 ghost = vec4(0.0);
 global uniform float sp_jitter;
 global uniform vec4 sp_fog;
@@ -28,7 +29,8 @@ void fragment() {
 	if (fade > 0.0 && bayer < fade) discard;
 	if (ghost.a > 0.0 && bayer < 0.45) discard;
 	vec3 a = mix(lin(COLOR.rgb), lin(c2.rgb), t.g) * t.r * (0.35 + 0.65 * t.r) * 1.3 + vec3(0.006) * t.r;
-	if (gloss > 1.5) a = mix(a, vec3(0.72, 0.66, 0.56) * t.r, t.b); else a = mix(a, vec3(0.045, 0.03, 0.02), t.b * c2.a);
+	if (gloss > 1.5 && blink > 0.5 && (t.b > 0.4 || t.g > 0.6)) { a = lin(COLOR.rgb) * 0.62; t.b = 0.0; }
+	else if (gloss > 1.5) a = mix(a, vec3(0.72, 0.66, 0.56) * t.r, t.b); else a = mix(a, vec3(0.045, 0.03, 0.02), t.b * c2.a);
 	vec3 c = a * lit;
 	if (gloss > 0.01) {
 		vec3 n = normalize(wn), e = normalize(CAMERA_POSITION_WORLD - wp); float g = gloss > 1.5 ? t.b * 0.6 : gloss;

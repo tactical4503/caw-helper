@@ -29,7 +29,10 @@ TILE = {'hf_exterior': 'siding siding_violet siding_cream brick asphalt sidewalk
 DECAL = {'hf_fixtures': 'door win_dark win_lit win_blinds mural books shoes tins cabinet oven fridge washer bus_side filing speaker breaker',
          'hf_signs': 'sign_office sign_circles sign_jubilee sign_nine sign_sealed sign_shoes sign_diner sign_missing sign_score sign_staff poster_league poster_phone postcards board_kid newspaper sign_phone',
          'hf_machines': 'payphone vending jukebox copier tape tv pegboard map eye_blinds timecard neon_pin door_service car_side car_front bus_front pin_deck'}
-KEEP_EDGE = {'fence', 'garage', 'cardboard', 'door_plain', 'paper', 'cork', 'checker', 'checker_red', 'wain_red', 'wain_teal'}
+TILE2 = {'hf_exterior2': 'siding_blue siding_ochre shingle_cedar stucco stone brick_tan brick_orange brick_white roof_red roof_green roof_slate deck gravel soil lawn pooltile',
+         'hf_interior2': 'paper_circles paper_nursery paper_fern paper_swan paper_fruit paint_mint paint_mustard paint_pink vinyl_hex terracotta parquet carpet_beige rug_red rug_blue tile_pink attic'}
+DECAL2 = {'hf_fixtures2': 'door_blue door_green door_screen door_grand sash_dark sash_lit win_round win_lead portraits toys cabinet_cream mirror_cab tv_card tv_news frontpage door_motel'}
+KEEP_EDGE = {'rug_red', 'rug_blue', 'pooltile', 'tile_pink', 'terracotta', 'fence', 'garage', 'cardboard', 'door_plain', 'paper', 'cork', 'checker', 'checker_red', 'wain_red', 'wain_teal'}
 def world():
     W['white'] = np.full((N, N, 4), 255, np.uint8)
     for table in (TILE, DECAL):
@@ -39,6 +42,11 @@ def world():
                 W[n] = np.dstack([np.clip(np.round(a / 6) * 6, 0, 255).astype(np.uint8), np.full((N, N), 255, np.uint8)])
     for n, im in zip('foliage hedge branches weeds'.split(), cells('hf_foliage', 2, .03)):
         a = np.asarray(im).copy(); a[..., 3] = np.where(a[..., 3] > 110, 255, 0); a[..., :3][a[..., 3] == 0] = (60, 36, 24); W[n] = a
+def world2(): # added later: appended so every earlier layer keeps its place and its pixels
+    for table in (TILE2, DECAL2):
+        for s, names in table.items():
+            for n, im in zip(names.split(), cells(s, inset=.012 if table is TILE2 else .018)):
+                a = np.asarray(im)[..., :3]; a = a if table is DECAL2 or n.startswith('rug') else seamless(a, ax=(1,) if n in KEEP_EDGE else (0, 1)); W[n] = np.dstack([np.clip(np.round(a / 6) * 6, 0, 255).astype(np.uint8), np.full((N, N), 255, np.uint8)])
 def norm(g, lo=.35, hi=1.0): a, b = np.percentile(g, 2), np.percentile(g, 98); return np.clip(lo + (g - a) / (b - a + 1e-6) * (hi - lo), 0, 1.1)
 def put(n, r, g=None, b=None, a=None):
     z = np.zeros((N, N)); A[n] = np.dstack([np.clip(np.round(q * 40) / 40, 0, 1) * 255 for q in (r, z if g is None else g, z if b is None else b, z + 1 if a is None else a)]).astype(np.uint8)
@@ -62,6 +70,15 @@ def actor():
         skin = .5 + .5 * np.clip((g - .1) / .72, 0, 1); skin = np.where(g < .16, .08, skin); fade = np.clip(1.0 - (np.hypot((xx - 63.5) / 62, (yy - 63.5) / 60) - .62) / .36, 0, 1); skin = skin * fade + .97 * (1 - fade)
         r = np.where(sclera, .95, np.where(iris, .95, skin)); lips = np.clip(1.6 - np.hypot((xx - 64) / 50, (yy - 64) / 17) * 1.3, 0, 1) * .34 if n.startswith('mouth') else np.zeros((N, N))
         put(n, r, np.where(iris, 1, lips), sclera.astype(float), (np.hypot((xx - 63.5) / 63, (yy - 63.5) / 61) < 1).astype(float))
+def actor2(): # added later, appended for the same reason
+    wear = np.clip((noise(16, 3) * .6 + noise(8, 5) * .4 - .55) * 6, 0, 1); two = {'houndstooth': 1, 'pinstripe': 1, 'gingham': 1, 'floral': 1, 'hawaiian': 1}
+    for n, im in zip('corduroy tweed herringbone houndstooth pinstripe gingham floral hawaiian terry fleece velour lace rib puffer fur croc'.split(), cells('hf_fabrics2')):
+        g = seamless(np.repeat(grey(im)[..., None], 1, 2))[..., 0]
+        if n in two: m = np.clip((g - np.percentile(g, 50 if n != 'pinstripe' else 90)) * 6 + .5, 0, 1); put(n, .72 + .28 * norm(g, .4), m, wear)
+        else: put(n, norm(g, {'lace': .1, 'velour': .3, 'fur': .3, 'croc': .4}.get(n, .45)), None, wear)
+    C = cells('hf_skins'); lo = dict(zip('skin_freckle skin_aged skin_scar skin_vitiligo skin_burn skin_grime skin_porcelain skin_stubble'.split(), (.66, .74, .62, .9, .6, .42, .55, .66)))
+    for n, im in zip(lo, C[:8]): g = seamless(np.repeat(grey(im)[..., None], 1, 2))[..., 0]; put(n, norm(g, lo[n]), (g > .72).astype(float) if n == 'skin_vitiligo' else None, None)
+    for n, im in zip('badge_moth badge_moon badge_sun badge_flame badge_hand badge_house badge_rabbit badge_heart'.split(), C[8:]): put(n, np.full((N, N), .94), np.ones((N, N)), wear * .6, (grey(im) > .5).astype(float))
 def icons():
     names = 'ruler folding fork coin mints clapper belljaw key parcel leaguecoat transfers tape postcard chair mirror receiver'.split(); out = Image.new('RGBA', (64 * 16, 64)); im0 = cells('hf_icons', inset=.03, size=128, resample=Image.LANCZOS)
     for i, im in enumerate(im0):
@@ -93,4 +110,4 @@ def save(kind, d):
     names = list(d); rows = -(-len(names) // 8); s = np.zeros((rows * N, 8 * N, 4), np.uint8)
     for i, n in enumerate(names): s[i // 8 * N:i // 8 * N + N, i % 8 * N:i % 8 * N + N] = d[n]
     Image.fromarray(s).save(f'{OUT}/{kind}.png', optimize=True); json.dump(names, open(f'{OUT}/{kind}.json', 'w')); print(kind, len(names), 'layers')
-world(); actor(); save('world', W); save('actor', A); icons(); icons2(); interface(); skies()
+world(); world2(); actor(); actor2(); save('world', W); save('actor', A); icons(); icons2(); interface(); skies()

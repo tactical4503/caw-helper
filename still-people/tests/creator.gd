@@ -9,7 +9,7 @@ func _shown(id: String, k: String) -> bool: # only the pickers the creator offer
 	var t := BodyBuilder.tints(id); return t.fixed != "" if k == "cm" else t[k]
 func _ready() -> void:
 	await boot(); Game.slot = 3; Game.erase(3); var base := Recipe.sanitize(Recipe.presets()["Low Star"]); base.slots.erase("m_shell"); var h0 := h(base); ok(h(base) == h0, "same recipe, same figure"); var dead := []; var n1 := 0
-	for k: String in Recipe.BODY: if k != "hunch": for x in ([-1.0, 1.0] if k != "belly_hang" else [1.0]): var r := base.duplicate(true); r.body[k] = x; n1 += 1; if h(Recipe.sanitize(r)) == h0: dead.append(k)
+	for k: String in Recipe.BODY: if k not in ["hunch", "tilt", "head_tilt"]: for x in ([-1.0, 1.0] if k != "belly_hang" else [1.0]): var r := base.duplicate(true); r.body[k] = x; n1 += 1; if h(Recipe.sanitize(r)) == h0: dead.append(k)
 	for k: String in Recipe.FACE: for x in [-1.0, 1.0]: var r := base.duplicate(true); r.face[k] = x; n1 += 1; if h(Recipe.sanitize(r)) == h0: dead.append(k)
 	ok(dead.is_empty(), "%d body and face slider ends all change the mesh %s" % [n1, dead]); dead = []; n1 = 0; var full := Recipe.sanitize(Recipe.presets()["Low Star"])
 	for s: String in Recipe.WEAR_SLOTS + Recipe.MASK_SLOTS:

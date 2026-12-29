@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Every screen that is not the world: title, files, booth, conversation, contracts, the folder, settings, death. One at a time.
 signal _next
 signal _picked(i: int)
-var main: Node; var hud = Hud.new(); var root := Control.new(); var screen: Control = null; var where := ""; var talk := Talk.new(); var intro := Intro.new(); var waiting := false; var hint_p: PanelContainer; var hint_l := Ui.text("body", "", true, Color.TRANSPARENT, 16); var hint_t := 0.0; var auto := false; var picks: Array = []; var tab := "contract"; var rain_p: Rain; var speaker: NPC; var back := Callable(); var capture := ""; var cap_btn: Button; var fade := ColorRect.new(); var photo := Thumbs.new(); var last_i := {}
+var main: Node; var hud = Hud.new(); var root := Control.new(); var screen: Control = null; var where := ""; var talk := Talk.new(); var intro := Intro.new(); var waiting := false; var hint_p: PanelContainer; var hint_l := Ui.text("body", "", true, Color.TRANSPARENT, 16); var hint_t := 0.0; var auto := false; var picks: Array = []; var tab := "contract"; var rain_p: Rain; var speaker: NPC; var back := Callable(); var capture := ""; var cap_btn: Button; var fade := ColorRect.new(); var photo = Thumbs.new(); var last_i := {}
 func _init() -> void: layer = 10; process_mode = Node.PROCESS_MODE_ALWAYS
 func _ready() -> void:
 	Game.ui = self; root.theme = Ui.theme(); add_child(Ui.full(root)); root.mouse_filter = Control.MOUSE_FILTER_IGNORE; rain_p = Rain.new(); root.add_child(rain_p); root.add_child(hud); hud.muted = true; hud.shell = self; photo.px = Vector2i(288, 360); add_child(photo)

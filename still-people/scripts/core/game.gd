@@ -14,7 +14,7 @@ const TUNE_COL := {blue = "#6a8cff", brass = "#e0a040", white = "#efe8e0"}
 const SKILLS := {force = {n = "Force", d = "+5% posture damage per rank"}, nerve = {n = "Nerve", d = "+4 stamina per rank"}, recall = {n = "Recall", d = "+0.3 s of Replay per rank"}}
 var s := {}; var slot := 1; var rehearsal := false; var _real := {}; var world: Node = null; var player: Node = null; var ui: Node = null; var played := 0.0; var hitstop := 0.0
 func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; s = fresh(); DirAccess.make_dir_recursive_absolute(DIR)
-static func fresh() -> Dictionary: return {v = 1, recipe = {}, outfits = [], palettes = [], stage = "new", flags = {}, items = {ruler = 1, mints = 3, coin = 4}, weapon = "ruler", tuning = "blue", equip = "", hp = 100.0, charges = 3, skills = {force = 0, nerve = 0, recall = 0}, points = 0, time = "dusk", pos = [], zone = "o_back", rep = {fear = 0, trust = 0, office = 0}, witnesses = [], deeds = [], aliases = [], media = [], looks = [], sightings = {}, rumours = [], legend = "", journal = [], beats = [], tapes = [], replay = {}, played = 0.0, date = "", deaths = 0, ending = ""}
+static func fresh() -> Dictionary: return {v = 1, recipe = {}, outfits = [], pieces = [], palettes = [], stage = "new", flags = {}, items = {ruler = 1, mints = 3, coin = 4}, weapon = "ruler", tuning = "blue", equip = "", hp = 100.0, charges = 3, skills = {force = 0, nerve = 0, recall = 0}, points = 0, time = "dusk", pos = [], zone = "o_back", rep = {fear = 0, trust = 0, office = 0}, witnesses = [], deeds = [], aliases = [], media = [], looks = [], sightings = {}, rumours = [], legend = "", journal = [], beats = [], tapes = [], replay = {}, played = 0.0, date = "", deaths = 0, ending = ""}
 func _process(d: float) -> void:
 	played += d
 	if hitstop > 0: hitstop -= d / maxf(Engine.time_scale, .01); if hitstop <= 0: Engine.time_scale = 1.0
@@ -41,12 +41,12 @@ func rep(k: String, n: int) -> void: s.rep[k] = int(s.rep[k]) + n; changed.emit(
 func deed(t: String) -> void: if not s.deeds.has(t): s.deeds.append(t)
 ## What the street says about you, built from your look and what was seen.
 func witness(name: String, act: String) -> void:
-	var tr := Recipe.traits(s.recipe); if s.equip == "leaguecoat": tr = ["a Jubilee league coat", "somebody from the Thursday league"]
+	var tr = Recipe.traits(s.recipe); if s.equip == "leaguecoat": tr = ["a Jubilee league coat", "somebody from the Thursday league"]
 	var t: String = tr[randi() % mini(3, tr.size())] if tr.size() else "nobody I'd know again"
 	for w: Dictionary in s.witnesses: if w.who == name and w.act == act: return
 	s.witnesses.append({who = name, act = act, look = t}); s.sightings[t] = int(s.sightings.get(t, 0)) + 1; tell(name + " saw you", "witness"); changed.emit()
 func legend() -> String:
-	var tr := Recipe.traits(s.recipe); var a: String = tr[0] if tr.size() else "someone"; var hd := {"a head like a beetle's, swept back": "Beetle", "a long crying clown face": "Weeper", "a square blue toy head": "Boxhead", "a folded paper head": "Paper Relative", "a sack over the head": "Sackcloth", "a bell for a head": "Second Bell", "blinds where a face goes": "Blind Watcher", "a crescent moon head": "Moon Tenant", "a bowling pin head": "Eleventh Pin", "goggles and a muzzle": "Pipe Visitor", "a cage around the face": "Caged Guest"}.get(a, "Bare-Faced Stranger") as String
+	var tr = Recipe.traits(s.recipe); var a: String = tr[0] if tr.size() else "someone"; var hd := {"a head like a beetle's, swept back": "Beetle", "a long crying clown face": "Weeper", "a square blue toy head": "Boxhead", "a folded paper head": "Paper Relative", "a sack over the head": "Sackcloth", "a bell for a head": "Second Bell", "blinds where a face goes": "Blind Watcher", "a crescent moon head": "Moon Tenant", "a bowling pin head": "Eleventh Pin", "goggles and a muzzle": "Pipe Visitor", "a cage around the face": "Caged Guest"}.get(a, "Bare-Faced Stranger") as String
 	return "The " + ({fight = "Bell-Breaking ", perform = "Bowling ", returned = "Bus-Calling "}.get(s.ending, "") as String) + hd
 
 # ---- saving: atomic write, one backup, versioned
@@ -65,7 +65,7 @@ func peek(n: int) -> Dictionary:
 	return {}
 func load_slot(n: int) -> bool:
 	var d := peek(n); if d.is_empty(): return false
-	slot = n; s = fresh(); s.merge(d, true); s.recipe = Recipe.sanitize(s.recipe); if not s.outfits is Array: s.outfits = []
+	slot = n; s = fresh(); s.merge(d, true); s.recipe = Recipe.sanitize(s.recipe); for k in ["outfits", "pieces", "palettes"]: if not s[k] is Array: s[k] = []
 	for k: String in s.items: s.items[k] = int(s.items[k])
 	played = 0; return true
 func erase(n: int) -> void: for p: String in [path(n), path(n) + ".bak"]: if FileAccess.file_exists(p): DirAccess.remove_absolute(p)
