@@ -36,12 +36,12 @@ func _physics_process(d: float) -> void:
 	var u := Time.get_ticks_usec(); _tick(d); Clockwork.add("npc_lite" if lite else "npc_full", u)
 func _tick(d: float) -> void:
 	tick(d); mt += d; bark_cd -= d; witness_cd -= d; speech_t -= d; if speech_t <= 0: model.talking = 0
+	if lite and not dead and not frozen and mind == "routine" and state == "move" and not scripted and seat.is_empty(): _glide(d); return # before the every-sixth-frame rule below: they have places to be
 	var p = pl(); if p == null: return
 	var far := global_position.distance_to(p.global_position); var tick_ok := far < 26 or (Engine.get_physics_frames() + get_instance_id()) % 6 == 0; visible = visible
 	if dead: gravity(d); velocity.x = move_toward(velocity.x, 0, d * 8); velocity.z = move_toward(velocity.z, 0, d * 8); if not is_on_floor(): move_and_slide()
 	if dead or not tick_ok: return
 	if frozen: model.speed = 0; return
-	if lite and mind == "routine" and state == "move" and not scripted and seat.is_empty(): _glide(d); return
 	if seat.size() and (mind != "routine" or state != "move" or scripted): stand()
 	if seat.size(): _routine(d); return
 	zone = level.zone_at(global_position); model.zone = zone; think -= d

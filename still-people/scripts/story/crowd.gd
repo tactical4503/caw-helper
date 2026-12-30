@@ -3,7 +3,7 @@ extends Node
 ## The rest of the town. Every resident is always somewhere, doing something, whether or not you are there to see it. Three ways of being:
 ## far off they are a dot moving along a line; within sight they are a body walking that line; close by they are a person with feet,
 ## doors, manners and a seat. They only ever change from one to another where you cannot see it happen.
-const NEAR := 20.0; const SEE := 58.0; const LOSE := 70.0; const MOST := 26
+const NEAR := 20.0; const SEE := 66.0; const HAZE := 48.0; const MOST := 28
 const SMALL := [["Did you hear them at it last night?", "I heard the first half. Then it was quiet, which was worse."], ["Is it me or is it Tuesday again?", "It's you. It's also Tuesday."], ["They've put a new form out.", "Is it the same form?"], ["You coming to the hall tonight?", "If there's soup."], ["That house. Somebody's in it.", "Nobody's in it. That's the trouble with it."], ["Bus was early.", "Bus was yesterday's."], ["You look tired.", "I look rested. This is what rested looks like."], ["Your phone ring at all?", "Once. I let it."], ["I saw your brother.", "I haven't got a brother."], ["Good growing weather.", "For what, though."], ["Sav-Mor's out of candles.", "Then who's got them all?"], ["Lovely evening.", "It is. Look at it."], ["That new one from the Office.", "Shh. They're right there."], ["Lights went again at ours.", "They'll come back. They like to be asked."], ["How's the leg?", "Which one?"], ["Kids are out late.", "Whose kids?"]]
 var town: Town; var st: Story; var level: Level; var p: Player; var W: Walks; var R := {}; var occ := {}; var t := 0.0; var day := -99; var ready_ := false; var ch_t := 5.0; var hi_t := 0.0; var over := {}; var last_h := -1.0
 var log := {spawn_seen = 0, gone_seen = 0, stuck = 0, late = 0, arrive = 0, legs = 0, nopath = 0, hop = 0} # what the day-long test reads
@@ -172,19 +172,21 @@ func _bodies(now: bool) -> void:
 			have += 1; var n: NPC = r.n; if n.scripted or n.frozen: continue
 			if q > far + 12.0 and _unseen(r.pos) or q > far + 30.0: _fold(id); have -= 1; continue
 			n.lite = q > (NEAR + 3.0 if n.lite else NEAR + 6.0); n.model.step_rate = 15 if q < 16 else 10 if q < 34 else 7; var hm := level.home_at(n.global_position); n.model.visible = hm == "" or level.homes[hm].get("on", false)
-		elif not r.gone and q < far and CharacterModel.made.has(id): L.append([q, id])
+		elif not r.gone and q < far and CharacterModel.made.has(id): L.append([q if r.zone == "out" else q * 1.8 + 6.0, id])
 	L.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0]); var made := 0
 	for q: Array in L:
 		if have >= MOST or made >= (99 if now else 2): break
-		var r: Dictionary = R[q[1]]; if not now and not _unseen(r.pos): continue # they will come round a corner like anybody else
-		_embody(r); have += 1; made += 1
+		var r: Dictionary = R[q[1]]; var far_ := c.distance_to(r.pos) > HAZE; if not now and not far_ and not _unseen(r.pos): continue # they will come round a corner like anybody else
+		_embody(r); if far_ and not now: _fade(r.n)
+		have += 1; made += 1
 func _embody(r: Dictionary) -> void:
 	var n := NPC.new(); var id: String = r.id; var y := 0.0; n.make("res", "l_" + id, {_key = id}.merged(CharacterModel.made[id].bb.r), r.pos + Vector3.UP * .05, y, level); r.n = n; n.title = r.d.n; n.set_meta("local", id); if r.d.has("kid"): n.set_meta("kid", true)
 	n.talk_label = r.d.n if Game.flag("met_l_" + id) else ("a child" if r.d.has("kid") and r.d.age < 13 else "a neighbour"); n.on_talk = func(x: NPC) -> void: chat(x, id)
-	level.add_child(n); n.lite = p.global_position.distance_to(r.pos) > NEAR; if not _unseen(r.pos) and ready_ and last_h >= 0: log.spawn_seen += 1
+	level.add_child(n); n.lite = p.global_position.distance_to(r.pos) > NEAR; if ready_ and last_h >= 0 and p.global_position.distance_to(r.pos) <= HAZE and not _unseen(r.pos): log.spawn_seen += 1
 	_tell(r); if not r.at and r.lk < r.leg.size(): var v: Vector3 = r.leg[r.lk] - r.pos; n.facing = atan2(-v.x, -v.z)
 	elif r.at: n.facing = n.routine[0].yaw; n.leg.clear()
 	n.model.rotation.y = n.facing; if r.d.has("dog") and r.i >= 0 and r.plan[r.i].dog: r.dog = Dog.new().setup(n, r.d.dog); level.add_child(r.dog)
+func _fade(n: NPC) -> void: n.model.set_fade(1.0); var tw := n.create_tween(); tw.tween_method(func(v: float) -> void: n.model.set_fade(v), 1.0, 0.0, 1.6) # out of the haze at the end of the street
 func _fold(id: String) -> void:
 	var r: Dictionary = R[id]; if r.n and is_instance_valid(r.n): log.gone_seen += 1 if ready_ and r.n.model.visible and not _unseen(r.n.global_position) else 0; r.pos = _here(r); r.lk = r.n.lk; r.n.queue_free()
 	r.n = null; if r.dog and is_instance_valid(r.dog): r.dog.queue_free()
