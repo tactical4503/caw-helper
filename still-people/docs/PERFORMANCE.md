@@ -1,6 +1,29 @@
 # Performance
 
-Target: 30 FPS on an i5-7500T with Intel HD 630. **It has not been run there.** These are costs measured with `tests/look` on a Linux container without a graphics card, so frame rate itself says nothing.
+Target: 30 FPS on an i5-7500T with Intel HD 630. **It has not been run there.** There is a speed test you can run yourself: number 4 in the launcher, or Settings, Picture. It plays five busy places for about 80 seconds, saves over nothing, and writes `speed_test.txt` next to the save files. F3 shows the live numbers while you play.
+
+## 0.5.0 against 0.4.0
+
+The same speed test on the same machine: a Linux container drawing in software, 270-line world, 960 x 540 window. The frame rates only mean something against each other.
+
+| Scene | Frame before | after | Draws before | after | Triangles before | after |
+|---|---|---|---|---|---|---|
+| Alder Street, 8 in the morning | 79.4 ms | 53.5 ms | 212 | 187 | 200,186 | 120,687 |
+| A full diner at lunchtime | 60.0 ms | 50.0 ms | 142 | 135 | 132,711 | 98,569 |
+| Six against one | 78.3 ms | 63.7 ms | 225 | 205 | 213,530 | 139,283 |
+| Eight powers at once | 92.7 ms | 75.6 ms | 223 | 218 | 206,978 | 149,665 |
+| Orchard Street, leaving for work | 67.9 ms | 50.0 ms | 190 | 166 | 150,573 | 96,062 |
+
+Memory went up by 23 MB, which is the plainer copies of people and buildings. The same number of people are about, and as many of them are thinking.
+
+What changed:
+
+- People further than about 15 m wear a body with a quarter of the triangles. Shadows always use it.
+- Buildings past about 33 m swap to walls without the fine grid that vertex light needs up close.
+- Small things (tins, letterboxes, house numbers) thin out and vanish by 46 m. Loose objects go by size.
+- Effects share their materials, and each kind is drawn once behind the loading fade, so the first blow of a fight no longer stalls while a shader is built.
+
+## Older measurements, 0.3.0 against 0.4.0
 
 Fixed cameras (`tests/views`), 11.00 in the morning, before and after the town was rebuilt:
 

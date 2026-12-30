@@ -7,17 +7,23 @@ class Op:
 class Buf:
 	var P := PackedVector3Array(); var N := PackedVector3Array(); var U := PackedVector2Array(); var L := PackedVector2Array(); var C := PackedColorArray(); var I := PackedInt32Array(); var G := PackedVector3Array()
 const T := .1
+const VANISH := 46.0 # mailboxes, flower beds, sills: the shader thins them out before this
 ## Where the thing being drawn stands. Everything is drafted square to its own front door and turned into place as it is written down.
 static var M := Transform3D.IDENTITY
-var zone := "out"; var bufs := [Buf.new(), Buf.new()]; var mi := MeshInstance3D.new(); var body := StaticBody3D.new(); var wet_mat: ShaderMaterial; var draw_far := 0.0
+# four lots of surface: dry, wet, small, and the dry ones again drawn plainly for a long way off
+var zone := "out"; var bufs := [Buf.new(), Buf.new(), Buf.new(), Buf.new()]; var fine := false; var small: MeshInstance3D; var mi := MeshInstance3D.new(); var body := StaticBody3D.new(); var wet_mat: ShaderMaterial; var draw_far := 0.0
 var bounds := AABB(); var tris := 0
 func _init(z: String, far := 0.0) -> void: zone = z; name = z.validate_node_name(); draw_far = far; body.collision_layer = 1; body.collision_mask = 0
 
 # ---- raw surfaces
 func grid(o: Vector3, A: Vector3, D: Vector3, n: Vector3, layer: String, tint := Color.WHITE, uvm := .5, step := 1.0, flag := 0, ao := Callable(), uv_o := Vector2.ZERO, fit := false) -> void:
+	if zone == "out" and flag != 2 and not fine: _plain = true; _grid(o, A, D, n, layer, tint, uvm, maxf(step * 3.5, 4.0), flag, ao, uv_o, fit); _plain = false
+	_grid(o, A, D, n, layer, tint, uvm, step, flag, ao, uv_o, fit)
+var _plain := false; var plain: ArrayMesh; var full: ArrayMesh
+func _grid(o: Vector3, A: Vector3, D: Vector3, n: Vector3, layer: String, tint: Color, uvm: float, step: float, flag: int, ao: Callable, uv_o: Vector2, fit: bool) -> void:
 	var la := A.length(); var ld := D.length()
 	if la < .005 or ld < .005: return
-	var B: Buf = bufs[1 if flag == 2 else 0]; var nu := maxi(1, roundi(la / step)); var nv := maxi(1, roundi(ld / step)); var base := B.P.size(); var ly := Vector2(Lib.wl(layer), flag); var flip := D.cross(A).dot(n) < 0; var wn := M.basis * n
+	var B: Buf = bufs[3 if _plain else 1 if flag == 2 else 2 if fine else 0]; var nu := maxi(1, roundi(la / step)); var nv := maxi(1, roundi(ld / step)); var base := B.P.size(); var ly := Vector2(Lib.wl(layer), flag); var flip := D.cross(A).dot(n) < 0; var wn := M.basis * n
 	for j in nv + 1: for i in nu + 1:
 		var u := float(i) / nu; var v := float(j) / nv; var p := o + A * u + D * v; var c := tint; if ao.is_valid(): var k: float = ao.call(p); c = Color(tint.r * k, tint.g * k, tint.b * k)
 		B.P.append(M * p); B.N.append(wn); B.U.append(Vector2(u, v) if fit else uv_o + Vector2(la * u, ld * v) * uvm); B.L.append(ly); B.C.append(c)
@@ -27,17 +33,25 @@ func grid(o: Vector3, A: Vector3, D: Vector3, n: Vector3, layer: String, tint :=
 func panel(c: Vector3, w: float, h: float, yaw: float, layer: String, tint := Color.WHITE, flag := 0) -> void: # upright picture quad, front faces local -Z
 	var r := Basis(Vector3.UP, deg_to_rad(yaw)); grid(c + r * Vector3(w / 2, h / 2, 0), r * Vector3(-w, 0, 0), Vector3(0, -h, 0), r * Vector3(0, 0, -1), layer, tint, 1, 4, flag, Callable(), Vector2.ZERO, true)
 func block(c: Vector3, s: Vector3, layer: String, tint := Color.WHITE, uvm := .5, col := true, yaw := 0.0) -> void:
-	var r := Basis(Vector3.UP, deg_to_rad(yaw)); var h := s / 2
+	var r := Basis(Vector3.UP, deg_to_rad(yaw)); var h := s / 2; fine = zone == "out" and s.x + s.y + s.z - maxf(s.x, maxf(s.y, s.z)) < .24 # sills, spindles and trim: nothing at all from down the road
 	for f: Array in [[Vector3(h.x, h.y, -h.z), Vector3(-s.x, 0, 0), Vector3(0, -s.y, 0), Vector3(0, 0, -1)], [Vector3(-h.x, h.y, h.z), Vector3(s.x, 0, 0), Vector3(0, -s.y, 0), Vector3(0, 0, 1)], [Vector3(h.x, h.y, h.z), Vector3(0, 0, -s.z), Vector3(0, -s.y, 0), Vector3(1, 0, 0)], [Vector3(-h.x, h.y, -h.z), Vector3(0, 0, s.z), Vector3(0, -s.y, 0), Vector3(-1, 0, 0)], [Vector3(-h.x, h.y, -h.z), Vector3(s.x, 0, 0), Vector3(0, 0, s.z), Vector3(0, 1, 0)], [Vector3(-h.x, -h.y, -h.z), Vector3(s.x, 0, 0), Vector3(0, 0, s.z), Vector3(0, -1, 0)]]:
 		grid(c + r * f[0], r * f[1], r * f[2], r * f[3], layer, tint, uvm, 2.0)
-	if col: solid(c, s, yaw)
+	fine = false; if col: solid(c, s, yaw)
 func solid(c: Vector3, s: Vector3, yaw := 0.0) -> void:
 	var cs := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = s; cs.shape = b; cs.transform = M * Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), c); body.add_child(cs)
 func ramp(a: Vector3, b: Vector3, w: float) -> void: # walkable slope, a and b on the surface centre line
 	var d := b - a; var cs := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(w, .3, d.length()); cs.shape = s; var z := -d.normalized(); var x := Vector3.UP.cross(z).normalized(); var y := z.cross(x); cs.transform = M * Transform3D(Basis(x, y, z), (a + b) / 2 - y * .15); body.add_child(cs)
+static var _size := {}
+static func _tiny(key: String, sv: Vector3) -> bool:
+	if not _size.has(key):
+		var b := AABB(); var got := false
+		for q: Dictionary in Lib.surfaces(key): for v: Vector3 in q.v: b = b.expand(v) if got else AABB(v, Vector3.ZERO); got = true
+		_size[key] = b.size
+	var z: Vector3 = _size[key] * sv; return maxf(z.x, maxf(z.y, z.z)) < 1.05 or z.y < 1.4 and maxf(z.x, z.z) < 2.6
 func prop(id: String, p: Vector3, yaw := 0.0, o := {}) -> void: # o: s scale, c tint, col bool, pitch
 	var key := "props/" + id; if not Lib.has_mesh(key): key = "gear/" + id
-	var s: Variant = o.get("s", 1.0); var sv: Vector3 = s if s is Vector3 else Vector3.ONE * s; var r := Basis.from_euler(Vector3(deg_to_rad(o.get("pitch", 0.0)), deg_to_rad(yaw), deg_to_rad(o.get("roll", 0.0)))) * Basis.from_scale(sv); var B: Buf = bufs[0]; var tint := Color(o.get("c", "#ffffff")); var bb := AABB(); var first := true; var nb := M.basis * r.inverse().transposed()
+	var s: Variant = o.get("s", 1.0); var sv: Vector3 = s if s is Vector3 else Vector3.ONE * s; var r := Basis.from_euler(Vector3(deg_to_rad(o.get("pitch", 0.0)), deg_to_rad(yaw), deg_to_rad(o.get("roll", 0.0)))) * Basis.from_scale(sv); var B: Buf = bufs[2 if zone == "out" and _tiny(key, sv) else 0]; var tint := Color(o.get("c", "#ffffff")); var bb := AABB(); var first := true; var nb := M.basis * r.inverse().transposed()
+	var n0 := B.P.size()
 	for q: Dictionary in Lib.surfaces(key):
 		var lay: String = q.layer; if lay == "*": lay = "metal"
 		var ly := Vector2(Lib.wl(lay if Lib.world_layers.has(lay) else "white"), 1 if q.emit else 0); var c := (Color(q.color) if (q.color as String).begins_with("#") else Color("#b0a080")) * (Color.WHITE if q.emit else tint); var v: PackedVector3Array = q.v; var n: PackedVector3Array = q.n; var uv: PackedVector2Array = q.uv
@@ -45,8 +59,12 @@ func prop(id: String, p: Vector3, yaw := 0.0, o := {}) -> void: # o: s scale, c 
 			B.I.append(B.P.size()); B.P.append(M * (p + r * v[i])); B.N.append((nb * n[i]).normalized()); B.U.append(uv[i]); B.L.append(ly); B.C.append(c)
 			if first: bb = AABB(v[i], Vector3.ZERO); first = false
 			else: bb = bb.expand(v[i])
+	if zone == "out" and B == bufs[0]: _copy(B, bufs[3], n0)
 	if o.get("col", true): var ins: float = o.get("inset", 0.0); solid(p + Basis(Vector3.UP, deg_to_rad(yaw)) * (bb.get_center() * sv), (bb.size * sv - Vector3(ins, 0, ins)).max(Vector3.ONE * .04), yaw)
 
+static func _copy(B: Buf, F: Buf, n0: int) -> void:
+	for i in B.P.size() - n0: F.I.append(F.P.size() + i)
+	F.P.append_array(B.P.slice(n0)); F.N.append_array(B.N.slice(n0)); F.U.append_array(B.U.slice(n0)); F.L.append_array(B.L.slice(n0)); F.C.append_array(B.C.slice(n0))
 # ---- architecture
 static func cut(ops: Array, ax: String, at: float, lo: float, hi: float, y0: float, y1: float) -> Array:
 	var o := []
@@ -136,7 +154,7 @@ func steps(x0: float, x1: float, za: float, zb: float, ya: float, yb: float, n: 
 	ramp(Vector3((x0 + x1) / 2, ya, za), Vector3((x0 + x1) / 2, yb, zb), x1 - x0)
 
 # ---- light baking
-var lamps: Variant = null; var packed: Array = [PackedFloat32Array(), PackedFloat32Array()]
+var lamps: Variant = null; var packed: Array = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
 func bake() -> void: # thread safe: touches only this zone's buffers, and whichever lamps it was handed
 	var ls = lamps if lamps != null else LightField.in_zone(zone); var near: Array[LightField.L] = []
 	var box := AABB(); var got := false
@@ -145,7 +163,7 @@ func bake() -> void: # thread safe: touches only this zone's buffers, and whiche
 	for l in ls: if box.grow(l.r).has_point(l.pos): near.append(l)
 	for B: Buf in bufs:
 		B.G.resize(B.P.size()); for i in B.P.size(): B.G[i] = LightField.bake_point(B.P[i], B.N[i], zone, near)
-	for k in 2:
+	for k in 4:
 		var B: Buf = bufs[k]; var g := PackedFloat32Array(); g.resize(B.G.size() * 3); for i in B.G.size(): var v := B.G[i]; g[i * 3] = v.x; g[i * 3 + 1] = v.y; g[i * 3 + 2] = v.z
 		packed[k] = g
 func attach() -> void: if mi.get_parent() == null: add_child(mi); add_child(body)
@@ -153,17 +171,27 @@ var stale := true
 func commit() -> void:
 	stale = false
 	attach()
-	var m := ArrayMesh.new(); tris = 0
-	for k in 2:
-		var B: Buf = bufs[k]; if B.P.is_empty(): continue
-		var g: PackedFloat32Array = packed[k]; var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = B.P; a[Mesh.ARRAY_NORMAL] = B.N; a[Mesh.ARRAY_TEX_UV] = B.U; a[Mesh.ARRAY_TEX_UV2] = B.L; a[Mesh.ARRAY_COLOR] = B.C; a[Mesh.ARRAY_CUSTOM0] = g; a[Mesh.ARRAY_INDEX] = B.I; tris += B.I.size() / 3
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-		var mat := Lib.world_mat
-		if k == 1:
-			if wet_mat == null: wet_mat = Lib.new_world_mat()
-			mat = wet_mat; var c := bounds.get_center(); var L = LightField.in_zone(zone); L.sort_custom(func(x: LightField.L, y: LightField.L) -> bool: return x.pos.distance_squared_to(c) < y.pos.distance_squared_to(c)); var ps := PackedVector3Array(); var cs := PackedVector3Array()
-			for i in mini(8, L.size()): ps.append(L[i].pos); cs.append(Vector3(L[i].col.r, L[i].col.g, L[i].col.b) * minf(L[i].power, 1.6) * .8)
-			mat.set_shader_parameter("wl_n", ps.size()); ps.resize(8); cs.resize(8); mat.set_shader_parameter("wl_pos", ps); mat.set_shader_parameter("wl_col", cs)
-		m.surface_set_material(m.get_surface_count() - 1, mat)
-	mi.mesh = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if draw_far > 0: mi.visibility_range_end = draw_far
+	tris = 0; full = ArrayMesh.new(); plain = null; for k: int in [0, 1]: _hang(full, k)
+	if bufs[3].P.size(): plain = ArrayMesh.new(); for k: int in [3, 1]: _hang(plain, k)
+	mi.mesh = plain if plain and plainly else full
+	if bufs[2].P.size():
+		if small == null: small = MeshInstance3D.new(); small.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(small)
+		var s := ArrayMesh.new(); _hang(s, 2); small.mesh = s
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if draw_far > 0 and zone != "out": mi.visibility_range_end = draw_far
+var plainly := false
+func seen_from(p: Vector3, haze: float) -> void: # how much of this piece of town is worth drawing from here
+	if mi.mesh == null or zone != "out": return
+	var d := p.distance_to(p.clamp(bounds.position, bounds.end)); mi.visible = d < haze; if small: small.visible = d < VANISH
+	var x := d > (30.0 if plainly else 36.0); if x != plainly and plain: plainly = x; mi.mesh = plain if x else full
+func _hang(m: ArrayMesh, k: int) -> void:
+	var B: Buf = bufs[k]; if B.P.is_empty(): return
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = B.P; a[Mesh.ARRAY_NORMAL] = B.N; a[Mesh.ARRAY_TEX_UV] = B.U; a[Mesh.ARRAY_TEX_UV2] = B.L; a[Mesh.ARRAY_COLOR] = B.C; a[Mesh.ARRAY_CUSTOM0] = packed[k]; a[Mesh.ARRAY_INDEX] = B.I; tris += B.I.size() / 3
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	var mat: ShaderMaterial = Lib.world_mat if k != 2 else Lib.small_mat()
+	if k == 1:
+		if wet_mat == null: wet_mat = Lib.new_world_mat()
+		mat = wet_mat; var c := bounds.get_center(); var L = LightField.in_zone(zone); L.sort_custom(func(x: LightField.L, y: LightField.L) -> bool: return x.pos.distance_squared_to(c) < y.pos.distance_squared_to(c)); var ps := PackedVector3Array(); var cs := PackedVector3Array()
+		for i in mini(8, L.size()): ps.append(L[i].pos); cs.append(Vector3(L[i].col.r, L[i].col.g, L[i].col.b) * minf(L[i].power, 1.6) * .8)
+		mat.set_shader_parameter("wl_n", ps.size()); ps.resize(8); cs.resize(8); mat.set_shader_parameter("wl_pos", ps); mat.set_shader_parameter("wl_col", cs)
+	m.surface_set_material(m.get_surface_count() - 1, mat)

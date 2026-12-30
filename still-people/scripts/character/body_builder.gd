@@ -505,4 +505,21 @@ func _shell_front(shell: String, at: Vector3) -> Vector3:
 func _mesh() -> Dictionary:
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = V; a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_TEX_UV2] = U2; a[Mesh.ARRAY_COLOR] = C; a[Mesh.ARRAY_CUSTOM0] = C0; a[Mesh.ARRAY_CUSTOM1] = C1; a[Mesh.ARRAY_CUSTOM2] = C2; a[Mesh.ARRAY_BONES] = BO; a[Mesh.ARRAY_WEIGHTS] = WE
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, FMT); m.custom_aabb = AABB(Vector3(-1.6, -.4, -1.6), Vector3(3.2, 3.4, 3.2))
-	return {mesh = m, joints = joint, tris = V.size() / 3}
+	return {mesh = m, joints = joint, tris = V.size() / 3, far = _simple(a, m)}
+## The same person as seen from across the road: about a quarter of the triangles and a sixth of the points to move about.
+static func _simple(a: Array, whole: ArrayMesh) -> ArrayMesh:
+	var n: int = a[0].size(); if n < 2400: return whole
+	var ix := PackedInt32Array(); ix.resize(n); for i in n: ix[i] = i
+	var q := a.duplicate(); q[Mesh.ARRAY_INDEX] = ix; var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, q, [], {}, null, "", FMT); im.generate_lods(60, 25, []); var best := PackedInt32Array()
+	for i in im.get_surface_lod_count(0): var L := im.get_surface_lod_indices(0, i); if L.size() >= 1650 and (best.is_empty() or L.size() < best.size()): best = L
+	if best.is_empty(): return whole
+	var to := {}; var pick := PackedInt32Array(); var out := PackedInt32Array(); for i: int in best:
+		if not to.has(i): to[i] = pick.size(); pick.append(i)
+		out.append(to[i])
+	var o := []; o.resize(Mesh.ARRAY_MAX); o[Mesh.ARRAY_INDEX] = out
+	for k in Mesh.ARRAY_MAX:
+		if a[k] == null or k == Mesh.ARRAY_INDEX: continue
+		var w: int = a[k].size() / n; var x: Variant = a[k].duplicate(); x.resize(pick.size() * w); var from: Variant = a[k]
+		for i in pick.size(): for j in w: x[i * w + j] = from[pick[i] * w + j]
+		o[k] = x
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o, [], {}, FMT); m.custom_aabb = whole.custom_aabb; return m

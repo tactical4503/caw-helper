@@ -19,6 +19,8 @@ static func make(id: String, tint := Color.WHITE) -> ArrayMesh:
 static func from_kit(q: Kit) -> ArrayMesh:
 	var B: Kit.Buf = q.bufs[0]; var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = B.P; a[Mesh.ARRAY_NORMAL] = B.N; a[Mesh.ARRAY_TEX_UV] = B.U; a[Mesh.ARRAY_TEX_UV2] = B.L; a[Mesh.ARRAY_COLOR] = B.C; a[Mesh.ARRAY_INDEX] = B.I
 	var x := ArrayMesh.new(); x.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); q.body.free(); q.mi.free(); return x
+func _ready() -> void: # a tin on a step is nothing at all from fifty metres
+	if visibility_range_end <= 0 and mesh: visibility_range_end = clampf(mesh.get_aabb().get_longest_axis_size() * scale.x * 42.0, 20.0, 80.0)
 func relight() -> void:
 	var g = LightField.gather(global_position + Vector3.UP * .5, zone); var s: Vector3 = g.amb
 	for c: Vector3 in g.col: s += c * .75

@@ -53,7 +53,7 @@ func _c_dark() -> bool:
 func _relit() -> void:
 	LightField._by = {}; var K := []; for n: String in p.level.kits: var k: Kit = p.level.kits[n]; if _dz.has(k.zone) and (k.zone != "out" or _near_kit(k)): K.append(n)
 	p.level.rebake(K)
-func _near_kit(k: Kit) -> bool: var b := k.mi.get_aabb(); return p.global_position.distance_to(p.global_position.clamp(b.position, b.end)) < 14.0
+func _near_kit(k: Kit) -> bool: var b = k.mi.get_aabb(); return p.global_position.distance_to(p.global_position.clamp(b.position, b.end)) < 14.0
 func _c_mirrored() -> bool: mirror_t = 6.0; p.model.set_flash(Color(.7, .8, 1, .3)); Sfx.play("tune_white", p.chest()); return true
 func _c_shadow() -> bool:
 	if LightField.exposure(p.global_position + Vector3.UP, p.zone) > .92: Game.tell("Too bright here to be a shadow", "warn"); return false

@@ -1,10 +1,12 @@
 extends Node
 ## Boot, the low-resolution world, interaction, and the way in and out of a file.
-var vp := SubViewport.new(); var view := TextureRect.new(); var mat := ShaderMaterial.new(); var level: Level; var player: Player; var story: Story; var ui = Shell.new(); var running := false; var item_pics := {}; var focus: Object = null; var hold := 0.0; var eased := false; var use_down := false; var zoomed := 0.0
+var vp := SubViewport.new(); var view := TextureRect.new(); var mat := ShaderMaterial.new(); var level: Level; var player: Player; var story: Story; var ui = Shell.new(); var running := false; var item_pics := {}; var focus: Object = null; var hold := 0.0; var eased := false; var use_down := false; var zoomed := 0.0; var meter: Meter
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; add_child(vp); vp.process_mode = Node.PROCESS_MODE_PAUSABLE; vp.audio_listener_enable_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; vp.handle_input_locally = false; vp.own_world_3d = true; vp.positional_shadow_atlas_size = 0
 	var cl := CanvasLayer.new(); cl.layer = 0; add_child(cl); cl.add_child(view); view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; view.stretch_mode = TextureRect.STRETCH_SCALE; view.texture = vp.get_texture(); view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; view.mouse_filter = Control.MOUSE_FILTER_IGNORE; mat.shader = preload("res://shaders/screen.gdshader"); view.material = mat; view.visible = false
-	ui.main = self; add_child(ui); get_tree().root.size_changed.connect(settings_changed); settings_changed(); Game.world = self; await get_tree().process_frame; await _pics(); Crowd.sew_all(); if not get_tree().root.has_meta("test"): ui.title()
+	ui.main = self; add_child(ui); meter = Meter.new(self); add_child(meter); get_tree().root.size_changed.connect(settings_changed); settings_changed(); Game.world = self; await get_tree().process_frame; await _pics(); Crowd.sew_all(); if get_tree().root.has_meta("test"): return
+	if not OS.get_cmdline_user_args().has("--speed-test"): ui.title(); return
+	await meter.run(); ui.speed(ui.title)
 func settings_changed() -> void:
 	var w := Vector2(get_tree().root.size); var h := int(Cfg.v.world_height); vp.size = Vector2i(maxi(int(ceilf(h * w.x / maxf(w.y, 1))), 64), h); mat.set_shader_parameter("dither", Cfg.v.dither); mat.set_shader_parameter("gain", Cfg.v.brightness)
 func _pics() -> void:
@@ -22,7 +24,7 @@ func _world() -> void:
 	player = Player.new(); player.level = level; Game.player = player; vp.add_child(player); player.cam.current = true; player.apply_look(); player.died.connect(func(_x: Fighter) -> void: _dead()); player.hp = Game.s.hp; player.charges = int(Game.s.charges); player.refresh()
 	if story: story.clear(); story.queue_free()
 	story = Story.new(); story.level = level; story.p = player; story.ui = ui; vp.add_child(story); running = true; view.visible = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; Sfx.ear = player.cam; ui.hud.muted = false
-func new_game() -> void: await ui.fade_to(1, .35); await _world(); ui.close(); player.place(level.mark("spawn"), 0.0); player.yaw = 0.0; story.go("office"); player.place(level.mark("spawn"), _spawn_yaw()); Game.save(); await ui.fade_to(0, .8)
+func new_game() -> void: await ui.fade_to(1, .35); await _world(); ui.close(); player.place(level.mark("spawn"), 0.0); player.yaw = 0.0; story.go("office"); player.place(level.mark("spawn"), _spawn_yaw()); Fx.warm(story, player.global_position + player.fwd()); Game.save(); await ui.fade_to(0, .8)
 func _spawn_yaw() -> float: return player.look_yaw(level.doors.o_back.center())
 ## A file saved when the town was one straight street: wake up in the same room, and find the furniture where it was left.
 func _rehouse() -> void:
@@ -42,7 +44,7 @@ func load_game(n: int) -> void:
 	if not Game.load_slot(n): await ui.fade_to(0, .2); ui.title(); return
 	if Game.s.hp <= 0: Game.s.hp = 100.0
 	await _world(); ui.close(); if int(Game.s.map) < 2: _rehouse()
-	var q: Array = Game.s.pos; player.place(Vector3(q[0], q[1] + .02, q[2]) if q.size() == 4 else level.mark("spawn"), q[3] if q.size() == 4 else 0.0); story.setup(); await ui.fade_to(0, .5)
+	var q: Array = Game.s.pos; player.place(Vector3(q[0], q[1] + .02, q[2]) if q.size() == 4 else level.mark("spawn"), q[3] if q.size() == 4 else 0.0); story.setup(); Fx.warm(story, player.global_position + player.fwd()); await ui.fade_to(0, .5)
 func _exit_tree() -> void: if Crowd.job and Crowd.job.is_started(): Crowd.job.wait_to_finish()
 func to_title() -> void:
 	Sfx.place("")

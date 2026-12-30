@@ -32,10 +32,14 @@ static func keep(r: Dictionary) -> Dictionary: # the same person is only sewn on
 func set_recipe(r: Dictionary) -> void:
 	recipe = r; var o: Dictionary = keep(r); bb = o.bb; joints = o.joints; tris = o.tris; persona = r.get("persona", {}).get("move", "plain")
 	for i in BodyBuilder.BONES: var p: int = BodyBuilder.PARENT[i]; sk.set_bone_rest(i, Transform3D(Basis.IDENTITY, joints[i] - (joints[p] if p >= 0 else Vector3.ZERO)))
-	sk.reset_bone_poses(); var skin := sk.create_skin_from_rest_transforms(); mi.mesh = o.mesh; mi.skin = skin
-	if human_shadow.is_empty(): sh.mesh = o.mesh; sh.skin = skin
+	sk.reset_bone_poses(); var skin := sk.create_skin_from_rest_transforms(); whole = o.mesh; slim = o.get("far", o.mesh); mi.mesh = slim if is_far else whole; mi.skin = skin
+	if human_shadow.is_empty(): sh.mesh = slim; sh.skin = skin
 	else: var h = sew(human_shadow); sh.mesh = h.mesh; sh.skin = skin
 	_seat(held_r, false); _seat(held_l, true); _acc = 1.0; animate(0.0)
+var whole: ArrayMesh; var slim: ArrayMesh; var is_far := false; var can_far := false
+func distant(x: bool) -> void: # seen from across the road: fewer triangles, the same person
+	if x == is_far: return
+	is_far = x; if whole: mi.mesh = slim if x else whole
 func bounds() -> AABB: return mi.mesh.get_aabb() if mi.mesh else AABB()
 func height() -> float: return joints[4].y + .25 * bb.hs if bb else 1.75
 func set_held(id: String, left := false, p := {}) -> void:
@@ -64,7 +68,8 @@ func light(d: float) -> void:
 	if external_light: return
 	_light_t -= d
 	if _light_t <= 0.0 or _lp.is_empty():
-		_light_t = .12; var g = LightField.gather(global_position + Vector3.UP * 1.1, zone)
+		_light_t = .12; if can_far: var cm := get_viewport().get_camera_3d(); if cm: distant(cm.global_position.distance_squared_to(global_position) > (180.0 if is_far else 240.0))
+		var g = LightField.gather(global_position + Vector3.UP * 1.1, zone)
 		if _lp.is_empty(): _lp = g.pos; _lc = g.col; _la = g.amb
 		_tgt = g
 	var k := clampf(d * 7, 0, 1); var tp: Array = _tgt.pos; var tc: Array = _tgt.col

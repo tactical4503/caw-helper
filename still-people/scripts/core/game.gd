@@ -30,7 +30,7 @@ const RANGED := {fork = {mesh = "w_fork", ammo = ""}, nailer = {mesh = "w_nailer
 const TUNINGS := ["blue", "brass", "white"]
 const TUNE_COL := {blue = "#6a8cff", brass = "#e0a040", white = "#efe8e0"}
 const SKILLS := {force = {n = "Force", d = "+5% posture damage per rank"}, nerve = {n = "Nerve", d = "+4 stamina per rank"}, recall = {n = "Recall", d = "+0.3 s of Replay per rank"}}
-var s := {}; var slot := 1; var rehearsal := false; var _real := {}; var world: Node = null; var player: Node = null; var ui: Node = null; var played := 0.0; var hitstop := 0.0
+var s := {}; var slot := 1; var rehearsal := false; var unsaved := false; var _real := {}; var world: Node = null; var player: Node = null; var ui: Node = null; var played := 0.0; var hitstop := 0.0
 func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; s = fresh(); DirAccess.make_dir_recursive_absolute(DIR)
 static func fresh() -> Dictionary: return {v = 1, map = 2, recipe = {}, outfits = [], pieces = [], palettes = [], stage = "new", flags = {}, items = {ruler = 1, mints = 3, coin = 4}, weapon = "ruler", tuning = "blue", equip = "", hp = 100.0, charges = 3, skills = {force = 0, nerve = 0, recall = 0}, points = 0, time = "dusk", pos = [], zone = "o_back", rep = {fear = 0, trust = 0, office = 0}, witnesses = [], deeds = [], aliases = [], media = [], looks = [], sightings = {}, rumours = [], legend = "", journal = [], beats = [], tapes = [], replay = {}, played = 0.0, date = "", deaths = 0, ending = "", day = 1, hour = 7.0, folk = {}, town = {}, news = [], home = {}, rivals = {}, laws = [], law = "", ranged = "fork", keep = [], mods = {}, closed = {}, log = [], fav = {}, lately = {}}
 func _process(d: float) -> void:
@@ -81,7 +81,7 @@ func legend() -> String:
 # ---- saving: atomic write, one backup, versioned
 func path(n: int) -> String: return DIR + "file_%d.json" % n
 func save(n := slot) -> bool:
-	if rehearsal: return false
+	if rehearsal or unsaved: return false
 	s.played += played; played = 0; s.date = Time.get_datetime_string_from_system(false, true).substr(0, 16)
 	if player and is_instance_valid(player): s.pos = [player.global_position.x, player.global_position.y, player.global_position.z, player.yaw]; s.hp = player.hp; s.charges = player.charges
 	var p := path(n); var f := FileAccess.open(p + ".tmp", FileAccess.WRITE); if f == null: return false

@@ -32,9 +32,10 @@ func _where(id: String, fc: Vector3, north: bool) -> Transform3D: return Plan.ho
 func kit(z: String) -> Kit:
 	if not kits.has(z): kits[z] = Kit.new(z, 34.0 if not z.begins_with("j_hall") else 60.0)
 	return kits[z]
-func out(x: float, z := 0.0) -> Kit: # one 24 m square of outdoors
-	var w := Kit.M * Vector3(x, 0, z); var id := "out%d_%d" % [floori(w.x / 24), floori(w.z / 24)]
-	if not kits.has(id): var k := Kit.new(id, 118.0); k.zone = "out"; kits[id] = k
+const CELL := 34.0
+func out(x: float, z := 0.0) -> Kit: # one 34 m square of outdoors
+	var w := Kit.M * Vector3(x, 0, z); var id := "out%d_%d" % [floori(w.x / CELL), floori(w.z / CELL)]
+	if not kits.has(id): var k := Kit.new(id, 118.0); k.zone = "out"; kits[id] = k; outs.append(k)
 	return kits[id]
 var _cells := {}; var _celled := 0
 ## every room that could hold this spot, and the spot as that room was drafted
@@ -224,6 +225,7 @@ func rebake(names: Array) -> void:
 ## Interiors of the homes on Orchard Street are lit and drawn only when somebody could see into them.
 var _q: Array = []; var _task := -1; var _busy := ""
 func _process(_d: float) -> void: # one room at a time, worked out on another thread and only hung up on this one
+	_look()
 	if _task >= 0:
 		if not WorkerThreadPool.is_task_completed(_task): return
 		_settle(); if _q.is_empty(): baked.emit.call_deferred()
@@ -250,6 +252,11 @@ func home_at(p: Vector3) -> String: var z := zone_at(p); return z.get_slice("_",
 func lights_on(id: String, on: bool) -> void: # which of the two sets of panes the street sees
 	var g: Array = homes[id].glass; if g.size(): g[0].visible = on; g[1].visible = not on
 func follow(p: Vector3) -> void: sky.global_position = Vector3(p.x, -12, p.z); _cull(p)
+var _see := 0
+func _look(all := false) -> void: # an eighth of the town is looked over each frame: what is near, what is plain, what is not there
+	var c := get_viewport().get_camera_3d(); if c == null or c.projection == Camera3D.PROJECTION_ORTHOGONAL: return
+	_see = (_see + 1) % 8; var hz := minf(118.0, float(TIMES[time].far) + 12.0); for i in outs.size(): if all or i % 8 == _see: outs[i].seen_from(c.global_position, hz)
+var outs: Array[Kit] = []
 func mark(n: String) -> Vector3: return marks[n][0]
 func off(n: String, v: Vector3) -> Vector3: return mark(n) + v.rotated(Vector3.UP, yaw(n)) # a step from a named place, however its house was turned
 const DRAFT := {o = Vector3(-46, 0, -9), a = Vector3(-26, 0, -11), b = Vector3(-6, 0, -11), c = Vector3(16, 0, -11)}

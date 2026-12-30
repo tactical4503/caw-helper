@@ -37,6 +37,10 @@ func _array(t: Texture2D, n: int) -> Texture2DArray:
 		var c := im.get_region(Rect2i((i % 8) * 128, (i / 8) * 128, 128, 128)); c.generate_mipmaps(); out.append(c)
 	var a := Texture2DArray.new(); a.create_from_images(out); return a
 
+var _small: ShaderMaterial
+func small_mat() -> ShaderMaterial:
+	if _small == null: _small = new_world_mat(); _small.set_shader_parameter("vanish", Kit.VANISH)
+	return _small
 func new_world_mat() -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = sh_world; m.set_shader_parameter("tex", world_tex); return m
 func new_actor_mat() -> ShaderMaterial:
