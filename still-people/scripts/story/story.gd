@@ -196,7 +196,7 @@ func _hang() -> void:
 	if not is_inside_tree(): return
 	p.model.stop(); Sfx.play("hangup", p.chest()); _free(null)
 func tape_replay() -> void:
-	await words([["", "The reel turns. Footsteps. A door. Someone breathing in time with you."], ["You, on tape", "Is this on? I'm going to walk to the window and back. If you hear me do it twice, don't be polite. Run."]]); Game.setf("replay"); Game.learn("replay"); Sfx.play("replay"); Game.note("The recorder keeps my last three seconds. If I let them out, they walk around without me."); hint("replay", "%s releases a Replay: your last three seconds, walking, making noise, and fighting without you." % Cfg.label("ability"))
+	await words([["", "The reel turns. Footsteps. A door. Someone breathing in time with you."], ["You, on tape", "Is this on? I'm going to walk to the window and back. If you hear me do it twice, don't be polite. Run."]]); Game.setf("replay"); Game.learn("replay"); Sfx.play("replay"); Game.note("The recorder keeps my last three seconds. If I let them out, they walk around without me."); hint("replay", "%s releases a Replay: your last three seconds, walking, making noise, and fighting without you." % Book.key("replay"))
 func _wake_coat() -> void:
 	if not npcs.has("coat") or not is_instance_valid(npcs.coat) or npcs.coat.dead: return
 	Game.setf("coat_awake"); var c: NPC = npcs.coat; c.frozen = false; c.scripted = false; c.susp = .7; c.last_seen = m("b_bed"); c.set_mind("search"); c.goal = m("b_bed"); c.say("I live here too.", 3); Sfx.play("sting"); ui.hud.objective("The coat on the landing has got up. Fight it, hide from it, or leave it the house."); hint("fight", "%s light, %s heavy (hold to charge), %s guard: raise it just before a hit to parry. %s steps away." % [Cfg.label("light"), Cfg.label("heavy"), Cfg.label("block"), Cfg.label("jump")])
@@ -272,7 +272,7 @@ func finish(e: String) -> void:
 	if e == "fight": Game.give("clapper"); Game.note("The Bell is broken. It took her with it. Her shadow never had a bell for a head."); Sfx.loop("")
 	elif e == "perform": Game.give("belljaw"); Game.note("We played the league out. Alma turned the scoreboard off herself.")
 	else: Game.give("postcard", 1, true); Game.note("The nine-forty came back for them. Alma got on with her daughter.")
-	Game.deed("Contract 01, Jubilee Lanes. " + Contracts.D.jubilee.ends[e]); Game.witness("Wick", {fight = "breaking the Bell", perform = "bowling beside a perfect copy", returned = "calling the bus"}[e]); if s().flags.get("spotted", false): Game.witness("Someone at a window", "running")
+	Book.learn(80);Game.deed("Contract 01, Jubilee Lanes. " + Contracts.D.jubilee.ends[e]); Game.witness("Wick", {fight = "breaking the Bell", perform = "bowling beside a perfect copy", returned = "calling the bus"}[e]); if s().flags.get("spotted", false): Game.witness("Someone at a window", "running")
 	await get_tree().create_timer(2.2 if e == "fight" else .3).timeout; if not is_inside_tree(): return
 	busy = false; setup(); Game.save(); ui.hud.objective(obj()); Game.tell("Contract resolved. Leave how you like.", "")
 func rehearse() -> void:

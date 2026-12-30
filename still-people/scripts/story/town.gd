@@ -21,7 +21,10 @@ func late() -> float: var h := hour(); return h + 24.0 if h < 5.0 else h
 static func phase(h: float) -> String: return "dawn" if h >= 5.2 and h < 8.6 else ("day" if h >= 8.6 and h < 16.6 else ("dusk" if h >= 16.6 and h < 20.0 else "night"))
 static func clock(h: float) -> String: h = fposmod(h, 24.0); var m := int(h * 60); return "%d.%02d" % [m / 60, m % 60]
 func bond(id: String) -> int: return int(s().folk.get(id, 0))
-func like(id: String, n: int) -> void: s().folk[id] = clampi(bond(id) + n, -5, 8)
+func like(id: String, n: int) -> void:
+	if n > 0 and Kinds.id() == "human": n *= 2
+	elif n > 1 and Kinds.id() == "mutant": n -= 1
+	s().folk[id] = clampi(bond(id) + n, -5, 8)
 func done(e: String) -> String: return mem().get("ev_" + e, "")
 func close_ev(e: String, how: String) -> void: mem()["ev_" + e] = how; if ev == e: ev = ""
 func setup(story: Story) -> void:

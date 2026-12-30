@@ -71,7 +71,7 @@ func kind(k: String) -> void:
 				good = cast(l); if v == 1: await secs(.1); p.global_position.x += 1.5; good = cast(l) and W.wires.size() == 2
 				await shot("snare"); a = foe(Vector3(0, 0, -.9)); a.global_position = W.wires[0].global_position + Vector3(0, .05, 0); await frames(6); good = good and a.state == "held" and a.held_t > 4; if v == 2: good = good and p.laws.dream_t > 0
 			"witness":
-				a = foe(Vector3(.3, 0, -4)); b = foe(Vector3(-1.2, 0, -5)); good = cast(l); await secs(.3); good = good and a.state == "held" and (b.state == "held") == (v == 1); p.yaw = PI; p.facing = PI; await secs(.5); good = good and a.state != "held"; if v == 2: W.busy.look = .01; await frames(4); good = good and a.state == "stagger"
+				a = foe(Vector3(.3, 0, -4)); b = foe(Vector3(-1.2, 0, -5)); good = cast(l); await secs(.3); good = good and a.state == "held" and (b.state == "held") == Kinds.has("unblinking"); p.yaw = PI; p.facing = PI; await secs(.5); good = good and a.state != "held"; if v == 2: W.busy.look = .01; await frames(4); good = good and a.state == "stagger"
 			"broadcast":
 				main.level.sets.append([p.global_position + Vector3(2, .5, -6), "out"]); a = foe(Vector3(0, 0, -7), true); if v == 2: Game.s.witnesses = [{who = "June", act = "x", look = "y"}]
 				good = cast(l); a.scripted = true; a.global_position = p.global_position + Vector3(1.6, 0, -6); await secs(.8); if v == 1: good = good and a.posture > 8 or a.state == "stagger"
@@ -81,7 +81,7 @@ func kind(k: String) -> void:
 				p.pitch = -.35; await secs(.1); good = cast(l); await secs(.2); await shot("nap%d" % v); a = foe(Vector3.ZERO); a.global_position = W.room.n.global_position + Vector3(1, .1, 0); await frames(4); good = good and a.slow < .5; if v == 1: good = good and W.room.r > 5 and W.room.n.global_position.distance_to(p.global_position) > 2
 				if v == 2: await secs(3.3); good = good and a.state == "held"
 			"host":
-				a = foe(Vector3(1, 0, -6)); b = foe(Vector3(-2, 0, -7)); a.hostile = true; good = cast(l); await secs(.5); await shot("passenger"); await secs(1.5); p.hp = 50; await secs(1.5); good = good and a.state == "held" and a.hp < a.max_hp and (b.state == "held") == (v == 1); if v == 2: good = good and p.hp > 50
+				a = foe(Vector3(1, 0, -6)); b = foe(Vector3(-2, 0, -7)); a.hostile = true; good = cast(l); await secs(.5); await shot("passenger"); await secs(1.5); p.hp = 50; await secs(1.5); good = good and a.state == "held" and a.hp < a.max_hp and (b.state == "held") == Kinds.has("dual"); if v == 2: good = good and p.hp > 50
 			"saint":
 				a = foe(Vector3(0, 0, -1.5)); good = cast(l); p.hp = 60; p.receive({dmg = 30.0, post = 9.0, from = a, kind = "melee"}); good = good and p.hp == 60; await shot("vow"); if v == 1: good = good and a.hp < a.max_hp
 				if v == 2: W.busy.vow = .01; await frames(4); good = good and p.hp > 70
@@ -95,12 +95,12 @@ func kind(k: String) -> void:
 				else: good = good and str(had) != str(Game.s.items)
 			"nobody":
 				a = foe(Vector3(0, 0, -5)); good = cast(l) and W.passing(); await secs(.3); await shot("borrow"); a.mind = "chase"; if v == 2: Game.s.witnesses = []; Game.witness("June", "fighting"); good = good and Game.s.witnesses.is_empty()
-				a.global_position = p.global_position + p.fwd() * 1.5; p.bot = {stick = Vector2.ZERO, light = 2}; await frames(3); p.bot = {stick = Vector2.ZERO}; await secs(.5); good = good and W.passing() == (v == 1)
+				a.global_position = p.global_position + p.fwd() * 1.5; p.bot = {stick = Vector2.ZERO, light = 2}; await frames(3); p.bot = {stick = Vector2.ZERO}; await secs(.5); good = good and W.passing() == Kinds.has("undefined")
 		ok(good, "%s works%s" % [Kinds.LAWS[l].n, "" if v == 0 else " as " + K0[k][v]])
 	if k == "human": Kinds.take_half("slasher"); ok(Game.s.laws.has("mark") and absf(Kinds.m("dmg") - 1.075) < .001, "half of a slasher: its power, and half its temper"); ok(Recipe.sanitize(Game.s.recipe).persona.kind == Kinds.now(k), "the class is saved with the look"); Kinds.take_half("slasher"); ok(not Game.s.laws.has("mark"), "and given back")
 func press_(a: String) -> void: p.bot[a] = 2; await get_tree().physics_frame; await get_tree().physics_frame; p.bot.erase(a)
 func moves() -> void:
-	await spot(); p.yaw = PI / 2; p.facing = PI / 2; p.stam = 200; p.bot = {stick = Vector2(0, -1), sprint = 1}; await secs(.7); var a := p.global_position; p.bot.jump = 2; await frames(2); p.bot.jump = 0; ok(p.state == "leap", "a running jump"); var top := 0.0; var t := 0.0
+	await spot(); p.place(Vector3(-65, .1, 0), 0); p.yaw = PI / 2; p.facing = PI / 2; p.stam = 200; p.bot = {stick = Vector2(0, -1), sprint = 1}; await secs(.7); var a := p.global_position; p.bot.jump = 2; await frames(2); p.bot.jump = 0; ok(p.state == "leap", "a running jump"); var top := 0.0; var t := 0.0
 	while p.state == "leap" and t < 2: await get_tree().physics_frame; t += 1.0 / 60; top = maxf(top, p.global_position.y - a.y); if absf(t - .25) < .01: await shot("leap")
 	print("leap %.2f m far, %.2f m high" % [a.distance_to(p.global_position), top]); ok(a.distance_to(p.global_position) > 3.0 and top > .6, "it clears three metres"); await secs(.5)
 	a = p.global_position; p.bot.crouch = 2; await frames(2); p.bot.crouch = 0; ok(p.state == "slide", "a slide"); await secs(.25); await shot("slide"); p.bot = {stick = Vector2.ZERO}; await secs(.7); ok(p.crouching and a.distance_to(p.global_position) > 2.0, "ends crouched, %.1f m on" % a.distance_to(p.global_position)); p.bot = {stick = Vector2.ZERO}

@@ -98,3 +98,6 @@ static func use_set(i: int) -> bool:
 	for j in 7: if slots()[j] != "" and why_not(slots()[j]) != "": slots()[j] = ""
 	if Game.player and is_instance_valid(Game.player): Game.player.laws.pw.refit()
 	Game.changed.emit(); return true
+
+## the button something is on, as it should be written in a sentence
+static func key(k: String) -> String: var i := slots().find(k); return Cfg.label(Powers.ACTS[i]) if i >= 0 else "A power"

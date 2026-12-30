@@ -57,7 +57,7 @@ func _goal() -> void:
 func _news(W: float, H := 540.0) -> void:
 	if not Cfg.v.hud_news: return
 	var y := 26.0; for q: Dictionary in news.live:
-		if y > H * (.28 if prompt != "" else .6): break # never down into the middle of the view
+		if y > H * (.22 if prompt != "" else .6): break # never down into the middle of the view
 		var a := clampf(minf(q.t * 2, q.age * 5), 0, 1); var K: Array = Notices.KIND[q.kind]; var s := Notices.line(q); var pic: bool = q.icon != "" and Lib.icon_names.has(q.icon); var f := Ui.font("note"); var z := Ui.fs(16); var ts := f.get_multiline_string_size(s, 0, 250, z, 3); var x := W - 28 + (1 - a) * 18; var ix := 40.0 if pic else 0.0; var x0 := x - ts.x - ix; var hh := Ui.fs(14) + 2.0 if K[1] != "" else 0.0; var h := ts.y + hh + 2
 		_burn(Rect2(x0 - 50, y - 3, ts.x + ix + 74, h + 4), .5 * a); if K[1] != "": _txt(Vector2(x0, y + Ui.fs(12)), K[1], "tiny", Color(K[2], .95), 0, -1, 14, a)
 		if q.kind != "note": draw_line(Vector2(x0, y + h), Vector2(x, y + h), Color(K[2], (.5 + .5 * q.pop) * a), 1.0 + q.pop)
@@ -96,7 +96,7 @@ func _hands(p: Player, W: float, H: float, a: float) -> void:
 ## just above: the seven powers, four and then three. A slot fills from the bottom while it is waiting, and goes grey when it cannot be paid for.
 const PADS := ["A", "X", "Y", "B", "LB", "LT", "RT"]
 func _powers(p: Player, W: float, H: float, a: float) -> void:
-	if a <= .01: return
+	if a <= .01 or (W < 940 and caps.size() and not fighting()): return # very large text: whoever is talking has the space
 	var pw := p.laws.pw; var S := Book.slots(); var z := 34.0; var x := W - 28.0 - 7 * (z + 5) - 10 + 5; var x0 := x; var y := H - 134.0; var pad := p.layer()
 	for i in 7:
 		if i == 4: x += 10
@@ -113,7 +113,7 @@ func _powers(p: Player, W: float, H: float, a: float) -> void:
 # ---- lower centre: subtitles, no box
 func _speech(W: float, H: float) -> void:
 	_top = H * .72; _low = 84.0; for n: String in marks: if n == "goal" or n.begins_with("news"): _low = maxf(_low, marks[n].end.y)
-	var y := H - (118.0 if boss and is_instance_valid(boss) and boss.mind == "chase" and not boss.dead else 84.0); var f = Ui.font("speech"); var z = Ui.fs(19 * Cfg.v.sub); var mw := minf(620, W - 560) if W > 1100 else 520.0
+	var y := H - (118.0 if boss and is_instance_valid(boss) and boss.mind == "chase" and not boss.dead else (84.0 if W > 1250 or (W < 940 and not fighting()) else 146.0)); var f = Ui.font("speech"); var z = Ui.fs(19 * Cfg.v.sub); var mw := clampf(W - 2 * 336.0, 520.0, 620.0)
 	for i in range(caps.size() - 1, -1, -1):
 		var q: Array = caps[i]; var a := clampf(q[2] * 3, 0, 1); var id := People.id_of(q[0]); var c = Color(People.D[id].col) if id != "" else Ui.ASH; var h = f.get_multiline_string_size(q[1], 1, mw, z).y; y -= h; var o := Vector2(W / 2 - mw / 2, y)
 		var tw = f.get_multiline_string_size(q[1], 1, mw, z).x; _burn(Rect2(W / 2 - tw / 2 - 50, y - (Ui.fs(15) + 4 if q[0] != "" else 0), tw + 100, h + Ui.fs(15) + 6), .62 * a); draw_multiline_string_outline(f, o + Vector2(0, f.get_ascent(z)), q[1], 1, mw, z, -1, 5, Color(.03, .02, .05, .85 * a)); draw_multiline_string(f, o + Vector2(0, f.get_ascent(z)), q[1], 1, mw, z, -1, Color(Ui.BONE, a))
@@ -131,6 +131,7 @@ func _prompt(p: Player, W: float, H: float) -> void:
 	var q := Vector2(W / 2, H * .62); if prompt_at != Vector3.INF and not p.cam.is_position_behind(prompt_at): q = p.cam.unproject_position(prompt_at) * size / Vector2(p.cam.get_viewport().size)
 	q = Vector2(clampf(q.x, W * .18, W * .72), clampf(q.y, minf(_low + 26, _top), _top)); pr = q if pr == Vector2.ZERO or pr.distance_to(q) > 260 else pr.lerp(q, .3); q = pr.round()
 	draw_arc(q, 4 + sin(t * 4), 0, TAU, 14, Ui.INK, 4); draw_arc(q, 4 + sin(t * 4), 0, TAU, 14, Ui.SODIUM, 1.6); draw_line(q + Vector2(6, 0), q + Vector2(24, 0), Color(Ui.SODIUM, .8), 1); var kw := _key(q + Vector2(26, 0), Cfg.label("interact")); var o := q + Vector2(34 + kw, 6); var mw := minf(W - o.x - 24, 330); var f = Ui.font("note"); var z = Ui.fs(17)
+	for n: String in marks: if n.begins_with("news") and marks[n].end.y > q.y - 18: mw = clampf(marks[n].position.x - o.x - 12, 150, mw) # beside the news, not across it
 	var h = f.get_multiline_string_size(prompt, 0, mw, z).y; draw_multiline_string_outline(f, o, prompt, 0, mw, z, 3, 6, Color(.03, .02, .05, .9)); draw_multiline_string(f, o, prompt, 0, mw, z, 3, Ui.BONE); if prompt2 != "": _txt(o + Vector2(0, h - 2), prompt2, "small", Ui.ASH.lightened(.2))
 	_mark("prompt", Rect2(q + Vector2(26, -14), Vector2(kw + 8 + minf(_w(prompt, "note", 17), mw), h + 8)))
 func _key(at: Vector2, k: String) -> float:

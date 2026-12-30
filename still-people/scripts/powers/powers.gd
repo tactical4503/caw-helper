@@ -535,7 +535,10 @@ func _wake(f: NPC) -> void: for q: Dictionary in aff: if q.f == f and q.k == "sl
 # ---- what is on you, on them, and on the floor
 func end(k: String) -> void:
 	if not on.has(k): return
-	var q: Dictionary = on[k]; on.erase(k); var a: Dictionary = q.a; if q.get("clip", "") != "" and p.model.clip == q.clip: p.model.stop()
+	var q: Dictionary = on[k]; var a: Dictionary = q.a; if float(a.get("h", 9.0)) < 1.5 and not forced and not p._fits(p.global_position + Vector3.UP * .05, .95, .24): # nowhere to grow back into: wait until there is
+		if not q.has("told"): q.told = true; Game.tell("No room to be your own size here", "warn")
+		q.t = .3; return
+	on.erase(k); if q.get("clip", "") != "" and p.model.clip == q.clip: p.model.stop()
 	if a.get("vent", false): var x := gauge * .45 * float(a.vent if a.vent is float else 1.0); gauge = 0; on_them([{op = "hurt", dmg = x, post = x + 20}, {op = "push", v = 5.0}], near(p.global_position, 4.0)); Fx.ring(world(), p.global_position, "#e06030", 4.0); Sfx.play("fork_bolt", p.chest())
 	if a.has("end"): many(a.end, {foes = L.foes(3.0), at = p.global_position, one = null, k = 1.0, sum = 0})
 	if q.get("tag", "") != "" and _pal(q.tag): _pal(q.tag).leave()
@@ -557,9 +560,12 @@ func _dress() -> void:
 func refit() -> void: # called when the slots change
 	var S := Book.slots(); for k: String in on.keys(): if on.has(k) and on[k].get("ab") and on[k].ab.mode in ["toggle", "form"] and not on[k].ab.id in S: end(k)
 	if _cls != Kinds.id():
-		if _cls != "": Kinds.kin().gauge[_cls] = gauge; for k: String in on.keys(): end(k)
+		if _cls != "": Kinds.kin().gauge[_cls] = gauge; forced = true; for k: String in on.keys(): end(k)
+		forced = false
 		_cls = Kinds.id(); gauge = clampf(float(Kinds.kin().gauge.get(_cls, G().start)), 0, top())
+var forced := false; var _room := ""
 func clear() -> void:
+	forced = true
 	for k: String in on.keys(): on[k].a = on[k].a.duplicate(); on[k].a.erase("end"); end(k)
 	for q: Pal in pals.duplicate(): if is_instance_valid(q): q.queue_free()
 	pals.clear(); for z: Dictionary in zones: if is_instance_valid(z.get("n")): z.n.queue_free()
@@ -567,6 +573,7 @@ func clear() -> void:
 	walls.clear(); for q: Dictionary in aff: _over(q, true)
 	aff.clear(); cd.clear(); hold = {}; link = {}; chant = {}; haunt_end(); shut = 0; if card.size() and is_instance_valid(card.n): card.n.queue_free()
 	card = {}; if rode.size(): _step_out()
+	forced = false
 	if p.climb.up: p.climb.let_go()
 func _tick_gauge(d: float) -> void:
 	var c := Kinds.id(); var sp := Vector2(p.velocity.x, p.velocity.z).length(); still = still + d if sp < .15 and p.state in ["move", "limp"] else 0.0; var x := 0.0
@@ -606,6 +613,8 @@ func _soft() -> bool:
 func _physics_process(d: float) -> void:
 	if p == null or p.level == null or not is_inside_tree(): return
 	if _cls == "": refit()
+	if p.big > 1.05 and p.zone != _room: _dress() # as big as this room will take
+	_room = p.zone
 	for k: String in cd: cd[k] = maxf(cd[k] - d, 0)
 	_tick_gauge(d); _ht += d; if _ht > .2: _ht = 0; hist.append([p.global_position, p.hp, p.yaw]); if hist.size() > 42: hist.pop_front()
 	if p.dead: if on.size() or pals.size(): clear()
@@ -628,8 +637,8 @@ func _hold(d: float) -> void:
 func _mine(d: float) -> void:
 	for k: String in on.keys():
 		if not on.has(k): continue
-		var q: Dictionary = on[k]; var a: Dictionary = q.a; if a.get("t", 0) is float or a.get("t", 0) is int: if float(a.get("t", 0)) < 900 or hold.is_empty(): q.t -= d if float(a.get("t", 0)) < 900 else 0.0
-		if q.get("ab") and q.ab.mode in ["toggle", "form"] and float(a.t) >= 900 and not G().get("whole", false): pay(q.ab.cost * d); if not afford(.1): end(k); Game.tell("Out of " + str(G().n).to_lower(), "warn"); continue
+		var q: Dictionary = on[k]; var a: Dictionary = q.a; if a.get("t", 0) is float or a.get("t", 0) is int: if float(a.get("t", 0)) < 900 or hold.is_empty(): q.t -= d if float(a.get("t", 0)) < 900 or q.has("told") else 0.0
+		if q.get("ab") and q.ab.mode in ["toggle", "form"] and float(a.t) >= 900 and not G().get("whole", false): pay(q.ab.cost * d); if not afford(.1) and not q.has("told"): end(k); Game.tell("Out of " + str(G().n).to_lower(), "warn"); continue
 		if a.has("near"): on_them(a.near.fx, near(p.global_position, a.near.r))
 		if a.has("heal"): p.hp = minf(p.hp + float(a.heal) * d, p.max_hp)
 		if a.has("beam"): on_them(a.beam.fx, L.foes(a.beam.reach).filter(func(f: NPC) -> bool: return rad_to_deg(_look().angle_to(Vector3(f.global_position.x - p.global_position.x, 0, f.global_position.z - p.global_position.z))) < a.beam.arc and p.clear_to(f.chest()) and rad_to_deg(f.fwd().angle_to(p.global_position - f.global_position)) < 95))

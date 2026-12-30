@@ -5,6 +5,8 @@ var tw: Town; var pw: Powers; var only := ""
 func _ready() -> void:
 	await boot(); ui = main.ui; ui.auto = true; Game.slot = 1; Game.erase(1); Game.s = Game.fresh(); Game.s.recipe = Recipe.presets()["Relief"]; await main.new_game(); p = main.player; st = main.story; for k: String in ["met_june", "receiver", "filed", "j_done"]: Game.setf(k)
 	Game.s.ending = "perform"; Game.s.hour = 14.0; st.go("free"); tw = st.town; pw = p.laws.pw; await secs(.5)
+	if args[1] == "pages": await pages(); finish(); return
+	if args[1] == "traits": await traits(); finish(); return
 	for c: String in args.slice(1): only = c.get_slice(":", 1) if ":" in c else ""; await cls(c.get_slice(":", 0))
 	finish()
 func cls(c: String) -> void:
@@ -228,3 +230,41 @@ func _circle(v: int) -> Variant: p.hp = 50; await go("circle"); var a := foe(Vec
 func _grimoire(v: int) -> Variant:
 	var a := foe(Vector3(0, 0, -5)); a.max_posture = 9999; a.scripted = false; a.cfg = a.cfg.duplicate(); await go("grimoire", .5, true); var good := a.state == "held" and a.model.clip == "kneel"; await secs(1.2); good = good and a.hp < 300; hit(a, 5); await frames(2); good = good and (pw.hold.size() > 0) == (v == 1); if v != 1: return good
 	await secs(2.2); print("  verse ", pw.chant.get("n", -1)); return good
+
+## the lines on the class page, one at a time
+func be(c: String) -> void: await spot(); Game.s.recipe.persona.kind = c; p.apply_look(); await secs(.1); pw.gauge = pw.top() if not pw.G().get("fill", false) else 0.0
+func step_noise(walk: bool, crouch := false) -> float:
+	p.place(HOME, 0); p.crouching = crouch; p.last_step_r = 0; p.bot = {stick = Vector2(0, -1)}; if walk: p.bot.walk = 1
+	await secs(1.2); var r := p.last_step_r; p.bot = {stick = Vector2.ZERO}; p.crouching = false; await frames(2); return r
+func pace(crouch: bool) -> float:
+	p.place(HOME, 0); if crouch: p._crouch(true)
+	p.bot = {stick = Vector2(0, -1)}; await secs(1.0); var d := p.global_position.distance_to(HOME); p.bot = {stick = Vector2.ZERO}; p._crouch(false); await frames(2); return d
+func drop(h: float) -> float: p.hp = 100; p.place(HOME + Vector3(0, h, 0), 0); await secs(1.8); return 100 - p.hp
+func traits() -> void:
+	await be("human"); var n0 := await step_noise(false); var b0 := tw.bond("gus"); tw.like("gus", 1); ok(tw.bond("gus") == b0 + 2, "human: favours count twice"); ok(await drop(6.0) > 10, "a six metre fall hurts"); ok(await drop(3.0) == 0, "a three metre one does not"); var c0 := await pace(true)
+	await be("slasher"); var ns := await step_noise(false); ok(ns < n0 * .5, "slasher: quiet at a walk %.1f / %.1f" % [ns, n0]); p.stam = 200; p.bot = {stick = Vector2(0, -1), sprint = 1}; await secs(1.0); var s1 := 200 - p.stam; await be("human"); p.stam = 200; p.bot = {stick = Vector2(0, -1), sprint = 1}; await secs(1.0); ok(s1 > (200 - p.stam) * 1.2, "slasher: running costs more")
+	await be("doll"); ok(await pace(true) > c0 * 1.4, "doll: crouching hardly slows you"); ok(await drop(6.0) == 0, "doll: falls do not hurt"); pw.gauge = 1; await secs(.2); print("  joints ", pw.gauge, " ", pw.top(), " ", pw.worn); ok(pw.mod("speed") < .91, "doll: missing joints slow you")
+	await be("animatronic"); var d: Door = main.level.doors.a_front; if d.is_open(): d.use(p.global_position); await secs(.8)
+	var q := d.center(); var nrm := (Vector3.RIGHT if d.axis_x else Vector3.BACK).rotated(Vector3.UP, d.yaw0); var from := q + nrm * 1.8; if main.level.zone_at(from) != "out": from = q - nrm * 1.8
+	p.place(Vector3(from.x, from.y - .9, from.z), 0); p.yaw = p.look_yaw(q); p.facing = p.yaw; p.stam = 200; p.bot = {stick = Vector2(0, -1), sprint = 1}; await secs(.6); print("  door ", q, " me ", p.global_position, " from ", from, " ", p.state, " ", d.locked, " tgt ", d.target); ok(d.is_open(), "animatronic: doors open when run at"); pw.gauge = 0; await frames(3); ok(pw.mod("speed") < .7, "animatronic: flat, it hardly walks")
+	await be("plush"); var f := foe(Vector3(0, 0, -1.4)); p.receive({dmg = 30.0, post = 1.0, from = f, kind = "melee"}); ok(p.hp > 75 and pw.gauge < 95, "plush: a third comes out of the stuffing"); ok(await drop(7.0) == 0 or p.hp > 75, "plush: no fall hurts")
+	await be("cyborg"); pw.gauge = 100; await frames(6); ok(pw.shut > 4 and pw.blocked(Book.ab("radar")) != "", "cyborg: full heat shuts everything")
+	await be("occultist"); pw.gauge = 60; Game.s.items.coin = 5; await go_coin(); ok(pw.gauge < 51, "occultist: a coin off the account"); pw.gauge = 100; p.hp = 100; await frames(4); ok(p.hp < 70 and pw.gauge < 5, "occultist: collected at a hundred")
+	await be("apparition"); ok(await step_noise(false, true) == 0, "apparition: nothing at all when crouched")
+	await be("dream"); f = foe(Vector3(0, 0, -1.4)); hit(f); ok(pw.gauge < 80, "dream: easily woken"); await be("mutant"); p.hp = 50; await secs(2.0); ok(p.hp > 51.5, "mutant: wounds close"); b0 = tw.bond("gus"); tw.like("gus", 2); ok(tw.bond("gus") == b0 + 1, "mutant: slower to be liked")
+	await be("alien"); ok(Game.mod("grav") < .85, "alien: weighs less"); await be("mastermind"); ok(Kinds.m("dmg") < .8, "mastermind: soft hands")
+	# small under furniture, and no growing back there
+	await be("plush"); Kinds.kin().xp.plush = Book.need(10); Book.fill(); Book.equip(0, "stuffed"); var b: Vector3 = main.level.mark("b_bed"); var und := Vector3.INF
+	for x in range(-24, 25): for z in range(-24, 25): var a := b + Vector3(x * .1, .03, z * .1); if und == Vector3.INF and p._fits(a, .5, .18) and not p._fits(a, .95, .24) and main.level.zone_at(a) == main.level.zone_at(b): und = a
+	p.place(b + Vector3(-1.4, .1, 1.5), 0); await secs(.2); await go("stuffed"); await secs(.2); ok(p.big < .5, "a toy"); print("  under ", und, " bed ", b); p.place(und, 0); await secs(.2); pw.cd.clear(); await go("stuffed"); await secs(.5); ok(p.big < .5 and pw.on.has("toy"), "it stays small under the furniture"); await shot("under"); var room := b; for x in range(-24, 25): for z in range(-24, 25): var a := b + Vector3(x * .1, .05, z * .1); if room == b and p._fits(a, 1.65, .45) and main.level.zone_at(a) == main.level.zone_at(b): room = a
+	p.place(room, 0); await secs(.8); ok(p.big > .9 and not pw.on.has("toy"), "and grows back in the open")
+	Book.equip(6, "giant"); p.place(HOME, 0); await secs(.2); pw.gauge = pw.top(); await go("giant"); await secs(.2); var big := p.big; await shot("giant"); p.place(room, 0); await secs(.3); print("  big ", big, " in here ", p.big); ok(big > 1.7 and p.big < 1.6, "as big as the room will take"); await shot("giant_in")
+	# loadouts survive a save
+	Book.keep_set(1); var was := Book.slots().duplicate(); Book.equip(0, "hug"); Game.save(); await main.load_game(1); p = main.player; st = main.story; tw = st.town; pw = p.laws.pw; p.bot = {stick = Vector2.ZERO}; await secs(.3); ok(Kinds.id() == "plush" and p.big == 1.0 and Book.slots()[0] == "hug", "reloaded with the slots as they were, and one's own size"); ok(Book.use_set(1) and Book.slots() == was, "a kept set comes back")
+	# six constructs at once on Alder Street
+	Kinds.kin().xp.mastermind = Book.need(10); await be("mastermind"); Book.fill(); var F := range(3).map(func(i: int) -> NPC: return foe(Vector3(-3 + i * 3, 0, -6))); await go("muscle"); pw.cd.clear(); pw.gauge = 100; await go("lookout"); pw.cd.clear(); pw.gauge = 100; Book.equip(6, "board"); await go("board"); await secs(1.5); await shot("crew"); ok(pw.pals.size() >= 5, "%d of them at once" % pw.pals.size()); await secs(3); ok(F.any(func(x: NPC) -> bool: return x.hp < 300), "and they work")
+func go_coin() -> void: p.bot = {coin = 2, stick = Vector2.ZERO}; await get_tree().physics_frame; await get_tree().physics_frame; p.bot = {stick = Vector2.ZERO}; await secs(.4)
+
+func pages() -> void:
+	for c: String in ["plush", "mastermind"]:
+		await be(c); Kinds.kin().xp[c] = Book.need(7); Book.fill(); ui.auto = false; ui.folder("powers"); await secs(.5); await shot("powers_" + c); ui.close(); await secs(.2); ui.folder("skills"); await secs(.5); await shot("skills_" + c); ui.close(); await secs(.2)

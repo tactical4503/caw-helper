@@ -6,6 +6,9 @@ func _ready() -> void:
 		for p in ["clothing", "hats", "masks", "shoes", "face"]: c.go(p); await _full(c); ok(c.opts.get_child_count() > 2, p + " page has contents"); await shot(p)
 	elif k == "adv":
 		c._mode("advanced"); for p in ["a_skin", "a_garment", "a_files"]: c.go(p); await _full(c); ok(c.opts.get_child_count() > 2, p + " page has contents"); await shot(p)
+	elif k == "class":
+		c.go("kind"); await _full(c); await shot("class0"); var i := 0
+		for id: String in ["plush", "mastermind", "alien"]: ok(await press(Book.cls(id).title), "picked " + id); await secs(.4); ok(c.r.persona.kind == id, "and it is on the figure's file"); await shot("class_" + id); i += 1
 	else:
 		c.go("accessories")
 		for g: String in Wear.GROUPS:

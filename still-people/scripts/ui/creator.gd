@@ -2,7 +2,7 @@ class_name Creator
 extends Control
 ## The fitting booth. Simple and Advanced are two sets of controls over one Recipe, so nothing is lost by switching.
 signal done(ok: bool)
-const SIMPLE := {body = "Body", face = "Face", hair = "Hair", hats = "Hats", masks = "Masks", clothing = "Clothing", shoes = "Shoes", gloves = "Gloves", accessories = "Accessories", colors = "Colors", kind = "Kind", personality = "Personality", voice = "Voice", movement = "Movement"}
+const SIMPLE := {body = "Body", face = "Face", hair = "Hair", hats = "Hats", masks = "Masks", clothing = "Clothing", shoes = "Shoes", gloves = "Gloves", accessories = "Accessories", colors = "Colors", kind = "Class", personality = "Personality", voice = "Voice", movement = "Movement"}
 const ADV := {a_body = "Proportions", a_face = "Face shape", a_skin = "Skin and eyes", a_hair = "Hair", a_paint = "Paint and marks", a_garment = "Garments", a_mask = "Mask workshop", a_gear = "Accessories", a_files = "Outfits and files"}
 const SLOTN := {hair = "Hair", top = "Shirt", outer = "Outer layer", hood = "Hood", cape = "Cape", bottom = "Bottoms", badge = "Back badge", hat = "Hat", shoe_l = "Left shoe", shoe_r = "Right shoe", glove_l = "Left glove", glove_r = "Right glove", m_shell = "Shell", m_fore = "Forehead", m_brow_l = "Left brow", m_brow_r = "Right brow", m_socket_l = "Left socket", m_socket_r = "Right socket", m_lens_l = "Left lens", m_lens_r = "Right lens", m_nose = "Nose", m_cheek_l = "Left cheek", m_cheek_r = "Right cheek", m_mouth = "Mouth", m_jaw = "Jaw", m_chin = "Chin", m_ear_l = "Left ear", m_ear_r = "Right ear", m_horn_l = "Left horn", m_horn_r = "Right horn", m_side_l = "Left side", m_side_r = "Right side", m_back = "Back plate", m_hinge = "Hinges", m_strap = "Straps", m_cable = "Cable", m_decor = "Decoration"}
 const GROUPV := {"Face" = "head", "Neck and chest" = "torso", "Arms" = "torso", "Fingers" = "ring_l", "Waist and legs" = "legs", "Back" = "back", "Emblems" = "torso"}
@@ -259,7 +259,7 @@ func _t_colors() -> void:
 	for s: String in ["top", "outer", "bottom", "hood", "cape", "shoe_l", "glove_l", "hat", "m_shell", "badge"]: if part(s).get("id", "") != "": L.append([SLOTN[s].trim_prefix("Left ").capitalize(), part(s).get("c1", "#888888"), func(x: String) -> void: setp(s, "c1", x, s + "c1")]); if s in ["top", "outer", "bottom", "m_shell"]: L.append([SLOTN[s] + " trim", part(s).get("c2", "#555555"), func(x: String) -> void: setp(s, "c2", x, s + "c2")])
 	colors_for(L); opts.add_child(Ui.label("Shuffle picks one family of colours for everything you are wearing.", 14, Ui.ASH, null, true))
 func _picks(D: Dictionary, cur: String, fn: Callable) -> void: for k: String in D: var b = Ui.button(D[k], func() -> void: push(); fn.call(k); apply(); refresh(), 0, true); b.button_pressed = cur == k; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; opts.add_child(b)
-func _t_kind() -> void: stage.view = "body"; PowersUi.booth(self)
+func _t_kind() -> void: stage.view = "full"; PowersUi.booth(self)
 func _t_personality() -> void: opts.add_child(Ui.label("How you stand about when nobody needs you, and what the neighbours remember. It never changes how you fight.", 15, Ui.BONE, null, true)); _picks(Recipe.NATURES, r.persona.get("nature", "plain"), func(k: String) -> void: r.persona.nature = k; stage.m.set_base(CharacterModel.IDLES[k]))
 func _t_voice() -> void:
 	opts.add_child(Ui.label("A murmur, not words. Captions carry the words.", 15, Ui.BONE, null, true)); var D := {}; for v: String in Recipe.VOICES: D[v] = v.capitalize()

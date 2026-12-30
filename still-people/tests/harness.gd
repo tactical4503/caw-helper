@@ -22,7 +22,7 @@ func click(p: Vector2) -> void:
 	var q := get_viewport().get_screen_transform() * p; var m := InputEventMouseMotion.new(); m.position = q; m.global_position = q; Input.parse_input_event(m); await frames(1)
 	for d in [true, false]: var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.position = q; e.global_position = q; e.pressed = d; Input.parse_input_event(e); await frames(2)
 func btn(t: String) -> Button:
-	for b: Button in main.ui.root.find_children("*", "Button", true, false): if (b.text.begins_with(t) or "File %s" % b.get_meta("file", 0) == t) and b.is_visible_in_tree(): return b
+	for b: Button in main.ui.root.find_children("*", "Button", true, false): if (b.text.begins_with(t) or "File %s" % b.get_meta("file", 0) == t or b.get_meta("says", "") == t) and b.is_visible_in_tree(): return b
 	return null
 func press(t: String) -> bool:
 	var b := btn(t); if b == null: ok(false, "button exists: " + t); return false

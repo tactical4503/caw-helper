@@ -24,7 +24,7 @@ static func page(sh: Shell, v: VBoxContainer) -> void:
 	for i in 7:
 		if i in [4, 5, 6]: var g := Control.new(); g.custom_minimum_size.x = 8; row.add_child(g)
 		var c := Ui.vb(2); row.add_child(c); var b := tile(S[i], 70, i == i0); b.pressed.connect(func() -> void: sh.last_i["slot"] = i; sh.last_i.erase("power"); Sfx.play("ui_move"); sh.folder("powers")); c.add_child(Ui.help(b, "%s slot. %s %s" % [Book.SLOT_N[Book.SLOTS[i]], SLOT_D[Book.SLOTS[i]], tip(S[i]) if S[i] != "" else "Empty."]))
-		var l := Ui.text("tiny", "%s  %s" % [Cfg.label(Powers.ACTS[i]), ["", "", "", "", "Move", "Defend", "Ultimate"][i]], false, Ui.SODIUM if i == i0 else Ui.ASH.lightened(.2), 14); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(l)
+		var l := Ui.text("tiny", "%s  %s" % [Cfg.label(Powers.ACTS[i]), ["", "", "", "", "Move", "Defend", "Ultimate"][i]], false, Ui.SODIUM if i == i0 else Ui.ASH.lightened(.2), 14); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING; l.clip_text = false; l.custom_minimum_size.x = 92 if i == 6 else 0; c.add_child(l)
 	var h := Ui.hb(20); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var lv := Ui.vb(6); var sc := Ui.scroll(lv); sc.custom_minimum_size.x = 300; sc.size_flags_horizontal = 0; h.add_child(sc); var side := Ui.vb(6); h.add_child(Ui.grow(side))
 	var A: Array = Book.of(Book.SLOTS[i0]); var mine := A.filter(func(a: Ability) -> bool: return a.classes.size() > 0); var lent := A.filter(func(a: Ability) -> bool: return a.classes.is_empty()); var cur: String = sh.last_i.get("power", S[i0]); if not A.any(func(a: Ability) -> bool: return a.id == cur): cur = A[0].id
 	for g: Array in [[C.title + (" and " + Book.cls(Kinds.half()).title.to_lower() if Kinds.half() != "" else ""), mine], ["Lent by the Receiver", lent]]:
@@ -78,7 +78,7 @@ static func booth(cr: Control) -> void:
 	for k: String in Book.ORDER:
 		var C := Book.cls(k); var b := Button.new(); b.custom_minimum_size = Vector2(82, 96); b.add_child(Ui.at(Ui.icon(C.icon, 66), 6, 2, 6, 24)); var l := Ui.text("tiny", C.title.replace("Dream Entity", "Dream"), false, Ui.BONE, 13); l.position = Vector2(0, 74); l.size = Vector2(82, 18); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(l)
 		if k == k0: b.add_theme_stylebox_override("normal", Ui.edge(Color(Ui.SODIUM, .2), "bottom", Ui.SODIUM, 3))
-		b.pressed.connect(func() -> void: cr.push("kind"); r.persona.kind = k; cr.apply(); cr.refresh()); f.add_child(Ui.help(b, "%s. %s" % [C.title, C.text]))
+		b.pressed.connect(func() -> void: cr.push("kind"); r.persona.kind = k; cr.apply(); cr.refresh()); b.set_meta("says", C.title); f.add_child(Ui.help(b, "%s. %s" % [C.title, C.text]))
 	var C := Book.cls(k0); opts.add_child(Ui.text("heading", C.title)); opts.add_child(Ui.text("body", C.text, true)); opts.add_child(Ui.text("label", "Its powers. Point at one to see it"))
 	var g := flow(); opts.add_child(g); var d := Ui.text("body", "", true, Color.TRANSPARENT, 16); d.custom_minimum_size.y = 96; opts.add_child(d); var A: Array = Book.all().values().filter(func(a: Ability) -> bool: return k0 in a.classes); A.sort_custom(func(x: Ability, y: Ability) -> bool: return Book.SLOTS.find(x.slot) * 100 + x.rank < Book.SLOTS.find(y.slot) * 100 + y.rank)
 	for a: Ability in A:
