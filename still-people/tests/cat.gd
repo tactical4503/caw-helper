@@ -31,9 +31,11 @@ func _ready() -> void:
 				if w in ["hair", "hat", "glasses", "beard", "stache", "hood", "lobe_l", "m_shell"]: zoom = "head"
 				elif w.begins_with("shoe"): zoom = "feet"
 				if w == "hood": zoom = "hood"
+				elif w in ["neck", "necklace", "pin_l", "sho_l"]: zoom = "chest"
+				elif w in ["hip_l", "waist", "belt", "wrist_l", "thigh_l"]: zoom = "hip"
 				elif w.begins_with("glove"): zoom = "hand"
 				for m: String in Recipe.options(w): if m != "": L.append([m, rec(w, m, L.size())])
-		var gx: float = {hood = .8, body = 1.25, head = .52, feet = .62, hand = .42}[zoom]; var gy: float = {hood = .95, body = 2.1, head = .62, feet = .85, hand = 1.0}[zoom]; var yc: float = {hood = 1.62, body = .98, head = 1.6, feet = .32, hand = .84}[zoom]; var hashes := {}; var same := []; var tr := 0
+		var gx: float = {hood = .8, body = 1.25, head = .52, feet = .62, hand = .42, chest = .66, hip = .66}[zoom]; var gy: float = {hood = .95, body = 2.1, head = .62, feet = .85, hand = 1.0, chest = .66, hip = .7}[zoom]; var yc: float = {hood = 1.62, body = .98, head = 1.6, feet = .32, hand = .84, chest = 1.32, hip = .86}[zoom]; var hashes := {}; var same := []; var tr := 0
 		if side == "both":
 			var D := []; for q: Array in L: D.append(q); D.append([q[0], q[1], true])
 			L = D
@@ -41,7 +43,7 @@ func _ready() -> void:
 		while page * cols * rows < L.size():
 			var M := []; for i in cols * rows:
 				var n := page * cols * rows + i; if n >= L.size(): break
-				var m := CharacterModel.new(); add_child(m); m.set_recipe(L[n][1]); var bk: bool = side == "back" or L[n].size() > 2; m.position = Vector3((i % cols - (cols - 1) * .5) * gx, -(i / cols) * gy - yc + (rows - 1) * .5 * gy, 0.0 if zoom == "body" else (i / cols) * (.9 if zoom in ["head", "hood"] else -1.2)); m.rotation.y = PI + (PI - .5 if bk else -.4); if zoom == "hand": pass
+				var m := CharacterModel.new(); add_child(m); m.set_recipe(L[n][1]); var bk: bool = side == "back" or L[n].size() > 2; m.position = Vector3((i % cols - (cols - 1) * .5) * gx, -(i / cols) * gy - yc + (rows - 1) * .5 * gy, 0.0 if zoom == "body" else (i / cols) * (.9 if zoom in ["head", "hood", "chest", "hip"] else -1.2)); m.rotation.y = PI + (PI - .5 if bk else -.4); if zoom == "hand": pass
 				if zoom == "hand": m.rotation.y = PI * .5 + PI
 				if zoom == "feet": m.rotation.y = PI - 1.0
 				if side == "black": m.mat.set_shader_parameter("black", 1.0)

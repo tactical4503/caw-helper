@@ -44,7 +44,7 @@ static func options(slot: String) -> Array:
 		"hat": return [""] + _gear("hat_", [])
 	if base.begins_with("m_"):
 		var pre := {m_fore = "fore_", m_strap = "strap_"}.get(base, base.trim_prefix("m_") + "_") as String
-		return [""] + _gear(pre, [])
+		var G := [""] + _gear(pre, []); return G if base != "m_back" else G.filter(func(k: String) -> bool: return k in ["", "back_bow", "back_bowl", "back_cap", "back_panel", "back_key", "back_spool", "back_halo", "back_fan", "back_flywheel", "back_tank", "back_umbrella", "back_pack"])
 	return Wear.options(slot)
 static func _gear(prefix: String, _x: Array) -> Array: return Lib.mesh_names("gear/" + prefix).map(func(k: String) -> String: return k.trim_prefix("gear/"))
 static func has_mask(r: Dictionary) -> bool: return r.slots.get("m_shell", {}).get("id", "") != ""
@@ -152,6 +152,7 @@ static func presets() -> Dictionary:
 	r = blank(); r.name = "Your Uncle"; r.body = {fat = .3, belly = .5, shoulders = -.2, leg_len = -.3, hunch = .5}; r.skin = "#e0b08c"; r.slots = {hair = part("receding", "#9a948c"), top = part("shirt", "#d8c890", "#8a1f2b", "cloth"), outer = part("sweater" if false else "vest", "#6f8f4a", "#d8c890", "argyle"), bottom = part("trousers", "#855b47", "", "cloth"), neck = part("acc_tie", "#8a1f2b", "#8a1f2b")}; both(r.slots, "shoe", part("slipper", "#8c4a62", "#d8c890", "plaid")); r.slots.merge(M["Uncle"].duplicate(true)); r.persona.move = "exhausted"; P["Your Uncle"] = r
 	r = blank(); r.name = "Visitor"; r.body = {height = -.6, head = .7, shoulders = -.6, fat = -.3, hand = .8, fingers = 1.0, foot_len = .7, neck_len = .3, arm_len = .8}; r.skin = "#9aa89a"; r.slots = {top = part("turtleneck", "#2a2830", "", "knit"), outer = part("raincoat", "#d8a020", "#2a2830", "rubber"), bottom = part("tights", "#5e4678", "", "patent")}; both(r.slots, "shoe", part("platform", "#c8452c", "#efe8cf", "patent")); both(r.slots, "glove", part("claw", "#6f8f4a", "", "rubber")); r.slots.merge(M["Visitor"].duplicate(true)); r.persona = {move = "nervous", voice = "reed", pitch = 1.4}; P["Visitor"] = r
 	r = blank(); r.name = "Second Shift"; r.body = {bust = .6, hips = .6, waist = -.3, shoulders = -.2, thigh = .4, seat = .4}; r.skin = "#875036"; r.slots = {hair = part("curls"), top = part("sweater", "#efe8cf", "#8c4a62", "stripe_h"), outer = part("apron", "#8c4a62", "#efe8cf", "dots"), bottom = part("pleated", "#5e4678", "#36506e", "plaid")}; both(r.slots, "shoe", part("boot", "#1c1a20", "#efe8cf", "patent")); r.slots.merge(M["Nightlight"].duplicate(true)); P["Second Shift"] = r
+	P.merge(Looks.all())
 	return P
 
 ## Off the rack: ordinary things to put on, by name. Everything can still be recoloured and recut afterwards.

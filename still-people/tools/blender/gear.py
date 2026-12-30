@@ -164,4 +164,5 @@ for i in range(7): p.at(0, -.06 - i * .003, -.12, ry=-54 + i * 18); p.slab([(-.0
 end(p.ball((0, -.07, -.1), .03, BR, 6, 4))
 # ---- wrists: origin at the wrist, tube runs along Z
 end(P('wri_charm').tube([(math.cos(a * TAU / 10) * .04, math.sin(a * TAU / 10) * .036, 0) for a in range(11)], .004, 'brass|c1', 3, False).ball((0, .04, -.014), .009, 'lens|c2', 4, 3).ball((.03, .03, -.014), .008, 'brass|c1', 4, 3).box((-.028, .032, -.014), (.012, .005, .018), 'brass|c1'), P('wri_calculator').loft([(0, 0, -.014, .039, .035), (0, 0, .014, .039, .035)], 'rubber|c1', 7).box((0, .038, 0), (.042, .01, .052), 'plain|c1').quad([(.017, .0435, .006), (-.017, .0435, .006), (-.017, .0435, .022), (.017, .0435, .022)], 'counter!|c2').box((0, .043, -.01), (.03, .004, .022), 'grille|c2'))
+import gear_more  # noqa: the second trunk
 export('gear', ROOT)
