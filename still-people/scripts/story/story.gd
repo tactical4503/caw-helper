@@ -227,7 +227,8 @@ func wick(n: NPC) -> void:
 		await ui.say("Wick", "League only on Thursdays. It's always Thursday. Coats are in the lockers.", n); if f("signed"): await ui.say("Wick", "And put yours back on before she sees.", n)
 	elif not f("signed"):
 		await ui.say("Wick", "Ah. You're down as two. League rule: nobody bowls alone. Name?", n); var c := await ask(n, "Wick", "And your partner's?", ["Same name. We're close.", "They're running three seconds late.", "Forget it."])
-		if c < 2: Game.setf("signed"); await ui.say("Wick", "Lane three. Together, mind. She listens for it. If one ball lands before the other she starts the year again.", n); Game.note("Signed in for the Thursday league, party of two. Alma listens for two balls landing together."); hint("bowl", "Bowl from the foul line. Straight after, press %s, then bowl again so you and your Replay go together." % Cfg.label("ability")); if not f("replay"): Game.setf("replay"); Game.learn("replay")
+		if c < 2: Game.setf("signed"); await ui.say("Wick", "Lane three. Together, mind. She listens for it. If one ball lands before the other she starts the year again.", n); Game.note("Signed in for the Thursday league, party of two. Alma listens for two balls landing together."); if not f("replay"): Game.setf("replay"); Game.learn("replay")
+		if c < 2: hint("bowl", ("Bowl from the foul line. Straight after, press %s, then bowl again so you and your Replay go together." % Book.key("replay")) if Book.slots().has("replay") else "You are not carrying Replay. Put it in a slot under Powers, then bowl from the foul line, let it go, and bowl again together.")
 	else: await ui.say("Wick", "Two balls. One sound.", n)
 	ui.hud.objective(obj()); _free(n)
 func dot(n: NPC) -> void:

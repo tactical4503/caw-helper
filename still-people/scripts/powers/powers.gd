@@ -24,7 +24,9 @@ func kept() -> float:
 	var x := 0.0; for q: Pal in pals: x += q.keep
 	return x * (.5 if Kinds.has("chair") else 1.0)
 func room_left() -> float: return top() - kept()
-func gain(x: float) -> void: gauge = clampf(gauge + (-x if G().get("fill", false) else x), 0, room_left())
+func gain(x: float) -> void:
+	x *= Attire.mod("gauge") * (1.1 if Legend.on("strange", 35) else 1.0) if x > 0 else 1.0
+	gauge = clampf(gauge + (-x if G().get("fill", false) else x), 0, room_left())
 func afford(x: float) -> bool: return x <= 0 or G().get("fill", false) or flag("cool") or gauge >= x - .001
 func pay(x: float) -> void:
 	if x <= 0 or flag("cool"): return
@@ -600,6 +602,7 @@ func _tick_gauge(d: float) -> void:
 			x = -.5; if p.hp < p.max_hp and gauge > 1: var r := (2.4 if Kinds.has("regrowth") else 1.2); p.hp = minf(p.hp + r * d, p.max_hp); x = -2.0
 		"occultist":
 			x = -1.1; if gauge >= top(): gauge = 0; var due := p.max_hp * .33; p.hp = maxf(p.hp - due, 1.0); p.tint_hurt = 1.0; Game.tell("What you owed has been collected", "warn"); Sfx.play("bell_toll", p.chest()); Fx.burst(world(), p.chest(), "#c0a050", 24)
+	if x > 0 and not G().get("fill", false): x *= Attire.mod("gauge") * (1.1 if Legend.on("strange", 35) else 1.0)
 	gauge = clampf(gauge + x * d, 0, maxf(room_left(), 0)); shut = maxf(shut - d, 0); Kinds.kin().gauge[c] = gauge
 	worn = {}; match c:
 		"doll": worn.speed = 1.0 - .05 * maxf(top() - ceilf(gauge - .01), 0)

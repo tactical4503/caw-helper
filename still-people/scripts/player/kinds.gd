@@ -46,7 +46,8 @@ static func path(c := id()) -> Dictionary:
 ## what a standing rule comes to for you: your own class in full, the other half at half strength, and whatever is on you just now
 static func m(k: String) -> float:
 	var h := half(); var x: float = float(Book.cls(id()).mods.get(k, 1.0)) * float(path().get("mods", {}).get(k, 1.0)) * (lerpf(1.0, float(Book.cls(h).mods.get(k, 1.0)), .5) if h != "" else 1.0)
-	x *= Past.m(k); var p = Game.player as Player; return x * p.laws.pw.mod(k) if p and is_instance_valid(p) and p.laws else x
+	x *= Past.m(k) * Attire.mod(k); if k == "expo" and Legend.on("strange", 70) and (float(Game.s.hour) > 20 or float(Game.s.hour) < 6): x *= .82
+	var p = Game.player as Player; return x * p.laws.pw.mod(k) if p and is_instance_valid(p) and p.laws else x
 static func own() -> Array:
 	var a := []; for q: Ability in Book.all().values(): if q.law != "" and q.classes.size() and Book.mine(q) and Book.why_not(q.id) == "": a.append(q.law)
 	return a

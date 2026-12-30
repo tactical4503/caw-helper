@@ -112,6 +112,13 @@ class Pips extends Control:
 	var n := 0; var of := 5; var was := -1
 	func _init(v := 0, m := 5, w := -1) -> void: n = v; of = m; was = w; custom_minimum_size = Vector2(m * 16, 14); size_flags_vertical = SIZE_SHRINK_CENTER
 	func _draw() -> void: for i in of: draw_rect(Rect2(i * 16, 1, 11, 11), (Ui.PHONE if was >= 0 and i >= was else Ui.SODIUM) if i < n else (Color(Ui.STAMP, .75) if i < was else Color(Ui.BONE, .16)))
+## 0..100, with a notch wherever reaching it does something
+class Measure extends Control:
+	var n := 0; var name_ := ""; var says := ""; var at := []
+	func _init(t: String, s: String, v: int, g: Array) -> void: name_ = t; says = s; n = v; at = g; custom_minimum_size = Vector2(216, 32 * Cfg.v.text)
+	func _draw() -> void:
+		var w := size.x; var y := size.y - 7; draw_string(Ui.body, Vector2(0, y - 7), name_, 0, -1, Ui.fs(15), Ui.BONE); draw_string(Ui.body, Vector2(w * .4, y - 7), says, HORIZONTAL_ALIGNMENT_RIGHT, w * .6, Ui.fs(13), Ui.ASH)
+		draw_rect(Rect2(0, y, w, 5), Color(Ui.BONE, .16)); draw_rect(Rect2(0, y, w * n / 100.0, 5), Ui.SODIUM); for g: int in at: draw_rect(Rect2(w * g / 100.0 - 1, y - 2, 2, 9), Ui.PHONE if n >= g else Color(Ui.BONE, .6))
 ## -5..5 either side of a centre line
 class Balance extends Control:
 	var n := 0; var lab := ["", ""]

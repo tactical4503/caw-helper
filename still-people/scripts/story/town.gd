@@ -12,7 +12,7 @@ const EV := {
 	last = {h = [23.5, 24.9], n = "Last call", tip = "The motel payphone rings at half eleven some nights. Gus won't touch it. It's never for him."},
 	door = {h = [27.0, 28.0], n = "The standing door", tip = "There's a door on the burned lot with no house. At three it's a door. The rest of the time it's just rude."}}
 const MARKS_OUT := ["orchard_w", "orchard_e", "orchard_n", "corner_w", "corner_e", "pool", "swing", "picnic2", "laundry", "k_lot", "k_back", "f_yard", "r_yard", "h_yard", "e_yard", "first_step", "grill"]
-var step: Doorstep
+var step: Doorstep; var hearsay: Hearsay
 var st: Story; var level: Level; var p: Player; var here := {}; var slots := {}; var ev := ""; var t := 0.0; var escort: NPC; var duel: NPC; var race: NPC; var race_to := ""; var sky_t := 0.0; var mir_t := 0.0; var told := {}; var wet := 0.0; var tv_t := 0.0; var placing: Dyn; var den: Den; var supper: Supper; var crowd: Crowd; var errands: Errands; var happen: Happenings; var _phase := ""
 func s() -> Dictionary: return Game.s
 func mem() -> Dictionary: return Game.s.town
@@ -31,9 +31,9 @@ func close_ev(e: String, how: String) -> void: mem()["ev_" + e] = how; if ev == 
 func setup(story: Story) -> void:
 	st = story; level = st.level; p = st.p; here = {}; slots = {}; ev = ""; escort = null; duel = null; race = null; _phase = level.time
 	if den == null: den = Den.new(); den.town = self; add_child(den)
-	if crowd == null: crowd = Crowd.new(); add_child(crowd); errands = Errands.new(); add_child(errands); happen = Happenings.new(); add_child(happen); step = Doorstep.new(); add_child(step)
+	if crowd == null: crowd = Crowd.new(); add_child(crowd); errands = Errands.new(); add_child(errands); happen = Happenings.new(); add_child(happen); step = Doorstep.new(); add_child(step); hearsay = Hearsay.new(); add_child(hearsay)
 	if supper == null: supper = Supper.new(); supper.town = self; add_child(supper)
-	level.doors.k_c3.locked = not Game.flag("den_court"); level.doors.k_c3.key = "motelkey"; level.doors.first.locked = true; _things(); den.setup(); supper.setup(); _open_events(); _people(true); crowd.setup(self); errands.setup(self); happen.setup(self); step.setup(self); _windows()
+	level.doors.k_c3.locked = not Game.flag("den_court"); level.doors.k_c3.key = "motelkey"; level.doors.first.locked = true; _things(); den.setup(); supper.setup(); _open_events(); _people(true); crowd.setup(self); errands.setup(self); happen.setup(self); step.setup(self); hearsay.setup(self); _windows()
 # ---------------------------------------------------------------- the clock
 func _process(d: float) -> void:
 	if st == null or p == null or not is_instance_valid(p) or get_tree().paused: return
@@ -46,7 +46,7 @@ func pass_time(dh: float) -> void:
 	for e: String in EV:
 		var w: Array = EV[e].h; if done(e) == "" and ((a < w[1] and b >= w[1]) or (a < w[1] + 24.0 and b >= w[1] + 24.0)): _missed(e)
 	if a < 29.0 and b >= 29.0: pass
-	while s().hour >= 24.0: s().hour -= 24.0; s().day += 1; mem().erase("coins"); mem().erase("watered"); mem().erase("trespass"); Past.midnight()
+	while s().hour >= 24.0: s().hour -= 24.0; s().day += 1; mem().erase("coins"); mem().erase("watered"); mem().erase("trespass"); Past.midnight(); Legend.night()
 	var ph := phase(s().hour); if ph != level.time: Game.s.time = ph; level.drift(ph); st.sound(); _windows()
 	if dh > .4 and not supper.on: # hours went by at once: put people where those hours would have taken them
 		for id: String in here.keys(): var n: Variant = here[id]; if is_instance_valid(n) and n != escort and n != duel and n != race and not n.dead: _gone(id)
@@ -244,6 +244,7 @@ func radio() -> void:
 	await st.words(L); mem().radio = s().day
 func tv() -> void:
 	var h := late(); if h > 25 and not Game.flag("met_channel"): await st.words([["", "Snow. Then a kitchen, from above. It takes you a moment to recognise the back of your own head."], ["Television", "DON'T TURN ROUND, FOLKS, THEY HATE THAT."]]); return
+	if Legend.top().get("told", 0.0) >= 1.0: Legend.move("known", 1); await st.words(Legend.tv_lines(Legend.top())); return
 	var tr: Array = Recipe.traits(s().recipe); var A: Array = [["Television", "Authorities are looking for a person with %s. Authorities would like it known that they are not in a hurry." % (tr[0] if tr.size() else "a face")]]; if s().media.size(): A = [["Television", "%s. More after these messages." % s().media[-1]], ["Television", "One viewer says monster. One viewer says lovely manners. The people have spoken, and they should stop." if s().rep.fear > 0 and s().rep.trust > 0 else ("Viewers are advised to keep a light on." if s().rep.fear > s().rep.trust else "Viewers have asked for your address, to send a cake.")]]
 	await st.words(A)
 func _next_event() -> String:

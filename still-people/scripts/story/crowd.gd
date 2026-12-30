@@ -244,10 +244,11 @@ func plans(r: Dictionary) -> String: # honest: it is what they will actually do 
 func chat(n: NPC, id: String) -> void:
 	if st.talking: return
 	var r: Dictionary = R[id]; if id == "frank" and town.happen.on("lost"): await town.happen.frank(n); return
-	st._hold(n); var T: Array = r.d.talk; var k := int(town.mem().get("l_" + id, 0)); town.mem()["l_" + id] = k + 1; Game.setf("met_l_" + id); await st.ui.say(r.d.n, T[k % T.size()], n)
+	st._hold(n); var T: Array = r.d.talk; var k := int(town.mem().get("l_" + id, 0)); town.mem()["l_" + id] = k + 1; Game.setf("met_l_" + id); var seen_ := Legend.greet(id); await st.ui.say(r.d.n, T[k % T.size()] if seen_ == "" else seen_, n)
 	while is_instance_valid(n):
-		var c: int = await st.ask(n, r.d.n, "", ["Where are you off to?", "Heard anything?", "I'll let you get on."]); if c == 0: await st.ui.say(r.d.n, plans(r), n)
+		var c: int = await st.ask(n, r.d.n, "", ["Where are you off to?", "Heard anything?", "What do they say about me?", "I'll let you get on."]); if c == 0: await st.ui.say(r.d.n, plans(r), n)
 		elif c == 1: await st.ui.say(r.d.n, tale(r), n)
+		elif c == 2: await Legend.ask(st, n, id)
 		else: break
 	st._free(n); if is_instance_valid(n): n.talk_label = r.d.n; _tell(r); if not r.at: r.leg = W.route(n.global_position, r.goal, r.side); n.leg = r.leg.duplicate(); n.lk = 0
 func tale(r: Dictionary) -> String:
@@ -257,6 +258,7 @@ func tale(r: Dictionary) -> String:
 	var N: Array = Game.s.news; if N.size(): A.append("It was in the Courier. \"%s.\" I knew somebody'd write it down." % N[-1].head)
 	if Game.s.witnesses.size(): var w: Dictionary = Game.s.witnesses[-1]; A.append("%s saw somebody with %s, %s. I said, that's nobody from here." % [w.who, w.look, w.act])
 	var o: Dictionary = R[R.keys()[absi((r.id + str(int(hour() * 2))).hash()) % R.size()]]; if o != r and o.i >= 0 and not o.plan[o.i].zz: var k: String = (o.plan[o.i].sp[0][0] as String).get_slice("_", 0); A.append("%s? %s, this time of day. You could set a watch." % [o.d.n, "Gone off somewhere on the bus" if o.gone else "Home" if k == o.d.home else "Down at " + DOING[k] if DOING.has(k) and k != "seat" else "Out and about"])
+	var g := Legend.top(); if g.get("told", 0.0) >= 1.0: A.append(Legend.telling(g, r.id)); A.append(Legend.telling(g, r.id) + " " + Legend.theory(g, r.id))
 	return A[randi() % A.size()] if A.size() else "Nothing. That's what I heard. Nothing, all night."
 ## A dog, on a lead, attached to somebody
 class Dog extends Node3D:

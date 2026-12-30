@@ -256,12 +256,22 @@ func _f_powers(v: VBoxContainer) -> void: PowersUi.page(self, v)
 func _learn(k: String) -> void: Game.s.points -= 1; Game.s.skills[k] = Game.skill(k) + 1; main.player.refresh(); Sfx.play("skill"); folder("skills")
 func _f_legacy(v: VBoxContainer) -> void:
 	_head(v, Game.s.legend if Game.s.legend != "" else People.you(), "What the street calls you" if Game.s.legend != "" else "The street has no name for you yet"); var h := Ui.hb(20); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var a := Ui.vb(8); a.custom_minimum_size.x = 232; h.add_child(a); a.add_child(portrait(Game.s.recipe, Vector2(136, 170), Color("#33222a"), .4))
-	for k: Array in [["Harmless", "Feared", "fear"], ["Avoided", "Trusted", "trust"], ["Off the books", "In good standing", "office"]]: a.add_child(Ui.Balance.new(k[0], k[1], Game.s.rep[k[2]]))
-	var l := Ui.vb(8); h.add_child(Ui.scroll(l)); l.add_child(Ui.text("label", "What they would say if they saw you now")); l.add_child(Ui.text("body", _cap(", ".join(Recipe.traits(Game.s.recipe).slice(0, 5))) + ".", true, Color.TRANSPARENT, 16))
+	a.add_child(Ui.help(Ui.Balance.new("Off the books", "In good standing", Game.s.rep.office), "What the Address Office thinks of you. Only contracts change it."))
+	var l := Ui.vb(8); h.add_child(Ui.scroll(l)); _standing(l); l.add_child(Ui.text("label", "What they would say if they saw you now")); l.add_child(Ui.text("body", _cap(", ".join(Recipe.traits(Game.s.recipe).slice(0, 5))) + ".", true, Color.TRANSPARENT, 16))
+	var fx := Attire.words(Game.s.recipe, Kinds.id()).map(func(q: Array) -> String: return q[0] + "."); l.add_child(Ui.text("small", Attire.how(Game.s.recipe) + ". " + (" ".join(PackedStringArray(fx)) if fx.size() else "What you are wearing changes nothing but how you look."), true, Ui.BONE))
+	_list(l, "What is going round", (Game.s.get("legends", []) as Array).filter(func(q: Dictionary) -> bool: return q.told >= 1.0).map(func(q: Dictionary) -> String: return "%s, %s, %s.%s" % [q.name if q.name != "" else "Somebody with " + q.words, q.act, q.at, " Some say: " + ", ".join(PackedStringArray(q.twist)) + "." if (q.twist as Array).size() else ""]), "No stories yet. Be seen doing something.")
 	_list(l, "Who saw what", Game.s.witnesses.map(func(w: Dictionary) -> String: return "%s remembers %s, %s." % [w.who, w.look, w.act]), "Nobody has seen you do anything."); _list(l, "Done", Game.s.deeds, "Nothing on file."); if Game.s.aliases.size() > 1: _list(l, "Other names", Game.s.aliases, "")
 	_list(l, "Opinions", _opinions(), "Nobody has made up their mind about you."); _list(l, "Seen as", _seen(), "") if Game.s.looks.size() > 1 else null
 	var R: Array = Folk.RIVALS.keys().filter(func(k: String) -> bool: return Game.flag("met_" + k)); if R.size(): l.add_child(Ui.rule()); l.add_child(Ui.text("label", "Rivals")); for k: String in R: l.add_child(Ui.text("name", Folk.RIVALS[k].n, false, Color(Folk.RIVALS[k].col), 22)); l.add_child(_rival_row(k))
 	_list(l, "In the news", Game.s.media, "The Courier has not noticed you yet."); _list(l, "Found out", _found(), "You have not looked very hard.")
+## six measures, each going its own way, with the marks along them where something changes
+func _standing(l: VBoxContainer) -> void:
+	l.add_child(Ui.text("label", "How you are taken")); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 22); g.add_theme_constant_override("v_separation", 8); l.add_child(g)
+	for k: String in Legend.M:
+		var W: Dictionary = Legend.M[k]; var G: Array = Legend.GATES.filter(func(q: Array) -> bool: return q[0] == k); var v := Legend.v(k); var tip: String = W.d; for q: Array in G: tip += "  %s %d: %s. %s" % ["Reached" if v >= q[1] else "At", q[1], q[2], q[3]]
+		var c := Ui.vb(0); c.custom_minimum_size.x = 216; g.add_child(Ui.help(c, tip)); c.add_child(Ui.Measure.new(W.n, W.lo if v < 50 else W.hi, v, G.map(func(q: Array) -> int: return q[1])))
+		var next := G.filter(func(q: Array) -> bool: return v < q[1]); var got := G.filter(func(q: Array) -> bool: return v >= q[1]); if got.size(): c.add_child(Ui.text("small", "%s: %s" % [got[-1][2], got[-1][3]], true, Ui.BONE))
+		elif next.size(): c.add_child(Ui.text("small", "%d: %s" % [next[0][1], next[0][2]], true, Ui.ASH))
 func _rival_row(k: String) -> Control:
 	var T: Dictionary = Game.s.town; var P: Dictionary = Folk.RIVALS[k]; var b := main.story.town.bond(k) as int; return Ui.text("small", "%s.  Won %d, lost %d.  %s.  %s" % [P.rival, int(T.get("wins_" + k, 0)), int(T.get("losses_" + k, 0)), "Will come if you call" if Game.flag("rv_%s_ally" % k) else ("Warm" if b >= 2 else ("Cold" if b < 0 else "Undecided")), P.goal if Game.s.rivals.has(k) else ""], true, Ui.BONE)
 func _opinions() -> Array:

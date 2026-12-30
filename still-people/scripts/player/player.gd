@@ -11,7 +11,7 @@ func apply_look() -> void:
 	if Game.s.mods.has("heads") or Game.s.mods.has("small"): r = r.duplicate(true); if Game.s.mods.has("heads"): r.body.head = 2.6
 	if Game.s.mods.has("small"): r.body.height = -1.0
 	if Game.s.equip == "leaguecoat": r = r.duplicate(true); r.slots.outer = Recipe.part("jacket", "#8a1f2b", "#e8d8b0", "patent", {fit = .1}); r.slots.badge = Recipe.part("badge_pin", "#e8d8b0"); r.slots.erase("back")
-	Kinds.sync(); model.set_recipe(r); set_weapon(Game.s.weapon); var bx := model.bounds(); bulk = clampf(maxf(maxf(bx.end.x, -bx.position.x) - .5, (bx.end.y - 2.0) * .6), 0.0, .7)
+	Kinds.sync(); Attire.wear(r, Kinds.id()); model.set_recipe(r); set_weapon(Game.s.weapon); var bx := model.bounds(); bulk = clampf(maxf(maxf(bx.end.x, -bx.position.x) - .5, (bx.end.y - 2.0) * .6), 0.0, .7)
 func set_weapon(w: String) -> void:
 	Game.s.weapon = w; parry_win = .17 * Game.arm(w).get("parry", 1.0); guard_cost = Game.arm(w).get("guard", 1.0); if model.joints.size(): model.set_held(Game.WEAPONS[w].mesh if not aiming else Game.RANGED[Game.s.ranged].mesh, false, {c1 = Game.TUNE_COL[Game.s.tuning]})
 func place(p: Vector3, y: float) -> void: global_position = p; _peak = -INF; yaw = y; facing = y; model.rotation.y = y; velocity = Vector3.ZERO; reset_physics_interpolation(); _dist = .5
@@ -184,7 +184,7 @@ func _w() -> Dictionary: return Game.arm(Game.s.weapon)
 func _light() -> void:
 	buf = ""; if stam < 4: return
 	var w := _w(); chain += 1; spend(12); var i := chain; begin_attack({arm = w, last = i == 3, clip = "light%d" % i, rate = w.spd, t0 = [.13, .13, .17][i - 1], t1 = [.23, .23, .26][i - 1], rng = w.rng * Kinds.m("reach"), arc = w.arc, dmg = [12, 12, 17][i - 1] * w.dmg * Kinds.m("dmg"), post = [9, 9, 16][i - 1] * w.post * _force(), step = [1.6, 1.6, 2.4][i - 1]}); blocking = false
-func _force() -> float: return Kinds.m("post") + .05 * Game.skill("force")
+func _force() -> float: return Kinds.m("post") * (1.15 if Legend.on("fear", 30) else 1.0) + .05 * Game.skill("force")
 func _heavy() -> void:
 	charging = false; var w := _w(); spend(28); var rip := guard_hit < .45 + charge; var k := (1.0 + .7 * charge) * (1.0 if stam > 0 else .7); begin_attack({arm = w, last = true, unblock = w.get("cleave", false), clip = "heavy", rate = w.spd, t0 = .13, t1 = .26, rng = w.rng * Kinds.m("reach") + .2, arc = w.arc + 10, dmg = 26 * w.dmg * k * Kinds.m("dmg"), post = 26 * w.post * k * _force() * (2.0 if rip else 1.0), step = 3.0, heavy = true}); charge = 0
 func _dodge(w: Vector3, mag: float) -> void:
@@ -208,7 +208,7 @@ func receive(h: Dictionary) -> String:
 	if not control and state != "dead": return "none"
 	if laws.returned(h) or laws.own.harm(h) or laws.pw.harm(h): return "none"
 	if h.from is NPC and h.from.duel: h.dmg = minf(h.dmg, maxf(hp - 1.0, 0)) # nobody dies of an argument
-	h.dmg *= (1.0 - .5 * Cfg.v.assist) * Game.mod("harm"); var r := super(h); if r in ["hit", "kill", "break"]: shake = 1.0; tint_hurt = 1.0; charging = false; Game.stop(.05); lean = 0; Fx.burst(get_parent(), chest(), "#c84030", 10)
+	h.dmg *= (1.0 - .5 * Cfg.v.assist) * Game.mod("harm") * (1.0 - float(Attire.fx.get("armour", 0.0))) * (.9 if Legend.on("notoriety", 70) else 1.0); var r := super(h); if r in ["hit", "kill", "break"]: shake = 1.0; tint_hurt = 1.0; charging = false; Game.stop(.05); lean = 0; Fx.burst(get_parent(), chest(), "#c84030", 10)
 	elif r == "parry": if Game.kept("shavemirror") and h.from is Fighter: h.from._stagger(1.6)
 	if r == "parry": Game.stop(.1); shake = .4; stam = minf(stam + 25, max_stam); Fx.burst(get_parent(), chest() + fwd() * .5, "#fff0c0", 14)
 	elif r == "block": shake = .4; Fx.burst(get_parent(), chest() + fwd() * .5, "#c0c8d0", 6)

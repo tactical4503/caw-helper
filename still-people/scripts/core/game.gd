@@ -32,7 +32,7 @@ const TUNE_COL := {blue = "#6a8cff", brass = "#e0a040", white = "#efe8e0"}
 const SKILLS := {force = {n = "Force", d = "+5% posture damage per rank"}, nerve = {n = "Nerve", d = "+4 stamina per rank"}, recall = {n = "Recall", d = "+0.3 s of Replay per rank"}}
 var s := {}; var slot := 1; var rehearsal := false; var unsaved := false; var _real := {}; var world: Node = null; var player: Node = null; var ui: Node = null; var played := 0.0; var hitstop := 0.0
 func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; s = fresh(); DirAccess.make_dir_recursive_absolute(DIR)
-static func fresh() -> Dictionary: return {v = 1, map = 2, recipe = {}, outfits = [], pieces = [], palettes = [], stage = "new", flags = {}, items = {ruler = 1, mints = 3, coin = 4}, weapon = "ruler", tuning = "blue", equip = "", hp = 100.0, charges = 3, skills = {force = 0, nerve = 0, recall = 0}, points = 0, time = "dusk", pos = [], zone = "o_back", rep = {fear = 0, trust = 0, office = 0}, witnesses = [], deeds = [], aliases = [], media = [], looks = [], sightings = {}, rumours = [], legend = "", journal = [], beats = [], tapes = [], replay = {}, played = 0.0, date = "", deaths = 0, ending = "", day = 1, hour = 7.0, folk = {}, town = {}, news = [], home = {}, rivals = {}, laws = [], law = "", ranged = "fork", keep = [], mods = {}, closed = {}, log = [], fav = {}, lately = {}}
+static func fresh() -> Dictionary: return {v = 1, map = 2, recipe = {}, outfits = [], pieces = [], palettes = [], stage = "new", flags = {}, items = {ruler = 1, mints = 3, coin = 4}, weapon = "ruler", tuning = "blue", equip = "", hp = 100.0, charges = 3, skills = {force = 0, nerve = 0, recall = 0}, points = 0, time = "dusk", pos = [], zone = "o_back", rep = {fear = 0, trust = 0, office = 0}, witnesses = [], deeds = [], aliases = [], media = [], looks = [], sightings = {}, rumours = [], legend = "", journal = [], beats = [], tapes = [], replay = {}, played = 0.0, date = "", deaths = 0, ending = "", day = 1, hour = 7.0, folk = {}, town = {}, news = [], home = {}, rivals = {}, laws = [], law = "", ranged = "fork", keep = [], mods = {}, closed = {}, log = [], fav = {}, lately = {}, standing = {}, legends = [], seen = {}}
 func _process(d: float) -> void:
 	played += d
 	if hitstop > 0: hitstop -= d / maxf(Engine.time_scale, .01); if hitstop <= 0: Engine.time_scale = 1.0
@@ -65,7 +65,9 @@ func note(t: String) -> void:
 func hush() -> void: pass
 func make_noise(p: Vector3, r: float, kind := "step", who: Node = null) -> void:
 	noise.emit(p, r, kind, who)
-func rep(k: String, n: int) -> void: s.rep[k] = int(s.rep[k]) + n; changed.emit()
+func rep(k: String, n: int) -> void:
+	if k in ["fear", "trust"]: Legend.S(); Legend.move(k, n * 5.0)
+	s.rep[k] = int(s.rep[k]) + n; changed.emit()
 func deed(t: String) -> void: if not s.deeds.has(t): s.deeds.append(t); Book.learn(28 if Past.id() == "registry" else 15)
 ## What the street says about you, built from your look and what was seen.
 func witness(name: String, act: String) -> void:
@@ -73,6 +75,7 @@ func witness(name: String, act: String) -> void:
 	var t: String = tr[randi() % mini(3, tr.size())] if tr.size() else "nobody I'd know again"
 	if player and is_instance_valid(player) and player.laws.own.passing(): t = "nobody but %s" % player.laws.own.face_of; if Kinds.has("everybody"): tell("%s will have some explaining to do" % player.laws.own.face_of, "witness"); return
 	for w: Dictionary in s.witnesses: if w.who == name and w.act == act: return
+	if not Legend.saw(name, act, t): return
 	s.witnesses.append({who = name, act = act, look = t}); s.sightings[t] = int(s.sightings.get(t, 0)) + (2 if Past.id() == "local" else 1); tell(name + " saw you", "witness"); changed.emit()
 func legend() -> String:
 	var tr = Recipe.traits(s.recipe); var a: String = tr[0] if tr.size() else "someone"; var hd := {"a head like a beetle's, swept back": "Beetle", "a long crying clown face": "Weeper", "a square blue toy head": "Boxhead", "a folded paper head": "Paper Relative", "a sack over the head": "Sackcloth", "a bell for a head": "Second Bell", "blinds where a face goes": "Blind Watcher", "a crescent moon head": "Moon Tenant", "a bowling pin head": "Eleventh Pin", "goggles and a muzzle": "Pipe Visitor", "a cage around the face": "Caged Guest"}.get(a, "Bare-Faced Stranger") as String

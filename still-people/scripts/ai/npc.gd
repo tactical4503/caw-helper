@@ -77,7 +77,7 @@ func _sense(d: float) -> void:
 	if not p.dead and p.control and not p.laws.own.unseen() and not p.laws.pw.unseen() and global_position.distance_to(p.global_position) < p.laws.pw.looks_like() and _sight(p, rng, cone): tgt = p
 	for e: Node in get_tree().get_nodes_in_group("echo"): if _sight(e, 13.0, 100) and (tgt == null or e.global_position.distance_to(global_position) < p.global_position.distance_to(global_position)): tgt = e
 	if tgt:
-		var q := tgt.global_position.distance_to(global_position); var gain = ((1.0 - q / (rng + 2.0)) * 2.6 + .25) * (Kinds.m("susp") if tgt == p else 1.0)
+		var q := tgt.global_position.distance_to(global_position); var gain = ((1.0 - q / (rng + 2.0)) * 2.6 + .25) * (Kinds.m("susp") * (.7 if Legend.on("mystery", 60) else 1.0) if tgt == p else 1.0)
 		if tgt == p and p.laws.own.passing() and not p.state in ["attack", "charge"]: gain = 0
 		if tgt == p and disguised(): gain *= 0.0 if not (p.state in ["attack", "charge"] or (p.zone in ["j_off", "j_pins", "j_serv"] and q < 7)) else .8; if p.state in ["attack", "charge"]: gain = 3
 		if tgt == p and mind in ["chase", "fight"] and not p.laws.own.passing(): gain = 5

@@ -60,7 +60,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _physics_process(d: float) -> void:
 	if not running or player == null or get_tree().paused: return
 	var h = ui.hud; h.prompt = ""; h.prompt2 = ""
-	if player.state == "hide" and player.control: h.prompt = "Get out"; h.prompt_at = player.cam.global_position - player.cam.global_basis.z * 1.5 - player.cam.global_basis.y * .5
+	if player.state == "hide" and player.control: h.prompt = "Get out"; h.prompt2 = "%s to go further in" % Cfg.label("light") if Under.open() else ""; h.prompt_at = player.cam.global_position - player.cam.global_basis.z * 1.5 - player.cam.global_basis.y * .5
 	if not player.control or player.dead or not player.state in ["move", "climb"] or player.aiming or story.talking or (story.town.den and story.town.den.ghost): _focus(null); return
 	_focus(_find()); if focus == null: use_down = false; return
 	h.prompt_at = focus.global_position if focus is Usable else (focus.center() + Vector3.UP * .2 if focus is Door else focus.chest())

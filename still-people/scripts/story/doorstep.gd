@@ -87,7 +87,7 @@ func _knock(a: String) -> void:
 	opts.append("Say you've got the wrong house"); var c: int = await st.ask(null, who(id), (GREET.night if late else GREET.day)[k % 3], opts); var got: String = opts[c] if c >= 0 and c < opts.size() else ""
 	if got.begins_with("Ask"):
 		if cross: await st.ui.say(who(id), "You. No. I've had to wash that floor.", null)
-		elif B >= 1 or int(Game.s.rep.trust) >= 3 and not late: H.shown = today(); await st.ui.say(who(id), YES[k % 3], null)
+		elif B >= 1 or (int(Game.s.rep.trust) >= 3 or Legend.on("trust", 40)) and not late: H.shown = today(); await st.ui.say(who(id), YES[k % 3], null)
 		else: await st.ui.say(who(id), NO[k % 3] if not late else "In the morning you can ask me again. In the morning I'll say no.", null); Game.tell("Get to know somebody here first", "note")
 	elif got.contains("Office"): H.office = true; H.shown = today(); Game.rep("trust", -1); await st.ui.say(who(id), "Oh. Is it the form? We sent the form. You'd better look at whatever it is you look at.", null)
 	else: await st.ui.say(who(id), "Everybody has, at one time or another.", null)
@@ -159,6 +159,7 @@ func _give(a: String, F: Array) -> void:
 func _process(d: float) -> void:
 	if town == null or A.is_empty() or p() == null or not is_instance_valid(p()) or get_tree().paused: return
 	t -= d; if t > 0: return
+	if cur != "" and Legend.on("trust", 70) and p().hp < p().max_hp: p().hp = minf(p().hp + .5, p().max_hp)
 	t = .4; _near(); cur = at(p().global_position); if cur == "" or not town.roam() or town.st.talking or welcome(cur): warned = ""; again = 0; return
 	again -= .4; var n := _watcher(); if n == null: return
 	if warned != cur: warned = cur; wait = 9.0; n.say(WARN[absi(n.id.hash()) % 3], 3); Sfx.play("alert", n.global_position, -10); return

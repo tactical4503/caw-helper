@@ -80,7 +80,8 @@ func _enter() -> void:
 	hid.yaw = atan2(-out.x, -out.z); hid.mid = hid.yaw; Game.make_noise(p.global_position, 2.0, "step", p); if not Game.flag("h_hide"): p.get_tree().create_timer(.6, false).timeout.connect(func() -> void: Game.setf("h_hide"); Game.tell("Nobody can see you here, if nobody saw you get in", "note"))
 func hiding(d: float) -> void:
 	hid.t += d; p.velocity = Vector3.ZERO; p.model.speed = 0.0; if hid.seen and hid.t > 1.5: Game.tell("They watched you get in", "warn"); leave(); p._stagger(.7); return
-	if hid.t > .35 and (p.pressed("interact") or p.pressed("jump") or p.pressed("crouch") or p.pressed("light")): leave()
+	if hid.t > .5 and p.pressed("light") and Under.open(): Under.through(p); return
+	if hid.t > .35 and (p.pressed("interact") or p.pressed("jump") or p.pressed("crouch") or p.pressed("light")): leave(); Under.came_out(p)
 func leave() -> void:
 	if hid.is_empty(): return
 	var b: Vector3 = hid.back; var bed: bool = hid.k == "bed"; hid = {}; p.model.visible = true; p.cam_free = false; _own_cam = false; p.global_position = b; p.set_state("move"); p.crouching = false; p.resize(); if not p._fits(b, 1.62): p._crouch(true)

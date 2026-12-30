@@ -122,10 +122,11 @@ func _speech(W: float, H: float) -> void:
 # ---- places
 func _place(H: float) -> void:
 	if place_t <= 0 or fighting(): return
-	var o := Vector2(30, H - 92); if not place_big: _txt(o, place, "sub", Color.TRANSPARENT, 0, -1, 24, clampf(place_t, 0, 1)); _mark("place", Rect2(o.x, o.y - 24, _w(place, "sub", 24), 30)); return
+	var o := Vector2(30, H - (118 if p_low() else 92)); if not place_big: _txt(o, place, "sub", Color.TRANSPARENT, 0, -1, 24, clampf(place_t, 0, 1)); _mark("place", Rect2(o.x, o.y - 24, _w(place, "sub", 24), 30)); return
 	var q := 4.2 - place_t; var a := clampf(minf(q * 2, place_t), 0, 1); var f: Font = Ui.caps; var z = Ui.fs(84); var x := o.x; var up := place.to_upper(); for i in up.length():
 		var g := clampf(q * 5 - i * .22, 0, 1); var cw := f.get_string_size(up[i], 0, -1, z).x; draw_string_outline(f, Vector2(x, o.y + (1 - g) * 14), up[i], 0, -1, z, 6, Color(.03, .02, .05, .7 * a * g)); draw_string(f, Vector2(x, o.y + (1 - g) * 14), up[i], 0, -1, z, Color(Ui.BONE, a * g)); x += cw + 6
 	draw_line(o + Vector2(0, 10), o + Vector2((x - o.x) * clampf(q * 1.6, 0, 1), 10), Color(Ui.STAMP, a), 2); _txt(o + Vector2(0, 28), "%s  /  %s" % [SUBS.get(_z, "Carbon Hill"), {dusk = "October 31, 1998, dusk", night = "October 31, 1998, late", dawn = "November 1, 1998, morning"}.get(Game.s.time, "1998")], "tiny", Ui.BONE, 0, -1, 14, a * clampf(q * 2 - 1, 0, 1)); _mark("place", Rect2(o.x, o.y - z * .9, x - o.x, z + 30))
+func p_low() -> bool: return Game.player is Player and Cfg.v.hud_sense and (Game.player.crouching or lid > .05) # the light and noise reading sits just above the bars
 # ---- on the object
 func _prompt(p: Player, W: float, H: float) -> void:
 	var q := Vector2(W / 2, H * .62); if prompt_at != Vector3.INF and not p.cam.is_position_behind(prompt_at): q = p.cam.unproject_position(prompt_at) * size / Vector2(p.cam.get_viewport().size)

@@ -11,7 +11,7 @@ const D := {
 static func id() -> String: var k := str(Game.s.recipe.get("persona", {}).get("bg", "")); return k if D.has(k) else ""
 static func m(k: String) -> float:
 	var x: float = D[id()].get("mods", {}).get(k, 1.0); return 1.2 if k == "law_cost" and id() == "tenant" and Game.flag("owing") else x
-static func price(n: int) -> int: return n + 1 if id() == "convict" else n
+static func price(n: int) -> int: return maxi(n + (1 if id() == "convict" else 0) - (1 if Legend.on("known", 30) else 0), 1)
 static func midnight() -> void:
 	if id() != "tenant" or Game.rehearsal: return
 	var paid := Game.take("coin", 1); Game.setf("owing", not paid); Game.tell("Rent: one coin" if paid else "The rent is owing", "item" if paid else "warn")
