@@ -210,8 +210,9 @@ func _use(k: String) -> void:
 	elif k == "mints" and p.hp < p.max_hp and Game.take("mints"): p.hp = minf(p.hp + 45 * Kinds.m("heal"), p.max_hp); Sfx.play("mint")
 	folder("things")
 func _f_skills(v: VBoxContainer) -> void:
-	_head(v, "Skills and borrowed laws", "%d to spend. Points come from contracts, tenants, rivals, and the sky." % Game.s.points); var vv := Ui.vb(5); v.add_child(Ui.scroll(vv)); v = vv; _kind(v); _laws(v); v.add_child(Ui.text("label", "Skills")); for k: String in Game.SKILLS:
+	_head(v, "Skills and borrowed laws", "%d to spend. Points come from contracts, tenants, rivals, and the sky." % Game.s.points); var vv := Ui.vb(5); v.add_child(Ui.scroll(vv)); v = vv; for k: String in Game.SKILLS:
 		var h := Ui.hb(16); v.add_child(h); var n := Ui.text("title", Game.SKILLS[k].n, false, Color.TRANSPARENT, 32); n.custom_minimum_size.x = 120; h.add_child(n); var r := Game.skill(k); var m := Ui.vb(3); m.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_child(Ui.grow(m)); m.add_child(Ui.Pips.new(r)); m.add_child(Ui.text("body", Game.SKILLS[k].d, true, Color.TRANSPARENT, 16)); var b := Ui.button("Learn", func() -> void: _learn(k), 90); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; b.disabled = Game.s.points < 1 or r >= 5; h.add_child(b); v.add_child(Ui.rule())
+	_kind(v); v.add_child(Ui.rule()); _laws(v)
 func _learn(k: String) -> void: Game.s.points -= 1; Game.s.skills[k] = Game.skill(k) + 1; main.player.refresh(); Sfx.play("skill"); folder("skills")
 func _f_legacy(v: VBoxContainer) -> void:
 	_head(v, Game.s.legend if Game.s.legend != "" else People.you(), "What the street calls you" if Game.s.legend != "" else "The street has no name for you yet"); var h := Ui.hb(20); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var a := Ui.vb(8); a.custom_minimum_size.x = 232; h.add_child(a); a.add_child(portrait(Game.s.recipe, Vector2(136, 170), Color("#33222a"), .4))

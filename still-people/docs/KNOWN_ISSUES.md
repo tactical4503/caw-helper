@@ -5,6 +5,10 @@
 - Controller use was tested with simulated button presses, not a physical pad.
 - Sound was checked for missing files and levels, not judged by ear.
 
+**Below the design's long-term targets**
+- Rivals 6 of 30, powers 30 of 100, weapons, instruments and fittings 32 of 80, decorations 15 of 50.
+- There is no swimming and there are no ladders you climb hand over hand.
+
 **Known**
 - The Windows file is unsigned, so SmartScreen will ask before the first run.
 - Residents do not talk to each other; they share places, not conversations.

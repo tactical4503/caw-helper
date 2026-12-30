@@ -11,3 +11,6 @@
 - **Laws have no classes.** Everyone can learn all twelve; each comes from a person, a place or a habit.
 - **Dial codes are off the record.** Contracts closed with one on pay no points.
 - **Found by looking:** people sat backwards, slept face down and wore skirts like boards while every test passed. `tests/look` and `tests/seats` exist for that.
+- **Kinds, not classes.** Sixteen, each one power and one standing rule. An evolution changes what the power does; none is a damage or colour copy.
+- **Garments are built, not painted.** `Cuts` holds the geometry; `tests/cat` hashes the meshes and names any two that come out the same.
+- **Looks are one line each** in `looks.gd`, so the catalogue can grow without new systems.

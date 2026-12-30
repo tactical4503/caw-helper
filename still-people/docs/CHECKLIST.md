@@ -1,6 +1,6 @@
 # Verified checklist
 
-Version 0.2.0. All runs were on Linux with a software renderer, simulated input and no sound device. "Driven" means a scripted player did it in the real game; "seen" means a person-sized look at the screenshots.
+Version 0.3.0. All runs were on Linux with a software renderer, simulated input and no sound device. "Driven" means a scripted player did it in the real game; "seen" means a person-sized look at the screenshots.
 
 | What | Test | Result |
 |---|---|---|
@@ -10,7 +10,12 @@ Version 0.2.0. All runs were on Linux with a software renderer, simulated input 
 | Contract 02: toast, reel, fight, called off | `town supper ...` | 14, 12, 16, 12, all passed |
 | Day: clock, timetables, errands, escort, news | `town day` | 36/36 |
 | Night: homes, sleepers, dens, events | `town night` | 25/25 |
-| Twelve laws, instruments, weapons, flares | `town laws` | 28/28 |
+| Twelve borrowed laws, instruments, weapons, flares | `town laws` | 34/34 |
+| Sixteen kinds, 18 powers, 32 evolutions, fittings, leap and slide | `kinds a`, `b`, `c`, `moves` | 40, 31, 31, 20, all passed |
+| All 17 weapons do what their card says | `arms swing` | 18/18 |
+| Weapons left about town, the last two powers | `arms finds` | 15/15 |
+| Fitting booth: search, filters, materials, paint, compare, saved looks | `bench` | 41/41 |
+| Every catalogue entry is a different shape | `cat` | printed per sheet |
 | Six rivals: duels, friendship, allies | `town rivals` | 32/32 |
 | Race with Penny, losing a duel, VACANT | `town race` | 8/8 |
 | Doors, stairs, movement | `play1` | 10/10 |
