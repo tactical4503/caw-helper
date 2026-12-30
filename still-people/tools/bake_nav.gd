@@ -10,4 +10,4 @@ func _ready() -> void:
 	for m: String in l.marks:
 		var p: Vector3 = l.mark(m); var path := NavigationServer3D.map_get_path(map, l.mark("alder_w"), p, true); var e: Vector3 = path[-1] if path.size() else Vector3.INF; var d := Vector2(e.x - p.x, e.z - p.z).length()
 		if d > 1.3 or absf(e.y - p.y) > 2.2: bad += 1; print("UNREACHED ", m, " ", p, " got ", e)
-	print("marks ", l.marks.size(), " unreachable ", bad); get_tree().quit()
+	print("marks ", l.marks.size(), " unreachable ", bad); var W := Walks.make(get_world_3d()); ResourceSaver.save(W.pack(), "res://assets/walks.res", ResourceSaver.FLAG_COMPRESS); print("footways ", W.n); get_tree().quit()

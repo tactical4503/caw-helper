@@ -32,12 +32,16 @@ func set_mind(m: String) -> void:
 	if mind == m: return
 	mind = m; mt = 0; if m != "routine": model.set_base("")
 func _physics_process(d: float) -> void:
+	if not Clockwork.on: _tick(d); return
+	var u := Time.get_ticks_usec(); _tick(d); Clockwork.add("npc_lite" if lite else "npc_full", u)
+func _tick(d: float) -> void:
 	tick(d); mt += d; bark_cd -= d; witness_cd -= d; speech_t -= d; if speech_t <= 0: model.talking = 0
 	var p = pl(); if p == null: return
 	var far := global_position.distance_to(p.global_position); var tick_ok := far < 26 or (Engine.get_physics_frames() + get_instance_id()) % 6 == 0; visible = visible
 	if dead: gravity(d); velocity.x = move_toward(velocity.x, 0, d * 8); velocity.z = move_toward(velocity.z, 0, d * 8); if not is_on_floor(): move_and_slide()
 	if dead or not tick_ok: return
 	if frozen: model.speed = 0; return
+	if lite and mind == "routine" and state == "move" and not scripted and seat.is_empty(): _glide(d); return
 	if seat.size() and (mind != "routine" or state != "move" or scripted): stand()
 	if seat.size(): _routine(d); return
 	zone = level.zone_at(global_position); model.zone = zone; think -= d
@@ -123,12 +127,31 @@ func _mind(d: float) -> Vector3:
 		"chase", "fight": return _fight(d)
 		"flee": if goal.distance_to(global_position) < 1.2 or mt > 9: set_mind("routine"); return Vector3.ZERO
 	return go(goal, cfg.run, d) if mind == "flee" else Vector3.ZERO
+## Where the town has sent them: a line of points to follow before settling to whatever they came to do. lite: too far off to need feet.
+var leg := PackedVector3Array(); var lk := 0; var pace := 1.15; var lite := false: set = _lite; var _gy := 0.0; var _gt := 0.0; var on_step := Callable()
+func _lite(on: bool) -> void:
+	if lite == on: return
+	lite = on; collision_layer = 0 if on or seat.size() else 8; _gy = global_position.y
+	if not on: velocity = Vector3.ZERO; repath = 0; path = PackedVector3Array(); if seat.is_empty(): global_position.y += .04
+func _glide(d: float) -> void:
+	zone = level.zone_at(global_position); model.zone = zone; var to := Vector3.INF
+	while lk < leg.size() and Vector2(leg[lk].x - global_position.x, leg[lk].z - global_position.z).length() < .3: lk += 1
+	if lk < leg.size(): to = leg[lk]
+	elif routine.size(): leg.clear(); var r: Dictionary = routine[ri % routine.size()]; if not r.get("_at", false) and Vector2(r.p.x - global_position.x, r.p.z - global_position.z).length() > .3: to = r.p
+	if to == Vector3.INF: model.speed = 0; velocity = Vector3.ZERO; _routine(d); return
+	var v := to - global_position; v.y = 0; v = v.normalized() * pace; velocity = v; turn_to(atan2(-v.x, -v.z), d, 7); model.set_base(""); model.speed = pace; model.move = Vector2(0, 1); _gt -= d
+	if _gt <= 0: _gt = .2; var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * .8, global_position + Vector3.DOWN * 1.4, 1)); _gy = h.position.y if h.size() else to.y; _doors()
+	global_position += v * d; global_position.y = move_toward(global_position.y, _gy, d * 2.2)
 func _routine(d: float) -> Vector3:
+	if leg.size():
+		while lk < leg.size() and Vector2(leg[lk].x - global_position.x, leg[lk].z - global_position.z).length() < .75: lk += 1
+		if lk < leg.size(): model.set_base(""); return go(leg[lk], pace, d)
+		leg.clear()
 	if routine.is_empty():
 		if home.distance_to(global_position) > .5: return go(home, cfg.walk, d)
 		turn_to(home_yaw, d, 4); return Vector3.ZERO
 	var r: Dictionary = routine[ri % routine.size()]; var p: Vector3 = r.p
-	if Vector2(p.x - global_position.x, p.z - global_position.z).length() > .45 and not r.get("_at", false): model.set_base(""); return go(p, cfg.walk, d)
+	if Vector2(p.x - global_position.x, p.z - global_position.z).length() > .45 and not r.get("_at", false): model.set_base(""); return go(p, pace if r.has("local") else cfg.walk, d)
 	if not r.get("_at", false) and r.get("clip", "") in ["sit", "bed"] and seat.is_empty(): _sit(r)
 	r._at = true; rt += d; if r.has("yaw") and seat.is_empty(): turn_to(r.yaw, d, 5)
 	if seat.is_empty(): model.set_base(r.get("clip", "") if not r.get("clip", "") in ["sit", "bed"] else "")

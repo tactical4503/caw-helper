@@ -19,12 +19,16 @@ func _init() -> void:
 	for i in BodyBuilder.BONES: sk.add_bone(BodyBuilder.NAMES[i])
 	for i in BodyBuilder.BONES: sk.set_bone_parent(i, BodyBuilder.PARENT[i])
 	at_r.bone_name = "hand_r"; at_l.bone_name = "hand_l"; sk.add_child(at_r); sk.add_child(at_l)
+## Bodies sewn ahead of time, on another thread, for people the town keeps bringing back: id -> {bb, mesh, joints, tris}
+static var made := {}; static var lock := Mutex.new()
+static func sew(r: Dictionary) -> Dictionary:
+	lock.lock(); var b := BodyBuilder.new(r); var o: Dictionary = b.build(); lock.unlock(); o.bb = b; return o
 func set_recipe(r: Dictionary) -> void:
-	recipe = r; bb = BodyBuilder.new(r); var o = bb.build(); joints = o.joints; tris = o.tris; persona = r.get("persona", {}).get("move", "plain")
+	recipe = r; var o: Dictionary = made[r._key] if r.has("_key") and made.has(r._key) else sew(r); bb = o.bb; joints = o.joints; tris = o.tris; persona = r.get("persona", {}).get("move", "plain")
 	for i in BodyBuilder.BONES: var p: int = BodyBuilder.PARENT[i]; sk.set_bone_rest(i, Transform3D(Basis.IDENTITY, joints[i] - (joints[p] if p >= 0 else Vector3.ZERO)))
 	sk.reset_bone_poses(); var skin := sk.create_skin_from_rest_transforms(); mi.mesh = o.mesh; mi.skin = skin
 	if human_shadow.is_empty(): sh.mesh = o.mesh; sh.skin = skin
-	else: var h = BodyBuilder.new(human_shadow).build(); sh.mesh = h.mesh; sh.skin = skin
+	else: var h = sew(human_shadow); sh.mesh = h.mesh; sh.skin = skin
 	_seat(held_r, false); _seat(held_l, true); _acc = 1.0; animate(0.0)
 func bounds() -> AABB: return mi.mesh.get_aabb() if mi.mesh else AABB()
 func height() -> float: return joints[4].y + .25 * bb.hs if bb else 1.75
@@ -64,6 +68,9 @@ var rim := .05; var _tgt := {}
 func apply_light(p: Array, c: Array, a: Vector3) -> void: mat.set_shader_parameter("l_pos", PackedVector3Array(p)); mat.set_shader_parameter("l_col", PackedVector3Array(c)); mat.set_shader_parameter("amb", a + Vector3.ONE * rim)
 var _blink := randf_range(1, 5)
 func _process(d: float) -> void:
+	if not Clockwork.on: _frame(d); return
+	var u := Time.get_ticks_usec(); _frame(d); Clockwork.add("model", u)
+func _frame(d: float) -> void:
 	_blink -= d; if _blink < 0: mat.set_shader_parameter("blink", 1.0 if _blink > -.11 else 0.0); if _blink < -.11: _blink = randf_range(1.6, 6.5) * (.4 if persona == "nervous" else 1.0)
 	light(d); shmat.set_shader_parameter("ground", global_position.y); animate(d)
 func animate(d: float) -> void:

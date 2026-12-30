@@ -4,7 +4,7 @@ var vp := SubViewport.new(); var view := TextureRect.new(); var mat := ShaderMat
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; add_child(vp); vp.process_mode = Node.PROCESS_MODE_PAUSABLE; vp.audio_listener_enable_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; vp.handle_input_locally = false; vp.own_world_3d = true; vp.positional_shadow_atlas_size = 0
 	var cl := CanvasLayer.new(); cl.layer = 0; add_child(cl); cl.add_child(view); view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; view.stretch_mode = TextureRect.STRETCH_SCALE; view.texture = vp.get_texture(); view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; view.mouse_filter = Control.MOUSE_FILTER_IGNORE; mat.shader = preload("res://shaders/screen.gdshader"); view.material = mat; view.visible = false
-	ui.main = self; add_child(ui); get_tree().root.size_changed.connect(settings_changed); settings_changed(); Game.world = self; await get_tree().process_frame; await _pics(); if not get_tree().root.has_meta("test"): ui.title()
+	ui.main = self; add_child(ui); get_tree().root.size_changed.connect(settings_changed); settings_changed(); Game.world = self; await get_tree().process_frame; await _pics(); Crowd.sew_all(); if not get_tree().root.has_meta("test"): ui.title()
 func settings_changed() -> void:
 	var w := Vector2(get_tree().root.size); var h := int(Cfg.v.world_height); vp.size = Vector2i(maxi(int(ceilf(h * w.x / maxf(w.y, 1))), 64), h); mat.set_shader_parameter("dither", Cfg.v.dither); mat.set_shader_parameter("gain", Cfg.v.brightness)
 func _pics() -> void:
@@ -39,6 +39,7 @@ func load_game(n: int) -> void:
 	if Game.s.hp <= 0: Game.s.hp = 100.0
 	await _world(); ui.close(); if int(Game.s.map) < 2: _rehouse()
 	var q: Array = Game.s.pos; player.place(Vector3(q[0], q[1] + .02, q[2]) if q.size() == 4 else level.mark("spawn"), q[3] if q.size() == 4 else 0.0); story.setup(); await ui.fade_to(0, .5)
+func _exit_tree() -> void: if Crowd.job and Crowd.job.is_started(): Crowd.job.wait_to_finish()
 func to_title() -> void:
 	await ui.fade_to(1, .3); if Game.rehearsal: Game.end_rehearsal()
 	running = false; get_tree().paused = false; if story: story.clear(); story.queue_free(); story = null
