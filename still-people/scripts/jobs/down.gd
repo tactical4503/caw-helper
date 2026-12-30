@@ -36,11 +36,13 @@ func asks(who: String) -> Array:
 func calls() -> Array: return [["Who is this, at this hour?", func() -> void: await hears(null, "A window, being slid up", ["We're open. Till about three. Have you something to hand in?"]); begin("At ten past two every telephone in Carbon Hill rings once. Somebody is open until about three."); learn_("time")]] if hour_ok() and not knows("time") and not done() else []
 func setup() -> void:
 	men = []; att = null; if q().st != "done" and Finds.has("apt1_n11") and not knows("back"): (q().know as Array).append("back"); if q().st == "": q().st = "on"
-	sign_ = Below.num(level, level.mark("low_window") + Vector3(.7, 2.5, -2.25), "NOW SERVING", 0.0, .0062); st.props.append(sign_); _served()
+	var old := level.get_node_or_null("serving"); if old: old.free()
+	sign_ = Below.num(level, level.mark("low_window") + Vector3(.7, 2.5, -2.25), "NOW SERVING", 0.0, .0062); sign_.name = "serving"; _served()
 	st.add("low_in", "Go back up", up, "", {r = 1.5}); st.add(level.off("low_window", Vector3(0, 1.1, 0)), func() -> String: return "Hand something in" if handed().size() < 3 else ("Collect what the porters tidied" if tray().size() else "Speak to the window"), window, "", {r = 1.9, cond = func() -> bool: return not done()})
 	st.add(level.off("low_rules", Vector3(-.5, 1.3, 0)), "Read the rules", rules, "", {r = 2.0}); st.add(level.off("low_d1", Vector3(0, 1.2, -.6)), "Open the drawer marked GOODNIGHT", func() -> void: await _fetch("draw"), "", {r = 1.8, cond = func() -> bool: return not knows("draw")})
 	for k: String in ["low_d2", "low_d3"]: st.add(level.off(k, Vector3(0, 1.2, -.6 if k == "low_d2" else 0)), "Open the drawer marked %s" % {low_d2 = "TEETH", low_d3 = "LAST THINGS SAID"}[k], func() -> void: await _wrong(k), "", {r = 1.8})
 	st.add(level.off("low_b1", Vector3(.3, .7, 0)), "Lift the blanket that is the wrong shape", func() -> void: await _fetch("blan"), "", {r = 1.9, cond = func() -> bool: return not knows("blan")}); st.add(level.off("low_l1", Vector3(0, 1.0, -.6)), "Read the open ledger", func() -> void: await _fetch("ledg"), "", {r = 1.9, cond = func() -> bool: return not knows("ledg")})
+	if handed().any(func(x: Array) -> bool: return x[0] == "sleep"): p.max_hp = maxf(p.max_hp - 10, 40.0); p.hp = minf(p.hp, p.max_hp)
 	if inside(): _staff()
 func tray() -> Array: return q().get_or_add("tray", [])
 func _served() -> void:
@@ -121,10 +123,12 @@ func desk(n: NPC) -> void:
 		"Nothing is taken. So none of it is yours.":
 			await hears(n, A, ["It is on the wall. I wrote it on the wall. ...Nothing is taken. Then it is not mine. Then I have been minding it.", "Sixty thousand drawers. I have only been minding it. Take it. Take yours. I should like to sit down."]); _give_back(false); _town(); Legend.move("strange", 12); await _finish("argued", n)
 		"I'm shutting this window.":
-			await hears(n, A, ["Then you will have to put me out. I should warn you that I have been handed a great deal."]); st._free(n); n.kind = "rival"; n.cfg = NPC.KIND.rival.duplicate(); n.cfg.atk = (n.cfg.atk as Array).filter(func(a: Dictionary) -> bool: return not a.get("trick", false)); n.hostile = true; n.max_hp = 190.0; n.hp = 190.0; n.max_posture = 90; n.remove_from_group("res"); n.add_to_group("foe"); n.model.set_held("w_cane"); n.routine = []; n.hostile_wake(p.global_position); n.set_meta("own", true); st.ui.hud.boss = n
+			await hears(n, A, ["Then you will have to put me out. I should warn you that I have been handed a great deal."]); st._free(n); _stand_back("Not while it is talking."); n.kind = "rival"; n.cfg = NPC.KIND.rival.duplicate(); n.cfg.atk = (n.cfg.atk as Array).filter(func(a: Dictionary) -> bool: return not a.get("trick", false)); n.hostile = true; n.max_hp = 190.0; n.hp = 190.0; n.max_posture = 90; n.remove_from_group("res"); n.add_to_group("foe"); n.model.set_held("w_cane"); n.routine = []; n.hostile_wake(p.global_position); n.set_meta("own", true); st.ui.hud.boss = n
 			n.died.connect(func(_x: Fighter) -> void: _won())
+func _stand_back(t: String) -> void:
+	for n: Variant in men: if is_instance_valid(n) and not (n as NPC).dead: n.frozen = true; n.hostile = false; n.remove_from_group("foe"); n.say(t, 5)
 func _won() -> void:
-	st.ui.hud.boss = null; for n: Variant in men: if is_instance_valid(n) and not (n as NPC).dead: n.frozen = true; n.hostile = false; n.remove_from_group("foe"); n.say("Is it home time?", 5)
+	st.ui.hud.boss = null; _stand_back("Is it home time?")
 	await get_tree().create_timer(2.0, false).timeout; if not is_instance_valid(p) or p.dead: return
 	_give_back(false); if _found() == 3: _town()
 	Legend.move("notoriety", 16); Legend.move("fear", 14); await _finish("closed", null)

@@ -18,3 +18,8 @@
 - **Timetables became journeys.** A line in a table was cheap but nobody was ever seen arriving. Now everyone walks, and only the near ones pay for a body.
 - **Rooms before crowds.** Families were first given one room and stood in its corner facing the wall. Kitchens and bedrooms fixed what more animation would not have.
 - **Old files never said which room.** The outlines of the 0.3.0 rooms ship with the game (`assets/rooms_030.json`) so those files open in the right place.
+- **Abilities are data.** 118 of them, one runner. A class is a list, a gauge and a standing rule, so the next hundred need no new code paths.
+- **An emptied slot stays empty.** New abilities take a free slot once. Found by saving with a blank slot and opening the file again.
+- **The first night is played, not told.** The photograph is the creator; the count is a stealth lesson with four answers.
+- **Missions list their leads.** Anything hidden behind a clock or a rumour has one plain line in the folder saying where to start.
+- **Lost Property takes things, not health.** A place with its own rules needed one that changes how you fight there.

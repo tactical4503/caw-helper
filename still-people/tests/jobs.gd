@@ -34,8 +34,10 @@ func extra_(e: String) -> void:
 		"evicted": ui.picks = [0]; await talk_to("irma", "The Office"); ok(not st.town.crowd.R.irma.n and (Game.s.town.absent as Array).has("irma"), "she is gone"); await secs(1); ok(step.in_("s2").is_empty(), "nobody at home")
 		"went": Game.s.hour = 22.0; await secs(.6); ui.picks = [0]; await do_("Listen to whoever"); await shot("boy")
 		"held", "taken":
-			ui.picks = [2]; await j._argue(); await idle(); ok((j as JobExtra).refused(), "refused"); p.place(main.level.mark("s2_lawn") + Vector3.UP * .1, 0); Game.s.hour = 21.95; await secs(.5); st.town.pass_time(.1); await secs(1.5); var F: Array = (j as JobExtra).got; ok(F.size() == 2, "two of them come"); await secs(1.0); await shot("rent"); if e == "held": for n: NPC in F: n.hurt_all() if n.has_method("hurt_all") else n.receive({dmg = 500.0, post = 0.0, kind = "melee", from = p})
-			else: p.hp = 900; p.max_hp = 900; p.place(main.level.mark("alder_e"), 0); (j as JobExtra).rent = 39.8; for n: NPC in F: n.place_(main.level.mark("s2_step")) if n.has_method("place_") else n.set_global_position(main.level.mark("s2_step") + Vector3.UP * .1)
+			ui.picks = [2]; await j._argue(); await idle(); ok((j as JobExtra).refused(), "refused"); p.place(main.level.mark("s2_lawn") + Vector3.UP * .1, 0); Game.s.hour = 21.95; await secs(.5); st.town.pass_time(.1); await secs(1.5); var F: Array = (j as JobExtra).got; ok(F.size() == 2, "two of them come")
+			if e == "held": Game.save(); await main.load_game(1); hook(); J = st.town.jobs; j = J.of("extra"); await secs(1.5); F = (j as JobExtra).got; ok(F.size() == 2, "and still come after a load")
+			await secs(1.0); await shot("rent"); if e == "held": for n: NPC in F: n.hurt_all() if n.has_method("hurt_all") else n.receive({dmg = 500.0, post = 0.0, kind = "melee", from = p})
+			if e == "taken": p.hp = 900; p.max_hp = 900; p.place(main.level.mark("alder_e"), 0); (j as JobExtra).rent = 39.8; for n: NPC in F: n.place_(main.level.mark("s2_step")) if n.has_method("place_") else n.set_global_position(main.level.mark("s2_step") + Vector3.UP * .1)
 			await secs(1.6)
 	await settle_()
 func air_(e: String) -> void:

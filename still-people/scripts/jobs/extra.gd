@@ -3,7 +3,7 @@ extends Job
 ## 5 Alder Street has one tenant and is charged for two. The order says to make it come out right. It does not say how to read that.
 var got: Array = []; var rent := 0.0
 func _init() -> void: id = "extra"
-func data() -> Dictionary: return {n = "One Too Many", by = "From the Receiver, by telephone. Irma Tull, 5 Alder Street.", order = "There is one more tenant at number five than there is rent. Make it come out right.", lead = "Any phone, or June Pike, has a small one: a sum that does not come out at 5 Alder Street.",
+func data() -> Dictionary: return {n = "One Too Many", by = "From the Receiver, by telephone. Irma Tull, 5 Alder Street.", order = "There is one more tenant at number five than there is rent. Make it come out right.", lead = ("Any phone, or June Pike, has" if Game.flag("filed") else "June Pike, at the Address Office, has") + " a small one: a sum that does not come out at 5 Alder Street.",
 	about = "Miss Tull teaches the piano. She lives alone, and is charged for two. The Receiver reads an order the way that suits it. You are allowed to read it back.",
 	ends = {struck = "You read the order back to the Receiver, correctly. A name was struck off, and nobody was.", evicted = "Miss Tull was asked to leave, and left.", went = "Teddy Tull finished his piece and went home.", held = "The rent came to collect. You did not let it in.", taken = "Nobody was at the door. Number five is let to nobody now."}}
 func irma() -> bool: return not (Game.s.town.get("absent", []) as Array).has("irma")
@@ -18,7 +18,7 @@ func ways() -> Array:
 	var n := (q().know as Array).size(); return [["Read it back", "A tenant is a person. An extra tenant can be a mistake in the writing. Ring up and say so, with proof.", n >= 2, "two things you can prove (%d so far)" % n], ["Give notice", "Tell Miss Tull to go. It is what the Receiver means by it. She will not be back.", true, ""], ["Hear him out", "Somebody plays in there after nine. Ask him what he is waiting for.", night() or knows("boy"), "it has to be after nine at night"], ["Refuse", "Tell the Receiver no. It sends the rent to collect in person, that night. Stand in the door.", true, ""]]
 func whens() -> Array: return [["Wait for morning, half past eight", 8.5], ["Wait for nine at night", 21.0]]
 func calls() -> Array:
-	if q().st == "": return [["Have you anything small?", func() -> void: await offer("Receiver")]]
+	if q().st == "": return [["Have you anything small?", func() -> void: await offer("Receiver")]] if Game.flag("filed") else [] # it does not know you yet. June does
 	if not on() or refused(): return []
 	return [["About 5 Alder Street.", _argue]]
 func offer(who: String, n: NPC = null) -> void:
@@ -52,7 +52,7 @@ func _evict(n: NPC) -> void:
 	var c: int = await st.ask(n, "Irma Tull", "I see. Is there a form? ...Do I get to leave a note, for whoever has the piano?", ["Go on. Pack.", "No. Forget I said it."]); if c != 0: await hears(n, "Irma Tull", ["I don't think I will. But I'll be civil about it."]); return
 	await hears(n, "Irma Tull", ["He won't know where I've gone, you see. He's not good with addresses."]); Legend.move("fear", 14); Legend.move("trust", -16); Game.rep("office", 2); Game.give("coin", 8); town.news("Music teacher leaves after 57 years", "Miss I. Tull of 5 Alder Street has gone, and did not say where. Neighbours report that somebody is still practising.", 3); close("evicted"); st.ui.end_talk(); J.absent("irma", true)
 func setup() -> void:
-	got = []; rent = 0.0
+	got = []; rent = 0.0; if on(): q().sent = false # a file opened again that night: they are still coming
 	st.add(level.off("s2_up0_mid", Vector3(.6, .9, 0)), "Read the recital programme", func() -> void: await st.words([["", "PUPILS OF MISS I. TULL. Four names, and four pieces. Then a fifth, in ink, in the place where there is a fifth every year since they started printing it."], ["", "TEDDY. He will be playing the same one."]]); learn_("music", "The recital programme at 5 Alder has a fifth pupil, Teddy, every year, always the same piece."), "sheet_paper", {r = 1.7, hide = true, cond = func() -> bool: return on() and not knows("music")})
 	st.add(level.off("s2_stand", Vector3(0, 1.0, 0)), "Listen to whoever is playing", boy, "", {r = 2.0, cond = func() -> bool: return on() and night()})
 func boy() -> void:

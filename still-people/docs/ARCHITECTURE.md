@@ -10,6 +10,12 @@
 | Bodies | `character/recipe, body_builder, wear, clips, character_model` | a recipe becomes one skinned mesh |
 | Fighting | `player/fighter, player, laws, echo`, `ai/npc, tricks` | shared combat; twelve laws; senses, squads, guard, flank, retreat |
 | Story | `story/story, cast, people, contracts` | the first night, Contract 01, conversation |
+| Opening | `story/breakout`, `world/pen` | the night at Weller |
+| Missions | `jobs/job, jobs, extra, air, file, down`, `world/below` | work that is not a contract, and the planning page |
+| Abilities | `data/abilities`, `powers/*`, `ui/powers_ui` | each ability is a resource; Powers runs it, Book decides who may have it and keeps the seven slots |
+| Moving about | `player/moves, climb` | lying flat, hanging, hiding, walls and ceilings |
+| Homes | `world/houses, storeys`, `story/doorstep, finds` | every address, how you get in, what is there |
+| Standing | `story/legend, hearsay, under`, `character/attire` | what people think, who recognises which coat, what clothes do |
 | Living town | `story/town, folk, den, supper` | see below |
 | Interface | `ui/shell, hud, ui_kit, notices, creator, stage` | every screen |
 
@@ -22,6 +28,9 @@ What people see goes through `Game.witness`, `Game.deed`, `Game.rep` and `Town.n
 
 ## Saves
 One JSON file per slot, written by `Game.save()` through a temporary file. `Game.fresh()` holds every default, so an old file opens with new fields filled in. Settings live apart in `settings.cfg`.
+
+## A mission
+Extend `Job` in `scripts/jobs`: `data()` for the words, `facts()`, `ways()`, `whens()` for the planning page, `asks(id)` and `calls()` for what can be said to people and the telephone, `setup()` for things in the world. State lives in `Game.s.jobs[id]`. `close(how)` pays, writes the news line and frees the marker. Add it to the list in `Jobs.setup` and its endings to `tests/jobs.gd`.
 
 ## Adding things
 Resident: `.claude/skills/add-resident`. Prop: `.claude/skills/add-prop`. Contract: an entry in `Contracts.D` and a node like `supper.gd`.

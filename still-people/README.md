@@ -2,7 +2,7 @@
 
 A third-person horror action RPG. Carbon Hill, Ohio, October 1998. You work nights for the Address Office, which corrects streets, and for the Receiver, who rings.
 
-**Version 0.4.0.** Two contracts, a whole small town in six districts, 86 neighbours with homes and days of their own, nineteen residents and rivals, sixteen kinds of person to be, one very long night and as many days after it as you like.
+**Version 0.5.0.** A night in Weller County Correctional, two contracts, four other pieces of work with seventeen endings between them, a small town in six districts where every home can be entered, 86 neighbours with days of their own, twelve classes with seven ability slots, one very long night and as many days after it as you like.
 
 ## Play
 Unzip the Windows build and run `Play STILL PEOPLE.bat`. If the picture is wrong, choose 2 in the launcher. Controls: `docs/CONTROLS.md`.

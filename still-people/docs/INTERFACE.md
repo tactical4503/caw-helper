@@ -15,8 +15,14 @@ All are SIL Open Font License (`assets/fonts/LICENSE-*`). Every size passes thro
 ## Colour
 Bone is information. Sodium amber is something to act on. Stamp red is danger or a decision. Phone teal belongs to the Receiver. Ash is quiet. Paper green appears only on real documents.
 
+## The bar at the foot
+Every screen answers four questions: what am I looking at, what does this do, what changes if I choose it, how do I go back. The heading answers the first. The bar at the foot answers the rest: it reads out the control under the pointer or the focus, and always names the way back. The sentence comes from, in order: `Ui.help(control, text)`, the table in `scripts/ui/what.gd` looked up by the words on the control, or its tooltip. A new button needs one of the three.
+
+## Reading size
+Body text is 16 to 20 px at 720 lines before the Text size setting.
+
 ## Overlay regions
-Top left: objective. Top right: news. Top centre: who is looking. Lower centre: speech, then the fight. Bottom left: health and stamina. Bottom right: what you carry. The prompt sits on the object. `tests/hudcheck` fails if two regions touch or anything leaves the safe margin.
+Top left: objective. Top right: news. Top centre: who is looking. Lower centre: speech, then the fight. Bottom left: health and stamina. Bottom right: the seven abilities, then what you carry. Both fade when nothing is happening. The prompt sits on the object. `tests/hudcheck` fails if two regions touch or anything leaves the safe margin.
 
 ## News
 `Game.tell(text, kind)`. Repeats fold together, three show at once, and during a fight or a conversation only `warn` gets through (`scripts/ui/notices.gd`).

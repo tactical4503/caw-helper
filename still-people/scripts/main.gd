@@ -99,10 +99,11 @@ func _find() -> Object:
 		var v = p - o; var dy := absf(v.y); v.y = 0; var q = v.length(); if q > r or dy > 2.1: return 99.0
 		return q + (0.0 if q < .5 else (1 - f.dot(v / q)) * 1.3)
 	for u: Usable in get_tree().get_nodes_in_group("usable"):
+		var w := u.global_position; if absf(w.x - o.x) > 4.0 or absf(w.z - o.z) > 4.0: continue # nearly all of them
 		var s: float = sc.call(u.global_position, u.radius) + (.7 if u.minor else (-1.0 if u.major else 0.0)); if s < bs - .15 and u.ok() and (level.zone_at(u.global_position) == player.zone or s < 1.3): bs = s - .15; best = u
 	if player.state != "move": return best if best and best.key == "sill" else null
 	for n: Node in get_tree().get_nodes_in_group("res") + get_tree().get_nodes_in_group("foe"):
-		if n.dead or (n.hostile and not n.quietable()) or (not n.hostile and n.talk_label == "") or n.mind == "flee": continue
+		if absf(n.global_position.x - o.x) > 4.0 or absf(n.global_position.z - o.z) > 4.0 or n.dead or (n.hostile and not n.quietable()) or (not n.hostile and n.talk_label == "") or n.mind == "flee": continue
 		var s: float = sc.call(n.global_position, 1.35 if n.hostile else 2.2) - .4; if s < bs and (n.zone == player.zone or s < 1.6 and player.clear_to(n.chest())): bs = s; best = n
-	for q: Door in level.doors.values(): var s: float = sc.call(q.center() - Vector3.UP, 1.7); if s < bs: bs = s; best = q
+	for q: Door in level.doors.values(): if absf(q.global_position.x - o.x) < 4.5 and absf(q.global_position.z - o.z) < 4.5: var s: float = sc.call(q.center() - Vector3.UP, 1.7); if s < bs: bs = s; best = q
 	return best

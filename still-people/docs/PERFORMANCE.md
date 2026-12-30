@@ -16,6 +16,8 @@ The same speed test on the same machine: a Linux container drawing in software, 
 
 Memory went up by 23 MB, which is the plainer copies of people and buildings. The same number of people are about, and as many of them are thinking.
 
+The table was taken straight after the performance pass. The finished 0.5.0 and 0.4.0 were run again one after the other in a real-time window: 80 against 92 ms, 77 against 84, 116 against 119, 109 against 121, 82 against 86. The container was slower and noisier that day, so read only that the finished version is no slower in any scene. Draws were 200, 152, 233, 234 and 162. Game code alone (`tests/cost`, nothing drawn) is about 4.6 ms a frame in both.
+
 What changed:
 
 - People further than about 15 m wear a body with a quarter of the triangles. Shadows always use it.

@@ -21,12 +21,16 @@ Source plates are in `assets/source/higgsfield`; `tools/build_atlases.py` cuts t
 | Silhouette and hair references | 47762ca4-e7d6-488c-8610-8c144de6702d, 58ea9b0a-2490-4469-8b0e-32e4be30c5ba |
 | Shop signs and shop windows (town overhaul) | c4a234b6-dcbe-4987-b80a-2b238f85ee13 |
 | Powers and kinds icons | 4ccd391a-0798-4f6c-abf3-4bbbf70b96de |
+| Ability and class cards (`hf_cards1` to `4`) | job IDs not recorded |
+| Prison and records walls (`hf_prison`) | d0e2e64b-8dce-4707-980b-1da998482998 |
 
 Plates not listed (first exterior, interior, foliage, patterns, signs, optics, machines, faces, night, dusk and dawn skies) came from the same account; their job IDs were not recorded.
 
 | Made here | By |
 |---|---|
 | `models/gear.glb` (268 parts), `models/props.glb` | `tools/blender/gear.py`, `gear_more.py`, `props.py` |
+| Prison props: `cell_toilet`, `tripod_camera`, `laundry_cart`, `grille_hatch`, `mic_desk`; the things abilities put in the world | `tools/blender/props.py` |
+| Ability and class data, `data/` | `tools/abilities.py` |
 | `audio/*` (sound, music, ambience) | `tools/make_audio.py`, synthesised |
 | `nav.res` | `tools/bake_nav.tscn` |
 | Item pictures | photographed from the models in game, or painted icons |

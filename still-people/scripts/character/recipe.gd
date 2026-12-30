@@ -87,7 +87,7 @@ static func sanitize(d: Variant) -> Dictionary:
 	for s: String in WEAR_SLOTS + MASK_SLOTS:
 		if not sl.has(s) or not sl[s] is Dictionary: continue
 		var p: Dictionary = sl[s]; if not options(s).has(p.get("id", "")): continue
-		var q := {id = p.id}
+		var q := {id = str(p.get("id", ""))}
 		for c in ["c1", "c2", "cm"]: if Color.html_is_valid(str(p.get(c, ""))): q[c] = str(p[c])
 		_surface(p, q); Mix.sanitize(s, p, q)
 		if p.get("reg") is Dictionary:
