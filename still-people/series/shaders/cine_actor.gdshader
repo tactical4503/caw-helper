@@ -19,7 +19,7 @@ void vertex() {
 void fragment() {
 	bool eye = gloss > 1.5; vec4 t = texture(tex, vec3(UV, layer)); if (t.a < 0.5) discard;
 	if (!eye && px4.x > 0.0) t.g = texture(tex, vec3(UV, floor(px4.x * 255.0 + 0.5))).g;
-	vec3 d1 = lin(COLOR.rgb), d2 = lin(c2.rgb);
+	vec3 d1 = mix(lin(COLOR.rgb), COLOR.rgb * 0.62, 0.42), d2 = mix(lin(c2.rgb), c2.rgb * 0.62, 0.42); // as the game's own lamps do: keep the hue, never crush a channel
 	vec3 a = mix(d1, d2, t.g) * t.r * (0.35 + 0.65 * t.r) * 1.3 + vec3(0.006) * t.r;
 	bool open = eye && (t.b > 0.4 || t.g > 0.6);
 	if (eye && blink > 0.5 && open) a = d1 * 0.62;

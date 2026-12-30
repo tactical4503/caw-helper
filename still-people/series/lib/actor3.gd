@@ -3,11 +3,11 @@ extends Node3D
 ## A game character posed by hand: same recipe, same mesh, same 39 bones, but driven by targets instead of clips. World space in, bones out.
 ## Rest pose faces -Z with every bone unrotated; limbs hang along -Y. s = -1 left, 1 right.
 var sk := Skeleton3D.new(); var mi := MeshInstance3D.new(); var mat: ShaderMaterial; var bb: BodyBuilder; var J: Array[Vector3] = []; var G: Array[Transform3D] = []
-func _init(rec: Dictionary, builder: Object = null) -> void:
+func _init(builder: BodyBuilder) -> void:
 	mat = Cine.actor_mat(); add_child(sk); sk.add_child(mi); mi.skeleton = NodePath(".."); mi.material_override = mat; mi.extra_cull_margin = 16.0
 	for i in BodyBuilder.BONES: sk.add_bone(BodyBuilder.NAMES[i])
 	for i in BodyBuilder.BONES: sk.set_bone_parent(i, BodyBuilder.PARENT[i])
-	bb = builder if builder else BodyBuilder.new(rec); var o := bb.build(); J = o.joints; mi.mesh = o.mesh
+	bb = builder; var o := bb.build(); J = o.joints; mi.mesh = o.mesh
 	for i in BodyBuilder.BONES: var p: int = BodyBuilder.PARENT[i]; sk.set_bone_rest(i, Transform3D(Basis.IDENTITY, J[i] - (J[p] if p >= 0 else Vector3.ZERO)))
 	sk.reset_bone_poses(); mi.skin = sk.create_skin_from_rest_transforms(); G.resize(BodyBuilder.BONES); for i in BodyBuilder.BONES: G[i] = Transform3D(Basis.IDENTITY, J[i])
 func rel(i: int) -> Vector3: var p: int = BodyBuilder.PARENT[i]; return J[i] - (J[p] if p >= 0 else Vector3.ZERO)
@@ -18,7 +18,7 @@ static func eul(v: Vector3) -> Basis: return Basis.from_euler(Vector3(deg_to_rad
 static func along(d: Vector3, x: Vector3) -> Basis: var y := -d.normalized(); x = (x - y * x.dot(y)).normalized(); return Basis(x, y, x.cross(y))
 ## p: hips Vector3, hb Basis, spine/chest/neck/head = euler degrees relative to parent (X+ leans forward), or head_b = world Basis
 ## hand_l/r: {p, f fingers dir, n palm normal, pole, fist: Array|String}, foot_l/r: {p ankle, b Basis, pole}
-func pose(p: Dictionary) -> void:
+func pose(p: Dictionary) -> void: # targets are in this node's parent space when it is unrotated and at the origin
 	G[0] = Transform3D(p.get("hb", Basis.IDENTITY), p.hips); var fl := Vector3(-1, 1, 1)
 	bone(1, G[0].basis * eul(p.get("spine", Vector3.ZERO) * fl)); bone(2, G[1].basis * eul(p.get("chest", Vector3.ZERO) * fl)); bone(3, G[2].basis * eul(p.get("neck", Vector3.ZERO) * fl))
 	bone(4, p.head_b if p.has("head_b") else G[3].basis * eul(p.get("head", Vector3.ZERO) * fl)); bone(17, G[4].basis * eul(Vector3(p.get("jaw", 0.0), 0, 0))); bone(18, G[2].basis)
@@ -46,7 +46,9 @@ static func fist(a: String, b: String, k: float, tremble := 0.0, t := 0.0) -> Ar
 		for j in A[i].size(): r.append(lerpf(A[i][j], B[i][j], k) + tremble * sin(t * 47.0 + i * 1.9 + j) * .6 + tremble * sin(t * 31.0 + i * 3.1))
 		o.append(r)
 	o.append(lerpf(A[5], B[5], k)); return o
+var headless := false # for the body we are looking out of
 func _write() -> void:
+	if headless: sk.set_bone_pose_scale(4, Vector3.ONE * .001)
 	for i in BodyBuilder.BONES:
 		var p: int = BodyBuilder.PARENT[i]
 		if p < 0: sk.set_bone_pose_position(0, G[0].origin); sk.set_bone_pose_rotation(0, G[0].basis.get_rotation_quaternion())

@@ -23,3 +23,7 @@ Plates not listed (first exterior, interior, foliage, patterns, signs, optics, m
 | `audio/*` (sound, music, ambience) | `tools/make_audio.py`, synthesised |
 | `nav.res` | `tools/bake_nav.tscn` |
 | Item pictures | photographed from the models in game, or painted icons |
+
+## Series
+
+`series/` adds no texture or font files. Its characters, sets and shaders are code, modelled from the owner's reference sheets, which are not in the repository. It uses the game's atlases and Barlow Semi Condensed.
