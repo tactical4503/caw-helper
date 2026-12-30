@@ -10,6 +10,8 @@ var sh_shadow: Shader = preload("res://shaders/shadow.gdshader")
 var world_mat: ShaderMaterial
 var icons: Texture2D = preload("res://assets/tex/icons.png")
 var icon_names: Array = []
+var eyes := {}                       # where each painted iris sits
+var _ink: Image; var _cov := {}      # the actor sheet on the CPU, for shapes that need to know where they are solid
 var _meshes := {}   # "gear/hat_cone" -> Array[Dictionary]
 
 func _init() -> void:
@@ -18,6 +20,7 @@ func _init() -> void:
 	world_tex = _array(preload("res://assets/tex/world.png"), world_layers.size())
 	actor_tex = _array(preload("res://assets/tex/actor.png"), actor_layers.size())
 	world_mat = new_world_mat()
+	eyes = JSON.parse_string(FileAccess.get_file_as_string("res://assets/tex/eyes.json"))
 	for f in ["gear", "props"]: _load_glb(f)
 
 func _names(n: String) -> Dictionary:
@@ -38,6 +41,15 @@ func new_world_mat() -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = sh_world; m.set_shader_parameter("tex", world_tex); return m
 func new_actor_mat() -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = sh_actor; m.set_shader_parameter("tex", actor_tex); return m
+
+func solid(n: String, u: float, v: float) -> bool:
+	if _ink == null: _ink = (preload("res://assets/tex/actor.png") as Texture2D).get_image(); if _ink.is_compressed(): _ink.decompress()
+	var i := al(n); return _ink.get_pixel((i % 8) * 128 + clampi(int(u * 128), 0, 127), (i / 8) * 128 + clampi(int(v * 128), 0, 127)).a > .5
+## which of 8 by 8 cells of a shape hold anything at all
+func cover(n: String) -> PackedByteArray:
+	if _cov.has(n): return _cov[n]
+	var o := PackedByteArray(); o.resize(64); for j in 128: for i in 128: if solid(n, (i + .5) / 128, (j + .5) / 128): o[j / 16 * 8 + i / 16] = 1
+	_cov[n] = o; return o
 
 func icon(n: String) -> AtlasTexture:
 	var a := AtlasTexture.new(); a.atlas = icons; a.region = Rect2(maxi(icon_names.find(n), 0) * 64, 0, 64, 64); return a

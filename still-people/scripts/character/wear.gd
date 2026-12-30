@@ -9,8 +9,8 @@ static func options(slot: String) -> Array:
 	if slot.begins_with("ring_"): return ["", "band", "signet", "stone", "coil", "knuckle"]
 	match slot.trim_suffix("_l").trim_suffix("_r"):
 		"glasses": return _g("eye_")
-		"stache": return ["", "pencil", "walrus", "handlebar", "horseshoe"]
-		"beard": return ["", "goatee", "chinstrap", "full", "long", "braided", "mutton"]
+		"stache": return ["", "pencil", "walrus", "handlebar", "horseshoe"] + Hair.TACHES.keys()
+		"beard": return ["", "goatee", "chinstrap", "full", "long", "braided", "mutton"] + Hair.BEARDS.keys()
 		"lobe": return _g("lobe_")
 		"neck": return ["", "acc_bowtie", "acc_tie", "acc_beads", "acc_ribbon", "scarf", "longscarf", "choker", "dogcollar"]
 		"necklace", "necklace2": return ["", "chain", "pearls"] + _g("pend_").slice(1)
@@ -58,8 +58,8 @@ static func tws(b: BodyBuilder, n: int, t0: float, drop: float, pw := 1.5) -> Ar
 
 # ---- assembly --------------------------------------------------------------------------------------------------
 static func build(b: BodyBuilder) -> void:
-	var J := b.joint; var B := BodyBuilder; var ch := maxf(b.e_top, b.e_out if b.shut else 0.0); var lo := maxf(maxf(b.e_top, b.e_bot), b.e_out)
-	var p := b.slot("neck"); if p.get("id", "") != "": _neck(b, p, ch)
+	var J = b.joint; var B = BodyBuilder; var ch := maxf(b.e_top, b.e_out if b.shut else 0.0); var lo := maxf(maxf(b.e_top, b.e_bot), b.e_out)
+	var p = b.slot("neck"); if p.get("id", "") != "": _neck(b, p, ch)
 	for q in ["necklace", "necklace2"]: p = b.slot(q); if p.get("id", "") != "": _necklace(b, p, ch, .0 if q == "necklace" else .08)
 	p = b.slot("belt"); if p.get("id", "") != "": _belt(b, p, lo)
 	p = b.slot("back"); if p.get("id", "") != "": b._gear(p.id, p, b.torso(.68, PI, maxf(b.e_top, b.e_out) + .008), Vector3.ZERO, Vector3.ONE, false, B.TAIL if p.id == "acc_windkey" else B.CHEST)
@@ -78,17 +78,17 @@ static func build(b: BodyBuilder) -> void:
 		b.style(p.id, p.get("c1", "#8a1f2b"), p.get("c1", "#8a1f2b"), p.get("wear", .1)); var w := .42 * _k(p, 0); var h := .1 * _k(p, 1); var ox: float = (p.get("pos", [0, 0, 0]) as Array)[0] * 6; b.patch(func(u: float, v: float) -> Vector3: return b.torso(clampf(.72 + _dy(p) * 2 + lerpf(h, -h, v), .05, .95), lerpf(w, -w, u) + ox, maxf(b.e_top, b.e_out) + .009), 4, 4, func(_u: float, v: float) -> Array: return b.tw(clampf(.72 + lerpf(h, -h, v), .05, .95)))
 	_face(b)
 static func _neck(b: BodyBuilder, p: Dictionary, ch: float) -> void:
-	var nj := b.joint[BodyBuilder.NECK]; var nr := .066 + .018 * b.b("neck") + .008 * b.b("fat"); var W := [BodyBuilder.NECK, BodyBuilder.CHEST, .5]
+	var nj = b.joint[BodyBuilder.NECK]; var nr = .066 + .018 * b.b("neck") + .008 * b.b("fat"); var W := [BodyBuilder.NECK, BodyBuilder.CHEST, .5]
 	match p.id:
 		"scarf", "longscarf":
-			b.style_slot(p, "knit", "#8a1f2b"); var y := nj.y + .02 + _dy(p); var q := nr * _k(p, 0) + .02; b.loft([b.limb_ring(nj, y + .035, Vector2.ONE * (q - .008), 0, W, 0, 8), b.limb_ring(nj, y + .012, Vector2.ONE * (q + .018), 0, W, .2, 8), b.limb_ring(nj, y - .012, Vector2.ONE * (q + .012), 0, W, .4, 8), b.limb_ring(nj, y - .034, Vector2.ONE * (q + .024), 0, W, .6, 8), b.limb_ring(nj, y - .055, Vector2.ONE * (q + .006), 0, W, .8, 8)], 3.0)
+			b.style_slot(p, "knit", "#8a1f2b"); var y = nj.y + .02 + _dy(p); var q = nr * _k(p, 0) + .02; b.loft([b.limb_ring(nj, y + .035, Vector2.ONE * (q - .008), 0, W, 0, 8), b.limb_ring(nj, y + .012, Vector2.ONE * (q + .018), 0, W, .2, 8), b.limb_ring(nj, y - .012, Vector2.ONE * (q + .012), 0, W, .4, 8), b.limb_ring(nj, y - .034, Vector2.ONE * (q + .024), 0, W, .6, 8), b.limb_ring(nj, y - .055, Vector2.ONE * (q + .006), 0, W, .8, 8)], 3.0)
 			for s: Array in [[.2, .30 if p.id == "scarf" else .72], [-.12, .18 if p.id == "scarf" else .5]]: b.patch(func(u: float, v: float) -> Vector3: return b.torso(clampf(.95 - v * s[1] * _k(p, 1), .02, .97), s[0] + (u - .5) * .34, ch + .02), 1, 5, func(_u: float, v: float) -> Array: return b.tw(clampf(.95 - v * s[1], .02, .97)), true, Vector2(.5, 2))
 		"choker", "dogcollar":
 			b.style_slot(p, "velour" if p.id == "choker" else "leather", "#1c1a20"); band(b, nj, nj.y + .035 + _dy(p), nr * _k(p, 0) + .006, (.02 if p.id == "choker" else .034) * _k(p, 1), [BodyBuilder.NECK, BodyBuilder.CHEST, .8]); b.style("lens" if p.id == "choker" else "brass", p.get("c2", "#a02030" if p.id == "choker" else "#9aa0a8"))
 			if p.id == "choker": b._ball(Vector3(nj.x, nj.y + .025 + _dy(p), nj.z - nr - .01), .01, BodyBuilder.NECK)
 			else: for i in 9: var a := TAU * i / 9; _stud(b, Vector3(nj.x + sin(a) * (nr + .006), nj.y + .035 + _dy(p), nj.z - cos(a) * (nr + .006)), Vector3(sin(a), 0, -cos(a)), .026, BodyBuilder.NECK)
 		_:
-			var z := b.torso(.93, 0, ch + .02).z; b._gear(p.id, p, Vector3(0, nj.y - .01, z), Vector3(8 if p.id == "acc_tie" else 0, 0, 0), Vector3.ONE, false, BodyBuilder.CHEST)
+			var z = b.torso(.93, 0, ch + .02).z; b._gear(p.id, p, Vector3(0, nj.y - .01, z), Vector3(8 if p.id == "acc_tie" else 0, 0, 0), Vector3.ONE, false, BodyBuilder.CHEST)
 static func _stud(b: BodyBuilder, c: Vector3, d: Vector3, L: float, bone: int) -> void:
 	var s := d.cross(Vector3.UP).normalized() * .008; var q := Vector3.UP * .008; var W := [bone, bone, 1.0]; var P := [c + s, c + q, c - s, c - q]; for i in 4: b.tri([c + d * L, P[(i + 1) % 4], P[i]], [Vector2.ZERO, Vector2(.2, 1), Vector2(0, 1)], [W, W, W], c, .2)
 static func _necklace(b: BodyBuilder, p: Dictionary, ch: float, more: float) -> void:
@@ -105,19 +105,19 @@ static func _belt(b: BodyBuilder, p: Dictionary, lo: float) -> void:
 			tube(b, P, [.009, .005] if p.id == "chain" else [.013], [b.tw(t)], 4, true)
 			if p.id == "rope": for s: float in [.12, -.1]: b.patch(func(u: float, v: float) -> Vector3: return b.torso(t - v * .22, s + (u - .5) * .1, e + .014), 1, 3, func(_u: float, v: float) -> Array: return b.tw(t - v * .22), true, Vector2(.2, 1))
 		"sash":
-			b.style_slot(p, "cloth", "#8a1f2b"); b.loft([b.torso_ring(t + .05, e - .004, 0), b.torso_ring(t + .02, e + .008, .1), b.torso_ring(t - .02, e + .006, .2), b.torso_ring(t - .05, e - .002, .3)], 3.0); b.patch(func(u: float, v: float) -> Vector3: var q := b.torso(maxf(t - v * .1, .1), .9 + (u - .5) * .34 * (1 + v * .5), e + .016); return q + Vector3(0, -v * .28, 0), 2, 4, func(_u: float, v: float) -> Array: return [BodyBuilder.HIPS, BodyBuilder.THIGH_R, 1.0 - .5 * v], true, Vector2(.6, 1.4))
+			b.style_slot(p, "cloth", "#8a1f2b"); b.loft([b.torso_ring(t + .05, e - .004, 0), b.torso_ring(t + .02, e + .008, .1), b.torso_ring(t - .02, e + .006, .2), b.torso_ring(t - .05, e - .002, .3)], 3.0); b.patch(func(u: float, v: float) -> Vector3: var q = b.torso(maxf(t - v * .1, .1), .9 + (u - .5) * .34 * (1 + v * .5), e + .016); return q + Vector3(0, -v * .28, 0), 2, 4, func(_u: float, v: float) -> Array: return [BodyBuilder.HIPS, BodyBuilder.THIGH_R, 1.0 - .5 * v], true, Vector2(.6, 1.4))
 		_:
-			b.style_slot(p, "leather", "#3a2620"); b.loft([b.torso_ring(t + h, e - .002, 0), b.torso_ring(t + h * .8, e + .006, .02), b.torso_ring(t - h * .8, e + .006, .1), b.torso_ring(t - h, e - .002, .12)], 4.0); var c := b.torso(t, 0, e + .01); b.style("brass", p.get("c2", "#a8803a")); b._box(c, Vector3(.052, .046 * _k(p, 1), .012), b.tw(t)); b.style("plain", "#120e10"); b._box(c + Vector3(0, 0, -.004), Vector3(.03, .026 * _k(p, 1), .008), b.tw(t))
-			if p.id == "tools": for i in 5: var a: float = [-.7, -1.25, .7, 1.25, 2.4][i]; var q := b.torso(t - .03, a, e + .022); b.style("leather", Color(p.get("c1", "#3a2620")).lightened(.12)); b._box(q, Vector3(.05, .08, .05), b.tw(t)); b.style(["wood", "brass", "enamel", "brass", "wood"][i], ["#c99a55", "#9aa0a8", "#8a1f2b", "#a8803a", "#6a3a24"][i]); b._box(q + Vector3(0, .06, 0), Vector3(.016, .07, .016), b.tw(t))
+			b.style_slot(p, "leather", "#3a2620"); b.loft([b.torso_ring(t + h, e - .002, 0), b.torso_ring(t + h * .8, e + .006, .02), b.torso_ring(t - h * .8, e + .006, .1), b.torso_ring(t - h, e - .002, .12)], 4.0); var c = b.torso(t, 0, e + .01); b.style("brass", p.get("c2", "#a8803a")); b._box(c, Vector3(.052, .046 * _k(p, 1), .012), b.tw(t)); b.style("plain", "#120e10"); b._box(c + Vector3(0, 0, -.004), Vector3(.03, .026 * _k(p, 1), .008), b.tw(t))
+			if p.id == "tools": for i in 5: var a: float = [-.7, -1.25, .7, 1.25, 2.4][i]; var q = b.torso(t - .03, a, e + .022); b.style("leather", Color(p.get("c1", "#3a2620")).lightened(.12)); b._box(q, Vector3(.05, .08, .05), b.tw(t)); b.style(["wood", "brass", "enamel", "brass", "wood"][i], ["#c99a55", "#9aa0a8", "#8a1f2b", "#a8803a", "#6a3a24"][i]); b._box(q + Vector3(0, .06, 0), Vector3(.016, .07, .016), b.tw(t))
 static func _arm(b: BodyBuilder, p: Dictionary, s: int) -> void:
-	var J := b.joint[BodyBuilder.ARM_L if s < 0 else BodyBuilder.ARM_R]; var u := .55 - _dy(p) * 4; var W := b.arm_w(s, u); var r := (b.arm_r(u) + b.e_arm + .004) * _k(p, 0); var y := b.arm_y(u); var h := _k(p, 1)
+	var J = b.joint[BodyBuilder.ARM_L if s < 0 else BodyBuilder.ARM_R]; var u := .55 - _dy(p) * 4; var W = b.arm_w(s, u); var r = (b.arm_r(u) + b.e_arm + .004) * _k(p, 0); var y = b.arm_y(u); var h := _k(p, 1)
 	match p.id:
 		"armband": b.style_slot(p, "cloth", "#c8452c"); band(b, J, y, r + .003, .075 * h, W); _two(b, p, "cloth", "#efe8cf"); b.patch(func(q: float, v: float) -> Vector3: var a := s * PI / 2 + (q - .5) * .9; return Vector3(J.x + sin(a) * (r + .008), y + (.5 - v) * .045 * h, J.z - cos(a) * (r + .008)), 2, 1, func(_u: float, _v: float) -> Array: return W)
 		"rope": b.style_slot(p, "burlap", "#a08a60"); for i in 3: band(b, J, y + (i - 1) * .02 * h, r + .006, .018 * h, W, 7)
 		"wrap": b.style_slot(p, "burlap", "#d8ccb0"); for i in 4: band(b, J, y + (i - 1.5) * .032 * h, r + .003 + .003 * (i % 2), .038 * h, W, 7)
 		"studs": b.style_slot(p, "leather", "#1c1a20"); band(b, J, y, r + .004, .045 * h, W); b.style("brass", p.get("c2", "#9aa0a8")); for i in 7: var a := TAU * i / 7; _stud(b, Vector3(J.x + sin(a) * (r + .004), y, J.z - cos(a) * (r + .004)), Vector3(sin(a), 0, -cos(a)), .022, W[0])
 static func _wrist(b: BodyBuilder, p: Dictionary, s: int) -> void:
-	var H := BodyBuilder.HAND_L if s < 0 else BodyBuilder.HAND_R; var J := b.joint[H]; var F0 := H - 1; var sl: float = b.e_cuff; var r := (b.arm_r(1.9) + sl + .004) * _k(p, 0); var y := J.y + .03 + _dy(p); var W := [F0, F0, 1.0]; var h := _k(p, 1)
+	var H = BodyBuilder.HAND_L if s < 0 else BodyBuilder.HAND_R; var J = b.joint[H]; var F0 = H - 1; var sl: float = b.e_cuff; var r = (b.arm_r(1.9) + sl + .004) * _k(p, 0); var y = J.y + .03 + _dy(p); var W := [F0, F0, 1.0]; var h := _k(p, 1)
 	match p.id:
 		"bangle": _met(b, p); band(b, J, y - .012, r + .008, .012 * h, W, 9, .008)
 		"stack": _met(b, p); for i in 4: b.style("brass", p.get("c1", "#c8a048") if i % 2 == 0 else p.get("c2", "#8a1f2b")); band(b, J, y - .014 + i * .013 * h, r + .006 + .002 * (i % 2), .009 * h, W, 9, .006)
@@ -129,13 +129,13 @@ static func _wrist(b: BodyBuilder, p: Dictionary, s: int) -> void:
 		_:
 			var q: Dictionary = p.duplicate(); q.pos = [0, 0, 0]; b._gear(p.id, q, Vector3(J.x, y, J.z), Vector3(0, -90, 0), Vector3.ONE * (b.arm_r(1.9) + sl + .006) / .036, s < 0, F0)
 static func _thigh(b: BodyBuilder, p: Dictionary, s: int) -> void:
-	var T := BodyBuilder.THIGH_L if s < 0 else BodyBuilder.THIGH_R; var J := b.joint[T]; var u := .5 - _dy(p) * 4; var W := b.leg_w(s, u); var y := b.leg_y(u); var r := (b.leg_r(u) + b.e_leg + .006) * _k(p, 0); var h := _k(p, 1)
+	var T = BodyBuilder.THIGH_L if s < 0 else BodyBuilder.THIGH_R; var J = b.joint[T]; var u := .5 - _dy(p) * 4; var W = b.leg_w(s, u); var y = b.leg_y(u); var r = (b.leg_r(u) + b.e_leg + .006) * _k(p, 0); var h := _k(p, 1)
 	match p.id:
 		"strap": b.style_slot(p, "leather", "#3a2620"); for i in 2: band(b, J, y + (i - .5) * .055 * h, r, .024 * h, W); b.style("brass", p.get("c2", "#a8803a")); b._box(Vector3(J.x + s * r * .5, y + .027 * h, J.z - r * .9), Vector3(.03, .032 * h, .012), W)
 		"garter": b.style_slot(p, "cloth", "#8a1f2b"); band(b, J, y, r + .002, .03 * h, W); b.style("lace", p.get("c2", "#efe8cf")); band(b, J, y - .018 * h, r + .008, .026 * h, W, 8, .01)
 		"sheath": b.style_slot(p, "leather", "#3a2620"); band(b, J, y + .03, r, .022 * h, W); band(b, J, y - .05, r - .002, .022 * h, W); var c := Vector3(J.x + s * (r + .012), y - .02, J.z); b._box(c, Vector3(.022, .17 * h, .045), W); b.style("wood", p.get("c2", "#6a3a24")); b._box(c + Vector3(0, .12 * h, 0), Vector3(.02, .08 * h, .028), W)
 static func _ankle(b: BodyBuilder, p: Dictionary, s: int) -> void:
-	var F := BodyBuilder.FOOT_L if s < 0 else BodyBuilder.FOOT_R; var J := b.joint[F]; var y := J.y + .05 + _dy(p); var r := (b.leg_r(1.88) + maxf(b.e_hem, b.e_shaft) + .006) * _k(p, 0); var W := [F - 1, F - 1, 1.0]; var h := _k(p, 1)
+	var F = BodyBuilder.FOOT_L if s < 0 else BodyBuilder.FOOT_R; var J = b.joint[F]; var y = J.y + .05 + _dy(p); var r = (b.leg_r(1.88) + maxf(b.e_hem, b.e_shaft) + .006) * _k(p, 0); var W := [F - 1, F - 1, 1.0]; var h := _k(p, 1)
 	match p.id:
 		"bells":
 			b.style_slot(p, "leather", "#3a2620"); band(b, J, y, r, .024 * h, W); b.style("brass", p.get("c2", "#c8a048")); for i in 6: var a := TAU * (i + .5) / 6; b._ball(Vector3(J.x + sin(a) * (r + .012), y - .016, J.z - cos(a) * (r + .012)), .012 * h, W[0])
@@ -145,10 +145,10 @@ static func _ankle(b: BodyBuilder, p: Dictionary, s: int) -> void:
 		"ribbon": b.style_slot(p, "cloth", "#8a1f2b"); for i in 3: band(b, J, y + i * .04 * h, r + .002 + i * .003, .016 * h, W)
 		"weight": b.style_slot(p, "rubber", "#2a2830"); band(b, J, y + .01, r + .016, .06 * h, W, 8, .014); _two(b, p, "cloth", "#c8452c"); band(b, J, y + .01, r + .019, .016 * h, W)
 static func _sleeve_mark(b: BodyBuilder, p: Dictionary, s: int) -> void:
-	b.style(p.id, p.get("c1", "#8a1f2b"), p.get("c1", "#8a1f2b"), p.get("wear", .1)); var J := b.joint[BodyBuilder.ARM_L if s < 0 else BodyBuilder.ARM_R]; var u := .45 - _dy(p) * 4; var W := b.arm_w(s, u); var r := b.arm_r(u) + b.e_arm + .012; var h := .075 * _k(p, 1); var w := .62 * _k(p, 0)
+	b.style(p.id, p.get("c1", "#8a1f2b"), p.get("c1", "#8a1f2b"), p.get("wear", .1)); var J = b.joint[BodyBuilder.ARM_L if s < 0 else BodyBuilder.ARM_R]; var u := .45 - _dy(p) * 4; var W = b.arm_w(s, u); var r = b.arm_r(u) + b.e_arm + .012; var h := .075 * _k(p, 1); var w := .62 * _k(p, 0)
 	b.patch(func(q: float, v: float) -> Vector3: var a := s * PI / 2 + lerpf(w, -w, q); return Vector3(J.x + sin(a) * r, b.arm_y(u) + (.5 - v) * h, J.z - cos(a) * r), 4, 1, func(_u: float, _v: float) -> Array: return W)
 static func _ring(b: BodyBuilder, p: Dictionary, s: int, i: int) -> void:
-	var g := b.finger(s, i); var W := [g.bone, g.bone, 1.0]; var c: Vector3 = g.at + Vector3(0, -g.len * .27 + _dy(p) * .3, 0); var rx: float = g.rx * 1.3 * _k(p, 0); var rz: float = g.rz * 1.38 * _k(p, 2); var h: float = g.rz * .62 * _k(p, 1); _met(b, p)
+	var g = b.finger(s, i); var W := [g.bone, g.bone, 1.0]; var c: Vector3 = g.at + Vector3(0, -g.len * .27 + _dy(p) * .3, 0); var rx: float = g.rx * 1.3 * _k(p, 0); var rz: float = g.rz * 1.38 * _k(p, 2); var h: float = g.rz * .62 * _k(p, 1); _met(b, p)
 	if p.id == "knuckle": h *= 2.6
 	for j in (3 if p.id == "coil" else 1): var y := c.y + (j - 1) * h * 1.25 if p.id == "coil" else c.y; b.loft([b.limb_ring(c, y + h * .5, Vector2(rx, rz), 0, W, 0, 6), b.limb_ring(c, y - h * .5, Vector2(rx, rz), 0, W, .1, 6)], 1.0, true, 3)
 	var out := c + Vector3(s * rx * .9, 0, 0)
@@ -156,23 +156,23 @@ static func _ring(b: BodyBuilder, p: Dictionary, s: int, i: int) -> void:
 	if p.id == "stone": b.style("lens", p.get("c2", "#a02030"), null, 0, 1.0); b._ball(out + Vector3(s * rx * .15, 0, 0), rz * .85, g.bone, Vector3(.8, 1.1, 1))
 	if p.id == "knuckle": b.style("brass", p.get("c2", "#8a7a5a")); _stud(b, out, Vector3(s, 0, 0), rx * 1.2, g.bone)
 static func _face(b: BodyBuilder) -> void:
-	var B := BodyBuilder; var o := b.head_c; var cov := Recipe.covered(b.r); var p := b.slot("glasses"); var sh: String = b.slot("m_shell").get("id", "")
+	var B = BodyBuilder; var o = b.head_c; var cov := Recipe.covered(b.r); var p = b.slot("glasses"); var sh: String = b.slot("m_shell").get("id", "")
 	if p.get("id", "") != "":
-		var ey := .016 + .007 * (b.f("eye_y_l") + b.f("eye_y_r")); var at := b.face_at(0, ey, .016) if not cov else b._shell_front(sh, Vector3(0, .018, -.128)) * b.hsv + Vector3(0, 0, -.012); b._gear(p.id, p, o + at, Vector3.ZERO, b.hsv * (1.0 if not cov else 1.15), false, B.HEAD)
+		var ey = .016 + .007 * (b.f("eye_y_l") + b.f("eye_y_r")); var at = b.face_at(0, ey, .016) if not cov else b._shell_front(sh, Vector3(0, .018, -.128)) * b.hsv + Vector3(0, 0, -.012); b._gear(p.id, p, o + at, Vector3.ZERO, b.hsv * (1.0 if not cov else 1.15), false, B.HEAD)
 	for s: int in [-1, 1]:
 		p = b.slot("lobe_l" if s < 0 else "lobe_r"); if p.get("id", "") == "": continue
-		var at := b.head(.45, PI / 2 * s * 1.06, .008) + Vector3(0, -.034 * b.hs, 0) if not cov else Vector3(s * .128, -.03, .0) * b.hsv; b._gear(p.id, p, o + at, Vector3.ZERO, Vector3.ONE * b.hs, s < 0, B.HEAD)
+		var at = b.head(.45, PI / 2 * s * 1.06, .008) + Vector3(0, -.034 * b.hs, 0) if not cov else Vector3(s * .128, -.03, .0) * b.hsv; b._gear(p.id, p, o + at, Vector3.ZERO, Vector3.ONE * b.hs, s < 0, B.HEAD)
 	if cov: return
-	var W := [B.HEAD, B.HEAD, 1.0]; p = b.slot("beard")
-	if p.get("id", "") != "":
+	Hair.face(b); var W := [B.HEAD, B.HEAD, 1.0]; p = b.slot("beard")
+	if p.get("id", "") != "" and not Hair.BEARDS.has(p.id):
 		b.style("hair", p.get("c1", b.r.hair_c)); var k := _k(p, 0); var id: String = p.id; var th := (.012 if id == "chinstrap" else .017) * k; var wide: float = {goatee = .42, mutton = 1.45}.get(id, 1.42); var L: float = {full = .035, long = .16, braided = .05, goatee = .045}.get(id, .008) * _k(p, 1)
 		var top := func(a: float) -> float: var d := absf(a); return lerpf(.155, .47, smoothstep(.35, .95, d)) if id != "chinstrap" else lerpf(.09, .45, smoothstep(.5, 1.25, d))
 		var parts := [[-wide, wide, 12]] if id != "mutton" else [[-wide, -.62, 4], [.62, wide, 4]]
-		for g: Array in parts: b.patch(func(u: float, v: float) -> Vector3: var a: float = lerpf(g[1], g[0], u); var t0: float = top.call(a); var q := b.head(lerpf(t0, 0.0 if id != "chinstrap" else maxf(t0 - .16, 0), minf(v / .7, 1)), a, th * minf(v * 5, 1) * (1 if absf(a) < wide - .1 else .3)); var dn := maxf(v - .7, 0) / .3; return o + Vector3(q.x * (1 - dn * .55), q.y - dn * L * maxf(cos(a * .9), .0), q.z * (1 - dn * .12)), g[2], 7, func(_u: float, _v: float) -> Array: return W, true, Vector2(2, 1.4))
+		for g: Array in parts: b.patch(func(u: float, v: float) -> Vector3: var a: float = lerpf(g[1], g[0], u); var t0: float = top.call(a); var q = b.head(lerpf(t0, 0.0 if id != "chinstrap" else maxf(t0 - .16, 0), minf(v / .7, 1)), a, th * minf(v * 5, 1) * (1 if absf(a) < wide - .1 else .3)); var dn := maxf(v - .7, 0) / .3; return o + Vector3(q.x * (1 - dn * .55), q.y - dn * L * maxf(cos(a * .9), .0), q.z * (1 - dn * .12)), g[2], 7, func(_u: float, _v: float) -> Array: return W, true, Vector2(2, 1.4))
 		if id == "braided": for i in 4: b._ball(o + b.head(0, 0, .01) + Vector3(0, -.05 - i * .035, .012), (.022 - i * .003) * k, B.HEAD)
 	p = b.slot("stache")
-	if p.get("id", "") != "":
-		b.style("hair", p.get("c1", b.r.hair_c)); var k := _k(p, 0); var y0 := -.046 + .006 * b.f("mouth_y"); var id: String = p.id; var w: float = {pencil = .034, walrus = .046, handlebar = .042, horseshoe = .04}[id] * k; var h: float = {pencil = .007, walrus = .032, handlebar = .014, horseshoe = .014}[id] * _k(p, 1)
+	if p.get("id", "") != "" and not Hair.TACHES.has(p.id):
+		b.style("hair", p.get("c1", b.r.hair_c)); var k := _k(p, 0); var y0 = -.046 + .006 * b.f("mouth_y"); var id: String = p.id; var w: float = {pencil = .034, walrus = .046, handlebar = .042, horseshoe = .04}[id] * k; var h: float = {pencil = .007, walrus = .032, handlebar = .014, horseshoe = .014}[id] * _k(p, 1)
 		b.patch(func(u: float, v: float) -> Vector3: var x := lerpf(w, -w, u); return o + b.face_at(x, y0 - absf(x) * .28 - v * h * (1 - .45 * pow(absf(x) / w, 2)), .008 + (.011 if id == "walrus" else .007) * sin(v * PI * .8 + .3)), 8, 2, func(_u: float, _v: float) -> Array: return W, true, Vector2(1, .4))
-		if id == "handlebar": for s: int in [-1, 1]: var a := o + b.face_at(s * w * .95, y0 - .018, .01); tube(b, [a, a + Vector3(s * .02, .0, .008), a + Vector3(s * .034, .014, .016), a + Vector3(s * .032, .028, .016)], [.007, .006, .004, .0015], [W])
+		if id == "handlebar": for s: int in [-1, 1]: var a = o + b.face_at(s * w * .95, y0 - .018, .01); tube(b, [a, a + Vector3(s * .02, .0, .008), a + Vector3(s * .034, .014, .016), a + Vector3(s * .032, .028, .016)], [.007, .006, .004, .0015], [W])
 		if id == "horseshoe": for s: int in [-1, 1]: tube(b, [o + b.face_at(s * w * .95, y0 - .014, .006), o + b.face_at(s * w * 1.02, y0 - .045, .006), o + b.face_at(s * w * .9, y0 - .075, .006)], [.008, .008, .006], [W])

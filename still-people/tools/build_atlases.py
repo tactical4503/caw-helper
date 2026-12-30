@@ -79,6 +79,43 @@ def actor2(): # added later, appended for the same reason
     C = cells('hf_skins'); lo = dict(zip('skin_freckle skin_aged skin_scar skin_vitiligo skin_burn skin_grime skin_porcelain skin_stubble'.split(), (.66, .74, .62, .9, .6, .42, .55, .66)))
     for n, im in zip(lo, C[:8]): g = seamless(np.repeat(grey(im)[..., None], 1, 2))[..., 0]; put(n, norm(g, lo[n]), (g > .72).astype(float) if n == 'skin_vitiligo' else None, None)
     for n, im in zip('badge_moth badge_moon badge_sun badge_flame badge_hand badge_house badge_rabbit badge_heart'.split(), C[8:]): put(n, np.full((N, N), .94), np.ones((N, N)), wear * .6, (grey(im) > .5).astype(float))
+def geo(names): # exact shapes nobody needs to paint: x, y run -1..1
+    y, x = (np.mgrid[0:N, 0:N] - 63.5) / 64; r = np.hypot(x, y); a = np.arctan2(y, x); u, v = (x + 1) / 2, (y + 1) / 2; f = lambda q, n: np.floor(q * n) % 2
+    hx = np.minimum.reduce([np.hypot((u * 4 + .5 * (j % 2) + .5) % 1 - .5, (v * 4 - j) * .87) for j in range(-1, 6)]); wx, wy = x + .22 * np.sin(y * np.pi * 2), y + .22 * np.sin(x * np.pi * 2); st = np.cos(a * 5 + np.pi / 2 * 5)
+    G = dict(pat_grid=((u * 8) % 1 < .16) | ((v * 8) % 1 < .16), pat_diag=((u + v) * 6) % 1 < .5, pat_hex=hx < .36, pat_chevron=((v * 4 + np.abs((u * 4) % 2 - 1) * .5) * 1.0) % 1 < .5, pat_brick=((v * 8) % 1 > .16) & (((u * 4 + .5 * (np.floor(v * 8) % 2)) % 1) > .08),
+        pat_rings=(np.hypot((u * 2) % 1 - .5, (v * 2) % 1 - .5) * 10) % 1 < .5, pat_warp=f((wx + 1) / 2, 8) != f((wy + 1) / 2, 8), pat_tri=((u * 4) % 1 + (v * 4) % 1) < 1, pat_cross=(np.abs((u * 4) % 1 - .5) < .12) & (np.abs((v * 4) % 1 - .5) < .36) | (np.abs((v * 4) % 1 - .5) < .12) & (np.abs((u * 4) % 1 - .5) < .36),
+        pat_scallop=np.hypot((u * 4 + .5 * (np.floor(v * 8) % 2)) % 1 - .5, (v * 8) % 1 * .5) < .42, pat_half=u < .5, pat_split=v < .5, pat_quarter=(u < .5) != (v < .5), pat_fade=v > np.tile(np.array([[1, 9, 3, 11], [13, 5, 15, 7], [4, 12, 2, 10], [16, 8, 14, 6]]) / 17., (N // 4, N // 4)), pat_noise=np.random.default_rng(9).random((32, 32)).repeat(4, 0).repeat(4, 1) > .5,
+        pat_wave=((v * 6 + .35 * np.sin(u * np.pi * 4)) % 1) < .45, pat_bigdot=np.hypot((u * 2) % 1 - .5, (v * 2) % 1 - .5) < .33, pat_ladder=((u % .5 < .08) | (u % .5 > .42)) | ((v * 8) % 1 < .3) & (u % .5 > .08),
+        ink_disc=r < .92, ink_square=np.maximum(abs(x), abs(y)) < .86, ink_tri=(y < .8) & (y > -.85 + 1.9 * abs(x)), ink_bar=(abs(y) < .26) & (abs(x) < .94), ink_ring=(r < .92) & (r > .6), ink_cross=np.minimum(abs(x), abs(y)) < .22, ink_star=r < .56 + .36 * np.clip(st, -.75, 1), ink_dots=np.minimum.reduce([np.hypot(x - q, y) for q in (-.62, 0, .62)]) < .23, ink_arc=(r < .95) & (r > .68) & (y < -.1), ink_halfdisc=(r < .92) & (x < 0), ink_whole=np.maximum(abs(x), abs(y)) < .985, ink_rays=(np.floor((a / np.pi + 1) * 7) % 2 == 0) & (r > .25) & (r < .95))
+    return {k: G[k].astype(float) for k in names} if names else G
+def actor3(): # the big wardrobe: surfaces, two-dye patterns, face paint, sixteen more eyes and mouths
+    wear = np.clip((noise(16, 3) * .6 + noise(8, 5) * .4 - .55) * 6, 0, 1); o = np.ones((N, N)); lo = dict(silk=.5, felt=.6, crackle=.62, steel=.45, rusted=.3, stone=.4, marble=.55, bark=.25, foil=.2, crease=.6, scale=.3, feather=.25, vein=.45, slime=.35, circuit=.35, mud=.4)
+    for n, im in zip(lo, cells('hf_materials2')): put(n, norm(seamless(np.repeat(grey(im)[..., None], 1, 2))[..., 0], lo[n]), None, wear if n in ('silk', 'felt', 'steel', 'crease') else None)
+    P = 'pat_rose pat_daisy pat_deco pat_damask pat_eyes pat_hands pat_phones pat_moths pat_cracks pat_leopard pat_zebra pat_thorns pat_testcard pat_pins pat_keys pat_drip'.split(), 'pat_houses pat_nightsky pat_rabbits pat_teeth pat_bones pat_webs pat_fish pat_rain pat_brush pat_splat pat_scribble pat_torn pat_folk pat_glass pat_maze pat_flames'.split()
+    cl = A['cloth'][..., 0] / 255.
+    for s, names in zip(('hf_patterns2', 'hf_patterns3'), P):
+        for n, im in zip(names, cells(s, inset=.004)): put(n, cl, (grey(im) > .5).astype(float), wear)
+    g = geo(None)
+    for n in g:
+        if n.startswith('pat_'): put(n, cl, g[n].astype(float), wear)
+    I = 'ink_diamond ink_tear ink_smile ink_jagged ink_claws ink_bolt ink_spiral ink_swipe ink_palm ink_rouge ink_wing ink_burst ink_lash ink_weep ink_craze ink_arch'.split(), 'mark_freckles mark_scar mark_moles mark_furrow mark_crow mark_glyph mark_sigil mark_wreath mark_seam mark_gear mark_code mark_keyhole mark_web mark_rose mark_petal mark_stars'.split()
+    for s, names in zip(('hf_paint', 'hf_paint2'), I):
+        for n, im in zip(names, cells(s, inset=.01)): put(n, .94 * o, o, None, (grey(im) > .42).astype(float))
+    for n in g:
+        if n.startswith('ink_'): put(n, .94 * o, o, None, g[n].astype(float))
+    yy, xx = np.mgrid[0:N, 0:N]; E = 'eye_mono eye_doll eye_smoky eye_sly eye_bulge eye_swollen eye_winged eye_angry eye_pleading eye_aside eye_stitched eye_weeping eye_beady eye_stare eye_laugh eye_blank'.split(); Q = 'mouth_full mouth_bud mouth_polite mouth_smirk mouth_laugh mouth_gap mouth_snarl mouth_bite mouth_tongue mouth_sunken mouth_dummy mouth_rictus mouth_braces mouth_gritted mouth_whistle mouth_pout'.split()
+    for s, names in (('hf_eyes2', E), ('hf_mouths2', Q)):
+        for n, im in zip(names, cells(s, inset=.02, resample=Image.NEAREST)):
+            a = np.asarray(im, float)[..., :3] / 255; R, G, B = a[..., 0], a[..., 1], a[..., 2]; sclera = (B > .5) & (R < .45) & (G < .45); iris = (G > .5) & (R < .5) & (B < .5); gr = a.mean(2)
+            skin = .5 + .5 * np.clip((gr - .1) / .72, 0, 1); skin = np.where(gr < .16, .08, skin); fade = np.clip(1.0 - (np.hypot((xx - 63.5) / 62, (yy - 63.5) / 60) - .62) / .36, 0, 1); skin = skin * fade + .97 * (1 - fade); r = np.where(sclera | iris, .95, skin); lips = np.clip(1.6 - np.hypot((xx - 64) / 50, (yy - 64) / 17) * 1.3, 0, 1) * .34 if s == 'hf_mouths2' else 0 * o
+            put(n, r, np.where(iris, 1, lips), sclera.astype(float), (np.hypot((xx - 63.5) / 63, (yy - 63.5) / 61) < 1).astype(float))
+    C = {} # where each painted iris sits: the shader needs it to give the eye another pupil
+    for n, d in A.items():
+        if not n.startswith('eye_'): continue
+        m = d[..., 1] > 200; k = sum(np.roll(m, (i, j), (0, 1)).astype(int) for i in (-1, 0, 1) for j in (-1, 0, 1)); m &= k > 5; ys, xs = np.where(m); mx, my = np.median(xs), np.median(ys); q = np.hypot(xs - mx, ys - my) < 34; xs, ys = xs[q], ys[q]
+        row = np.array([np.ptp(xs[ys == y]) + 1 if (ys == y).any() else 0 for y in range(N)]); rad = max(row.max() / 2, 4); dark = (d[..., 0] < 60) & (np.cumsum(m, 1) > 0) & (np.cumsum(m[:, ::-1], 1)[:, ::-1] > 0); dy, dx = np.where(dark); q = np.hypot(dx - mx, dy - my) < rad
+        wide = np.where(row >= row.max() - 1)[0]; cx = (xs.min() + xs.max() + 1) / 2; cy = (ys.min() + ys.max() + 1) / 2 if np.ptp(ys) > rad * 1.6 else wide.mean() + .5; C[n] = [round(float(z) / N, 4) for z in (cx, cy, rad)]
+    json.dump(C, open(f'{OUT}/eyes.json', 'w'))
 def icons():
     names = 'ruler folding fork coin mints clapper belljaw key parcel leaguecoat transfers tape postcard chair mirror receiver'.split(); out = Image.new('RGBA', (64 * 16, 64)); im0 = cells('hf_icons', inset=.03, size=128, resample=Image.LANCZOS)
     for i, im in enumerate(im0):
@@ -117,4 +154,4 @@ def save(kind, d):
     names = list(d); rows = -(-len(names) // 8); s = np.zeros((rows * N, 8 * N, 4), np.uint8)
     for i, n in enumerate(names): s[i // 8 * N:i // 8 * N + N, i % 8 * N:i % 8 * N + N] = d[n]
     Image.fromarray(s).save(f'{OUT}/{kind}.png', optimize=True); json.dump(names, open(f'{OUT}/{kind}.json', 'w')); print(kind, len(names), 'layers')
-world(); world2(); actor(); actor2(); save('world', W); save('actor', A); icons(); icons2(); icons3(); interface(); skies()
+world(); world2(); actor(); actor2(); actor3(); save('world', W); save('actor', A); icons(); icons2(); icons3(); interface(); skies()

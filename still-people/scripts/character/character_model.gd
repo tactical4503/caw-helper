@@ -39,8 +39,8 @@ func _seat(m: Node3D, left: bool) -> void:
 	if m == null: return
 	m.rotation_degrees = Vector3(-82, 0, 0); if bb: var g = bb.finger(-1 if left else 1, 1); m.position = Vector3((1.0 if left else -1.0) * (g.th + .016), -.082 * g.q - g.len * .2, -.004)
 static func gear_mesh(id: String, p := {}) -> ArrayMesh:
-	var g = BodyBuilder.new(Recipe.blank()); g._gear(id, p, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false, 0); var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = g.V; a[Mesh.ARRAY_NORMAL] = g.N; a[Mesh.ARRAY_TEX_UV] = g.U; a[Mesh.ARRAY_TEX_UV2] = g.U2; a[Mesh.ARRAY_COLOR] = g.C; a[Mesh.ARRAY_CUSTOM0] = g.C0
-	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); return m
+	var g = BodyBuilder.new(Recipe.blank()); g._gear(id, p, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false, 0); var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = g.V; a[Mesh.ARRAY_NORMAL] = g.N; a[Mesh.ARRAY_TEX_UV] = g.U; a[Mesh.ARRAY_TEX_UV2] = g.U2; a[Mesh.ARRAY_COLOR] = g.C; a[Mesh.ARRAY_CUSTOM0] = g.C0; a[Mesh.ARRAY_CUSTOM1] = g.C1; a[Mesh.ARRAY_CUSTOM2] = g.C2
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, BodyBuilder.FMT); return m
 func play(c: String, rate := 1.0) -> void: clip = c; clip_t = 0.0; clip_rate = rate; _acc = 1.0
 func stop() -> void: clip = ""
 func set_base(c: String) -> void:

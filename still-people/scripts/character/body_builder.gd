@@ -4,16 +4,17 @@ class_name BodyBuilder
 enum {HIPS, SPINE, CHEST, NECK, HEAD, ARM_L, FORE_L, HAND_L, ARM_R, FORE_R, HAND_R, THIGH_L, SHIN_L, FOOT_L, THIGH_R, SHIN_R, FOOT_R, JAW, TAIL}
 const NAMES := ["hips", "spine", "chest", "neck", "head", "arm_l", "fore_l", "hand_l", "arm_r", "fore_r", "hand_r", "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "jaw", "tail", "f_l1", "f_l1b", "f_l2", "f_l2b", "f_l3", "f_l3b", "f_l4", "f_l4b", "f_l5", "f_l5b", "f_r1", "f_r1b", "f_r2", "f_r2b", "f_r3", "f_r3b", "f_r4", "f_r4b", "f_r5", "f_r5b"]
 const PARENT := [-1, 0, 1, 2, 3, 2, 5, 6, 2, 8, 9, 0, 11, 12, 0, 14, 15, 4, 2, 7, 19, 7, 21, 7, 23, 7, 25, 7, 27, 10, 29, 10, 31, 10, 33, 10, 35, 10, 37]
+const FMT := Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT | Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 const FIN := 19; const BONES := 39      # five digits a hand, two joints each: index, middle, ring, little, thumb
 var r: Dictionary; var B: Dictionary; var F: Dictionary
 var joint: Array[Vector3] = []          # absolute rest positions
 var k := 1.0; var leg := 0.0; var torso_h := 0.0; var base_y := 0.0; var thigh_len := 0.0; var shin_len := 0.0; var up_len := 0.0; var fore_len := 0.0; var ankle_h := 0.09; var sole := 0.0
 var _t: Array; var hs := 1.0; var hsv := Vector3.ONE; var head_c: Vector3
 # output
-var V := PackedVector3Array(); var N := PackedVector3Array(); var U := PackedVector2Array(); var U2 := PackedVector2Array(); var C := PackedColorArray(); var C0 := PackedByteArray(); var BO := PackedInt32Array(); var WE := PackedFloat32Array()
+var V := PackedVector3Array(); var N := PackedVector3Array(); var U := PackedVector2Array(); var U2 := PackedVector2Array(); var C := PackedColorArray(); var C0 := PackedByteArray(); var C1 := PackedByteArray(); var C2 := PackedByteArray(); var BO := PackedInt32Array(); var WE := PackedFloat32Array()
 var _s := {}                             # current surface style
 # how thick the clothes are, so accessories sit on top of them
-var e_top := .004; var e_out := 0.0; var e_bot := .012; var e_arm := .0; var e_cuff := .0; var e_leg := .0; var e_hem := .0; var e_shaft := .0; var shut := true; var osl_ := 0.0
+var e_top := .004; var e_out := 0.0; var e_bot := .012; var e_arm := .0; var e_cuff := .0; var e_leg := .0; var e_hem := .0; var e_shaft := .0; var shut := true; var osl_ := 0.0; var hooded := false; var long_top := false
 func b(n: String) -> float: return B.get(n, 0.0)
 func f(n: String) -> float: return F.get(n, 0.0)
 func _init(recipe: Dictionary) -> void: r = recipe; B = r.body; F = r.face; _measure()
@@ -92,14 +93,34 @@ func face_at(x: float, y: float, inf := 0.0) -> Vector3: # drop a point onto the
 
 # ---- emission ----------------------------------------------------------------------------------------------
 func slot(n: String) -> Dictionary: return r.slots.get(n, {})
+## layer is a painted surface or a material from Stuff. Extra keys come from the part being drawn: see dress().
 func style(layer: String, c1: Variant, c2: Variant = null, wear := 0.0, gloss := -1.0) -> void:
-	var a: Color = c1 if c1 is Color else Color(c1); var d: Color = a.darkened(.4) if c2 == null else (c2 if c2 is Color else Color(c2)); _s = {l = float(Lib.al(layer)), c1 = a, c2 = d, w = wear, g = Recipe.GLOSS.get(layer, 0.0) if gloss < 0 else gloss}
+	var a: Color = c1 if c1 is Color else Color(c1); var d: Color = a.darkened(.4) if c2 == null else (c2 if c2 is Color else Color(c2)); var g: float = Recipe.GLOSS.get(layer, 0.0) if gloss < 0 else gloss; var x := [255, 255, 255, 0]; var y := [0, 128, 0, 0]
+	if Stuff.D.has(layer):
+		var m: Array = Stuff.D[layer]; layer = m[1]; if gloss < 0: g = m[2]
+		x[3] = Stuff.FX[m[3]]; y[1] = int(m[4] * 255); if m.size() > 6: var h := Color(m[6]); x[0] = h.r8; x[1] = h.g8; x[2] = h.b8
+	_s = {l = float(Lib.al(layer)), c1 = a, c2 = d, w = wear, g = g, x = x, y = y, t = null}
+## the finer points of a material: highlight, pattern, strength, drift, dirt, see-through, print size and direction
+func dress(q: Dictionary) -> void:
+	if q.has("c3"): var h := Color(q.c3); _s.x[0] = h.r8; _s.x[1] = h.g8; _s.x[2] = h.b8
+	if q.get("pat", "") != "": _s.y[0] = Lib.al(q.pat)
+	if q.has("pow"): _s.y[1] = int(q.pow * 255)
+	if q.has("spd"): _s.y[2] = int(q.spd * 255)
+	if q.has("dirt"): _s.y[3] = int(q.dirt * 255)
+	if q.has("op"): _s.c1.a = q.op
+	if q.has("tile") or q.has("turn"): _s.t = Transform2D(deg_to_rad(q.get("turn", 0.0)), Vector2.ZERO).scaled(Vector2.ONE * pow(2.0, -q.get("tile", 0.0) * 2.0))
+## one region of a piece: p.reg[name] overrides colour and material there, everything else falls back to what the piece is made of
+func region(p: Dictionary, n: String, layer: String, c1: Variant, c2: Variant = null) -> void:
+	var q: Dictionary = p.get("reg", {}).get(n, {}); if q.is_empty(): style(layer, c1, c2, p.get("wear", .15)); return
+	style(q.get("mat", layer), q.get("c1", c1), q.get("c2", c2), q.get("wear", p.get("wear", .15)), q.get("gloss", -1.0)); dress(q)
 func skin() -> void: var x: String = r.get("skin_t", ""); style("skin" if x == "" else x, r.skin, Color(r.skin).darkened(.3) if not r.has("skin2") or x != "skin_vitiligo" else Color(r.skin2))
 func style_slot(p: Dictionary, layer := "cloth", d1 := "#888888", d2 := "") -> void:
-	var c1: String = p.get("c1", d1); style(p.get("mat", layer), c1, p.get("c2", d2 if d2 != "" else "#" + Color(c1).darkened(.35).to_html(false)), p.get("wear", 0.15), p.get("gloss", -1.0))
-func trim_style(p: Dictionary, layer := "cloth") -> void: style(layer, p.get("c2", "#" + Color(p.get("c1", "#888888")).darkened(.35).to_html(false)), null, p.get("wear", .15))
+	var c1: String = p.get("c1", d1); style(p.get("mat", layer), c1, p.get("c2", d2 if d2 != "" else "#" + Color(c1).darkened(.35).to_html(false)), p.get("wear", 0.15), p.get("gloss", -1.0)); dress(p)
+func trim_style(p: Dictionary, layer := "cloth") -> void:
+	if (p.get("reg", {}) as Dictionary).has("trim"): region(p, "trim", layer, p.get("c2", "#" + Color(p.get("c1", "#888888")).darkened(.35).to_html(false))); return
+	style(layer, p.get("c2", "#" + Color(p.get("c1", "#888888")).darkened(.35).to_html(false)), null, p.get("wear", .15))
 func vert(p: Vector3, n: Vector3, uv: Vector2, b0: int, b1: int, w: float) -> void:
-	V.append(p); N.append(n); U.append(uv); U2.append(Vector2(_s.l, _s.g)); C.append(_s.c1); var c: Color = _s.c2; C0.append_array([c.r8, c.g8, c.b8, int(_s.w * 255)])
+	V.append(p); N.append(n); U.append(uv if _s.t == null else _s.t * uv); U2.append(Vector2(_s.l, _s.g)); C.append(_s.c1); var c: Color = _s.c2; C0.append_array([c.r8, c.g8, c.b8, int(_s.w * 255)]); C1.append_array(_s.x); C2.append_array(_s.y)
 	BO.append_array([b0, b1, 0, 0]); WE.append_array([w, 1.0 - w, 0, 0])
 func tri(p: Array, uv: Array, bw: Array, ctr: Variant, smooth := .5) -> void: # clockwise from outside
 	var n: Vector3 = (p[2] - p[0]).cross(p[1] - p[0]); if n.length_squared() < 1e-12: return
@@ -183,26 +204,32 @@ func build() -> Dictionary:
 		_headgear(); return _mesh()
 	var top := slot("top"); var outer := slot("outer"); var bot := slot("bottom"); if bot.is_empty(): bot = {id = "boxers", c1 = "#c8b48c", c2 = "#7a2a34", mat = "stripe_v"}
 	var tid: String = top.get("id", ""); var oid: String = outer.get("id", ""); var bid: String = bot.id
-	var skirted := bid in ["skirt", "longskirt", "pleated"]
+	var skirted := bid in ["skirt", "longskirt", "pleated"]; var TS := Cuts.of("top", tid); var OS := Cuts.of("outer", oid); var BS := Cuts.of("bottom", bid); long_top = TS.size() > 0 and TS.hem > .95; hooded = slot("hood").get("id", "") != ""
 	# skin
-	skin(); var tuck := func(t: float) -> float: return -.012 if (tid != "" and t < .93 and t > .08) or t < .2 else 0.0
+	skin(); var tuck := func(t: float) -> float: return -.012 if (tid != "" and TS.is_empty() and t < .93 and t > .08) or t < .2 else 0.0
 	var R := []; for t: float in [1.0, .965, .88, .76, .6, .44, .3, .13, 0.0]: R.append(torso_ring(t, tuck.call(t), t * 1.5))
 	loft(R, 2.0, true, 2)
 	var nj := joint[NECK]; var nr := .056 + .017 * b("neck") + .008 * b("fat"); loft([limb_ring(nj, joint[HEAD].y + .035, Vector2(nr * .92, nr), -.008, [HEAD, NECK, .7], 0), limb_ring(nj, nj.y + .02, Vector2(nr, nr * 1.05), 0, [NECK, CHEST, .6], .2), limb_ring(nj, nj.y - .035, Vector2(nr * 1.25, nr * 1.2), .002, [CHEST, NECK, .9], .4)], 1.5)
 	var sl_len: float = {tank = 0.0, tee = .55, polo = .58, longsleeve = 1.93, hoodie = 1.93, bowling = .62, shirt = 1.95, sweater = 1.95, turtleneck = 1.95, ruffled = 1.6}.get(tid, 0.0); if sl_len > 0: sl_len = clampf(sl_len + .6 * top.get("sleeve", 0.0), .2, 1.97)
 	var osl: float = {jacket = 1.95, cardigan = 1.93, blazer = 1.95, puffer = 1.93, denim = 1.93, anorak = 1.95, bomber = 1.92, coat = 1.95, longcoat = 1.97, raincoat = 1.95, housecoat = 1.75, straitlaced = 1.97}.get(oid, 0.0); if osl > 0: osl = clampf(osl + .6 * outer.get("sleeve", 0.0), .3, 1.97)
 	var leg_c: float = {boxers = .38, trousers = 1.92, jeans = 1.9, sweats = 1.86, baggy = 1.72, wide = 1.95, shorts = .72, cargo = 1.92, overalls = 1.92, tights = 1.94}.get(bid, 0.0); if leg_c > 0: leg_c = clampf(leg_c + .5 * bot.get("len", 0.0), .2, 1.96)
+	if OS.size(): osl = maxf(Tailor.cover(OS, outer, -1), Tailor.cover(OS, outer, 1))
 	osl_ = osl; e_arm = (.02 if sl_len > .4 else 0.0) + (.018 if osl > .5 else 0.0); e_cuff = .034 if osl > 1.85 else (.02 if sl_len > 1.85 else 0.0)
 	for s in [-1, 1]:
-		var cov := maxf(sl_len, osl); skin()
+		var cov := maxf(sl_len if TS.is_empty() else Tailor.cover(TS, top, s), osl if OS.is_empty() else Tailor.cover(OS, outer, s)); skin(); if BS.size(): leg_c = Tailor.leg_cover(BS, bot, s)
 		if cov < 1.9: sleeve(s, 0.0 if cov < .1 else maxf(cov - .15, 0), 2.0, 0, 0, 8 if cov < .1 else 5, cov < .1)
 		if leg_c < 1.9: pant(s, maxf(leg_c - .15, 0.0), 2.0, 0, 0, 6)
 		_hand(s); _foot(s)
 	_head()
-	if bid != "": _bottom(bot, bid, leg_c, skirted)
-	if tid != "": _top(top, tid, sl_len, oid)
-	if oid != "": _outer(outer, oid, osl)
-	_badge(); Wear.build(self); _headgear(); return _mesh()
+	if BS.size(): e_bot = .02; e_leg = .02; Tailor.legs(self, BS, bot, long_top)
+	elif bid != "": _bottom(bot, bid, leg_c, skirted)
+	if TS.size(): e_top = maxf(Tailor.along(TS.prof, .4) + .035 * maxf(top.get("fit", 0.0), -.25), .01) if oid == "" else .016; Tailor.wear(self, TS, top, oid != "" and oid != "apron")
+	elif tid != "": _top(top, tid, sl_len, oid)
+	if OS.size(): e_out = Tailor.along(OS.prof, .4) + .035 * maxf(outer.get("fit", 0.0), -.25); shut = not OS.has("open"); Tailor.wear(self, OS, outer)
+	elif oid != "": _outer(outer, oid, osl)
+	if slot("cape").get("id", "") != "": Tailor.cape(self, Cuts.of("cape", slot("cape").id), slot("cape"))
+	if hooded: Tailor.hood(self, Cuts.of("hood", slot("hood").id), slot("hood"))
+	_badge(); Wear.build(self); Paint.garment(self); _headgear(); return _mesh()
 
 func _bottom(p: Dictionary, id: String, L: float, skirted: bool) -> void:
 	var e := .012 + .03 * maxf(p.get("fit", 0.0), -.3); if id == "tights": e = .005
@@ -224,7 +251,7 @@ func _bottom(p: Dictionary, id: String, L: float, skirted: bool) -> void:
 			patch(func(u: float, v: float) -> Vector3: return torso(lerpf(.82, .3, v), lerpf(-.75, .75, u), .03), 5, 4, func(_u: float, v: float) -> Array: return tw(lerpf(.82, .3, v)))
 			patch(func(u: float, v: float) -> Vector3: return torso(lerpf(.6, .3, v), PI + lerpf(-.7, .7, u), .03), 5, 3, func(_u: float, v: float) -> Array: return tw(lerpf(.6, .3, v)))
 			for s in [-1, 1]: _strap([[.82, .5 * s], [.95, .75 * s], [.975, 1.6 * s], [.92, PI - .5 * s], [.6, PI - .3 * s]], .02, .036)
-	trim_style(p, "leather" if id in ["trousers", "cargo", "wide", "jeans"] else "cloth"); if id != "tights" and id != "overalls": loft([torso_ring(.345, e + .006, 0), torso_ring(.295, e + .008, .12)], 3.0)
+	trim_style(p, "leather" if id in ["trousers", "cargo", "wide", "jeans"] else "cloth"); if id != "tights" and id != "overalls" and not long_top and not slot("top").get("id", "") in ["tank", "tee", "polo", "longsleeve", "bowling", "hoodie", "sweater", "turtleneck", "ruffled", "shirt"]: loft([torso_ring(.345, e + .006, 0), torso_ring(.295, e + .008, .12)], 3.0)
 func _strap(path: Array, w: float, inf: float) -> void:
 	for i in path.size() - 1:
 		var a: Array = path[i]; var c: Array = path[i + 1]; patch(func(u: float, v: float) -> Vector3: var t := lerpf(a[0], c[0], v); return torso(minf(t, .97), lerpf(a[1], c[1], v), inf) + Vector3((u - .5) * w * 2, 0, 0), 1, 2, func(_u: float, v: float) -> Array: return tw(lerpf(a[0], c[0], v)), true)
@@ -260,7 +287,7 @@ func _top(p: Dictionary, id: String, L: float, oid: String) -> void:
 	if id == "polo" and L > osl_: for s in [-1, 1]: var J := joint[ARM_L if s < 0 else ARM_R]; loft([limb_ring(J, arm_y(L - .07), Vector2.ONE * (arm_r(L) + .032), 0, arm_w(s, L), 0), limb_ring(J, arm_y(L), Vector2.ONE * (arm_r(L) + .034), 0, arm_w(s, L), .1)], 2.0)
 	if id == "longsleeve": var nj := joint[NECK]; loft([limb_ring(nj, nj.y + .012, Vector2.ONE * (.072 + .018 * b("neck")), 0, [CHEST, NECK, .7], 0), limb_ring(nj, nj.y - .02, Vector2.ONE * (.088 + .02 * b("neck")), 0, [CHEST, NECK, .9], .15)], 3.0)
 	if id == "hoodie":
-		if oid == "": _hood(p, e)
+		if oid == "" and not hooded: _hood(p, e)
 		style_slot(p, "cloth", "#6a6a74"); patch(func(u: float, v: float) -> Vector3: return torso(lerpf(.44, hem + .04, v), lerpf(.62, -.62, u) * (.72 + .28 * minf(v * 2, 1)), e + .014), 4, 2, func(_u: float, v: float) -> Array: return tw(lerpf(.44, hem, v)), false, Vector2(1, .6)); trim_style(p); for s in [-1, 1]: patch(func(u: float, v: float) -> Vector3: return torso(lerpf(.93, .74, v), s * .16 + lerpf(-.02, .02, u), e + .014), 1, 2, func(_u: float, _v: float) -> Array: return [CHEST, SPINE, 1.0], true)
 		loft([torso_ring(hem + .04, e + .006, 0), torso_ring(hem - .015, e + .002, .2)], 4.0)
 	if id in ["bowling", "shirt", "polo"]: if id != "polo": _placket(e, hem, up)
@@ -307,7 +334,8 @@ func _outer(p: Dictionary, id: String, L: float) -> void:
 		var R := []; for i in 11: var t := lerpf(.965, hem, i / 10.0); R.append(torso_ring(t, e * (.5 if i == 0 else 1.0) + (.024 if i % 2 == 1 else 0.0), t * 1.5))
 		loft(R, 2.0, true, 2, .7); for s in [-1, 1]: _puff = .02; sleeve(s, 0, L, e * .8, .03, 9); _puff = 0.0
 		trim_style(p); _placket(e + .02, hem, .93); var nj := joint[NECK]; style_slot(p, "patent", "#5a4a3a"); loft([limb_ring(nj, nj.y + .055, Vector2.ONE * (.085 + .018 * b("neck")), 0, [CHEST, NECK, .7], 0), limb_ring(nj, nj.y + .015, Vector2.ONE * (.108 + .02 * b("neck")), 0, [CHEST, NECK, .8], .2), limb_ring(nj, nj.y - .03, Vector2.ONE * (.115 + .02 * b("neck")), 0, [CHEST, NECK, .9], .4)], 2.0, true, 0, .7); return
-	if id == "anorak": _hood(p, e); style_slot(p, "cloth", "#5a4a3a")
+	if id == "anorak": if not hooded: _hood(p, e)
+	if id == "anorak": style_slot(p, "cloth", "#5a4a3a")
 	var R := []; for t: float in [.97, .88, .76, .6, .44, lerpf(hem, .44, .5), hem]: R.append(torso_ring(t, e * (.55 if t > .95 else 1.0) + (.03 if id == "bomber" and t < .44 and t > hem else 0.0), t * 1.5))
 	loft(R, 2.0, true, 2 if skirt <= 0 else 0); if skirt > 0: _skirt(hem, skirt, e, .06 + .1 * p.get("flare", 0.0), 5)
 	if L > 0: for s in [-1, 1]: sleeve(s, 0, L, e * .7, .02 + .05 * p.get("flare", 0.0), 7)
@@ -395,17 +423,20 @@ func _head() -> void:
 	for t: Array in [[P0, l, tip], [P0, tip, rr], [l, und, tip], [und, rr, tip]]: tri([t[0] + o, t[2] + o, t[1] + o] if false else [t[0] + o, t[1] + o, t[2] + o], [Vector2(0, 0), Vector2(.1, .2), Vector2(.2, 0)], [HW, HW, HW], c, .3); tri([t[0] + o, t[2] + o, t[1] + o], [Vector2(0, 0), Vector2(.1, .2), Vector2(.2, 0)], [HW, HW, HW], c, 0.0)
 	var es := 1.0 + .5 * f("ears"); for s in [-1, 1]: _gear("ear_human", {c1 = r.skin, mat = "skin" if r.get("skin_t", "") == "" else r.skin_t}, o + head(.45, PI / 2 * s * 1.06, -.004), Vector3.ZERO, Vector3(es, es * 1.05, es) * (1 + .45 * f("ear_l" if s < 0 else "ear_r")), s < 0, HEAD)
 	# painted features ride on the face surface
-	var gap := .041 + .012 * f("eye_gap")
+	var gap := .041 + .012 * f("eye_gap"); Paint.face(self)
 	for s in [-1, 1]:
-		var side := "l" if s < 0 else "r"; style(F.get("eye_" + side, "eye_tired"), r.skin, r["eye_" + side], 0, 2.0); var z := .034 * (1 + .35 * f("eye_size_" + side)); var ey := .016 + .014 * f("eye_y_" + side); var tilt := .35 * f("eye_tilt")
+		var side := "l" if s < 0 else "r"; style(F.get("eye_" + side, "eye_tired"), Paint.colour_at(self, s * gap, .016 + .02, Color(r.get("lid", r.skin))), r["eye_" + side], 0, 2.0); if r.has("iris_" + side): Eyes.dress(self, F.get("eye_" + side, "eye_tired"), r["iris_" + side])
+		var z := .034 * (1 + .35 * f("eye_size_" + side)); var ey := .016 + .014 * f("eye_y_" + side); var tilt := .35 * f("eye_tilt")
 		patch(func(u: float, v: float) -> Vector3: var x := lerpf(-z, z, u); var y := lerpf(z, -z, v); return o + face_at(s * gap + x, ey + y - s * -x * tilt, .0055), 4, 4, func(_u: float, _v: float) -> Array: return HW, false, Vector2.ONE)
 		if s > 0: for i in range(U.size() - 96, U.size()): U[i].x = 1.0 - U[i].x
 		style("hair", r.hair_c); var bw := .5 + .5 * f("brow_w"); if bw > .1: patch(func(u: float, v: float) -> Vector3: var x := lerpf(-.027, .027, u); return o + face_at(s * (gap + .002) + x, ey + z * .62 + .004 + s * x * -.35 * f("brow_a") + .011 * f("brow_l" if s < 0 else "brow_r") - v * .013 * bw - absf(x) * .15, .0085), 4, 1, func(_u: float, _v: float) -> Array: return HW, false, Vector2(1, .3))
-	style(F.get("mouth", "mouth_flat"), r.skin, Color(r.skin).lerp(Color("#7a2a30"), .55), 0, 2.0); var mw := .037 * (1 + .35 * f("mouth_w")); var my := -.066 + .012 * f("mouth_y")
+	var mc := Paint.colour_at(self, 0, -.085, Color(r.skin)); style(F.get("mouth", "mouth_flat"), mc, Color(r.lip) if r.has("lip") else mc.lerp(Color("#7a2a30"), .55), 0, 2.0); var mw := .037 * (1 + .35 * f("mouth_w")); var my := -.066 + .012 * f("mouth_y")
 	patch(func(u: float, v: float) -> Vector3: var x := lerpf(-mw, mw, u); return o + face_at(x, my + lerpf(mw, -mw, v) * .85 + x * .5 * f("mouth_skew"), .0055), 6, 4, func(_u: float, _v: float) -> Array: return HW); _hair(false)
 func _hair(under_mask: bool) -> void:
-	var p := slot("hair"); var id: String = p.get("id", ""); if id == "" or (under_mask and not id in ["long", "ponytail"]): return
-	var HW := [HEAD, HEAD, 1.0]; var o := head_c; style(p.get("mat", "hair"), p.get("c1", r.hair_c)); var hat: bool = slot("hat").get("id", "") != ""; var vol: float = {buzz = .004, short = .014, slick = .009, receding = .009, bob = .02, long = .018, curls = .035, afro = .07, mohawk = .003, bun = .012, ponytail = .01, rollers = .012, spikes = .012}[id] * (1 + .7 * p.get("fit", 0.0)); if hat or Recipe.covered(r): vol = minf(vol, .009)
+	var p := slot("hair"); var id: String = p.get("id", ""); if id == "": return
+	if Hair.D.has(id): Hair.grow(self, id, p, slot("hat").get("id", "") != "" or hooded or Recipe.covered(r), under_mask); return
+	if under_mask and not id in ["long", "ponytail"]: return
+	var HW := [HEAD, HEAD, 1.0]; var o := head_c; style(p.get("mat", "hair"), p.get("c1", r.hair_c)); var hat: bool = slot("hat").get("id", "") != "" or hooded; var vol: float = {buzz = .004, short = .014, slick = .009, receding = .009, bob = .02, long = .018, curls = .035, afro = .07, mohawk = .003, bun = .012, ponytail = .01, rollers = .012, spikes = .012}[id] * (1 + .7 * p.get("fit", 0.0)); if hat or Recipe.covered(r): vol = minf(vol, .009)
 	var low := func(a: float) -> float: # hairline height around the skull
 		var d := absf(wrapf(a, -PI, PI)); var fr := .84 if id != "receding" else .97; return lerpf(fr, .55, smoothstep(.55, 1.25, d)) if d < 1.3 else lerpf(.55, .22 if id in ["bob", "long"] else .3, smoothstep(1.3, 2.1, d))
 	if not under_mask:
@@ -443,7 +474,7 @@ func _gear(id: String, p: Dictionary, at: Vector3, rot_deg: Vector3, scl: Vector
 	var sc: Array = p.get("scl", [1, 1, 1]); var po: Array = p.get("pos", [0, 0, 0]); var ro: Array = p.get("rot", [0, 0, 0]); var bs := Basis.from_euler(Vector3(deg_to_rad(rot_deg.x + ro[0]), deg_to_rad(rot_deg.y + ro[1]), deg_to_rad(rot_deg.z + ro[2]))) * Basis.from_scale(Vector3(sc[0], sc[1], sc[2]) * scl); var mir := Basis.from_scale(Vector3(-1, 1, 1)); if flip: bs = mir * bs
 	var of := Vector3(-po[0] if flip else po[0], po[1], po[2]); var bc := Wear.base(id); var c1: String = p.get("c1", bc if bc != "" else "#8a8478"); var c2: String = p.get("c2", "#" + Color(c1).darkened(.35).to_html(false)); var mat: String = p.get("mat", "cloth" if id.begins_with("hat_") else "enamel"); var W := [bone, sec if sec >= 0 else bone, 1.0]; var nb := bs.inverse().transposed(); var fixed: String = tints(id).fixed if p.has("cm") else ""
 	for s: Dictionary in Lib.surfaces("gear/" + id):
-		var ly: String = mat if s.layer == "*" else s.layer; var col: String = c1 if s.color == "c1" else c2 if s.color == "c2" else (p.cm if s.color == fixed else s.color); style(ly, col, c2 if s.color == "c1" else null, p.get("wear", .2) if s.layer == "*" else .1, p.get("gloss", -1.0) if s.layer == "*" else -1.0)
+		var ly: String = mat if s.layer == "*" else s.layer; var col: String = c1 if s.color == "c1" else c2 if s.color == "c2" else (p.cm if s.color == fixed else s.color); style(ly, col, c2 if s.color == "c1" else null, p.get("wear", .2) if s.layer == "*" else .1, p.get("gloss", -1.0) if s.layer == "*" else -1.0); if s.layer == "*": dress(p)
 		var v: PackedVector3Array = s.v; var n: PackedVector3Array = s.n; var uv: PackedVector2Array = s.uv; var um := 1.0 if s.fit else 1.0
 		for i in range(0, v.size(), 3): for j: int in ([0, 2, 1] if flip else [0, 1, 2]): vert(at + of + bs * v[i + j], (nb * n[i + j]).normalized(), uv[i + j] * um, W[0], W[1], 1.0)
 func _headgear() -> void:
@@ -465,6 +496,6 @@ func _shell_front(shell: String, at: Vector3) -> Vector3:
 			var h: Variant = Geometry3D.ray_intersects_triangle(Vector3(at.x, at.y, -1), Vector3(0, 0, 1), v[i], v[i + 1], v[i + 2]); if h != null: best = minf(best, h.z)
 	return Vector3(at.x, at.y, best - .002) if best < .1 else at
 func _mesh() -> Dictionary:
-	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = V; a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_TEX_UV2] = U2; a[Mesh.ARRAY_COLOR] = C; a[Mesh.ARRAY_CUSTOM0] = C0; a[Mesh.ARRAY_BONES] = BO; a[Mesh.ARRAY_WEIGHTS] = WE
-	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); m.custom_aabb = AABB(Vector3(-1.6, -.4, -1.6), Vector3(3.2, 3.4, 3.2))
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = V; a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_TEX_UV2] = U2; a[Mesh.ARRAY_COLOR] = C; a[Mesh.ARRAY_CUSTOM0] = C0; a[Mesh.ARRAY_CUSTOM1] = C1; a[Mesh.ARRAY_CUSTOM2] = C2; a[Mesh.ARRAY_BONES] = BO; a[Mesh.ARRAY_WEIGHTS] = WE
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, FMT); m.custom_aabb = AABB(Vector3(-1.6, -.4, -1.6), Vector3(3.2, 3.4, 3.2))
 	return {mesh = m, joints = joint, tris = V.size() / 3}

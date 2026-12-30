@@ -3,13 +3,14 @@ class_name Recipe
 ## slots[slot] = {id, c1, c2, mat, wear, gloss, pos[3], rot[3], scl[3], + garment dims}. Parked parts stay stored.
 const BODY := {height = "Height", head = "Head size", neck_len = "Neck length", neck = "Neck thickness", shoulders = "Shoulder width", upper_back = "Upper back", chest = "Chest depth", bust = "Bust", waist = "Waist", belly = "Belly projection", belly_hang = "Belly hang", fat = "Soft tissue", muscle = "Muscle", hips = "Hip width", seat = "Seat", torso_len = "Torso length", arm_len = "Arm length", upper_arm = "Upper arm", forearm = "Forearm", wrist = "Wrist", hand = "Hand size", fingers = "Finger length", leg_len = "Leg length", thigh = "Thigh", knee = "Knee", calf = "Calf", ankle = "Ankle", foot_len = "Foot length", foot_wid = "Foot width", hunch = "Hunch", tilt = "Shoulder tilt", head_tilt = "Head tilt"}
 const FACE := {skull_w = "Skull width", skull_h = "Skull height", skull_d = "Skull depth", forehead = "Forehead slope", brow = "Brow ridge", cheeks = "Cheekbones", jaw = "Jaw width", chin = "Chin length", nose_len = "Nose length", nose_wid = "Nose width", nose_bridge = "Nose bridge", ears = "Ear size", eye_size_l = "Left eye size", eye_size_r = "Right eye size", eye_gap = "Eye spacing", eye_y_l = "Left eye height", eye_y_r = "Right eye height", eye_tilt = "Eye tilt", mouth_w = "Mouth width", mouth_y = "Mouth height", mouth_skew = "Mouth skew", brow_w = "Eyebrow weight", brow_a = "Eyebrow angle", brow_l = "Left eyebrow height", brow_r = "Right eyebrow height", cheek_l = "Left cheek", cheek_r = "Right cheek", ear_l = "Left ear size", ear_r = "Right ear size", nose_skew = "Nose lean", jaw_skew = "Jaw lean"}
-const EYES := ["eye_tired", "eye_wide", "eye_stern", "eye_sad", "eye_narrow", "eye_soft", "eye_old", "eye_hollow"]
-const MOUTHS := ["mouth_flat", "mouth_frown", "mouth_crooked", "mouth_pursed", "mouth_open", "mouth_teeth", "mouth_thin", "mouth_stitched"]
+const EYES := ["eye_tired", "eye_wide", "eye_stern", "eye_sad", "eye_narrow", "eye_soft", "eye_old", "eye_hollow", "eye_mono", "eye_doll", "eye_smoky", "eye_sly", "eye_bulge", "eye_swollen", "eye_winged", "eye_angry", "eye_pleading", "eye_aside", "eye_stitched", "eye_weeping", "eye_beady", "eye_stare", "eye_laugh", "eye_blank"]
+const MOUTHS := ["mouth_flat", "mouth_frown", "mouth_crooked", "mouth_pursed", "mouth_open", "mouth_teeth", "mouth_thin", "mouth_stitched", "mouth_full", "mouth_bud", "mouth_polite", "mouth_smirk", "mouth_laugh", "mouth_gap", "mouth_snarl", "mouth_bite", "mouth_tongue", "mouth_sunken", "mouth_dummy", "mouth_rictus", "mouth_braces", "mouth_gritted", "mouth_whistle", "mouth_pout"]
+## the first eight of each are the approved originals; tests/faces guards them
 const MATS := ["cloth", "denim", "knit", "quilt", "burlap", "leather", "rubber", "patent", "enamel", "brass", "wood", "paper", "plain", "stripe_v", "stripe_h", "check", "plaid", "dots", "stars", "argyle", "zig", "camo", "pleat", "slats", "corduroy", "tweed", "herringbone", "houndstooth", "pinstripe", "gingham", "floral", "hawaiian", "terry", "fleece", "velour", "lace", "rib", "puffer", "fur", "croc", "skin_porcelain"]
 const SKIN_T := {"": "Clear", "skin_freckle": "Freckled", "skin_aged": "Aged", "skin_scar": "Stitched scars", "skin_vitiligo": "Two-tone", "skin_burn": "Burned", "skin_grime": "Sooty", "skin_porcelain": "Cracked glaze", "skin_stubble": "Stubble"}
 const GLOSS := {patent = 0.95, rubber = 0.55, enamel = 0.45, brass = 0.8, leather = 0.3, lens = 1.0, plain = 0.12, grille = 0.3, counter = 0.2, velour = .25, croc = .5, puffer = .4, skin_porcelain = .7, skin_burn = .2}
 const MASK_SLOTS := ["m_shell", "m_fore", "m_brow_l", "m_brow_r", "m_socket_l", "m_socket_r", "m_lens_l", "m_lens_r", "m_nose", "m_cheek_l", "m_cheek_r", "m_mouth", "m_jaw", "m_chin", "m_ear_l", "m_ear_r", "m_horn_l", "m_horn_r", "m_side_l", "m_side_r", "m_back", "m_hinge", "m_strap", "m_cable", "m_decor"]
-const WEAR_SLOTS := ["hair", "top", "outer", "bottom", "shoe_l", "shoe_r", "glove_l", "glove_r", "hat", "badge", "glasses", "stache", "beard", "lobe_l", "lobe_r", "neck", "necklace", "necklace2", "pin_l", "pin_r", "sho_l", "sho_r", "arm_l", "arm_r", "wrist_l", "wrist_r", "belt", "waist", "hip_l", "thigh_l", "thigh_r", "ankle_l", "ankle_r", "back", "decal", "decal_l", "decal_r", "ring_l1", "ring_l2", "ring_l3", "ring_l4", "ring_l5", "ring_r1", "ring_r2", "ring_r3", "ring_r4", "ring_r5"]
+const WEAR_SLOTS := ["hair", "top", "outer", "bottom", "shoe_l", "shoe_r", "glove_l", "glove_r", "hat", "hood", "cape", "badge", "glasses", "stache", "beard", "lobe_l", "lobe_r", "neck", "necklace", "necklace2", "pin_l", "pin_r", "sho_l", "sho_r", "arm_l", "arm_r", "wrist_l", "wrist_r", "belt", "waist", "hip_l", "thigh_l", "thigh_r", "ankle_l", "ankle_r", "back", "decal", "decal_l", "decal_r", "ring_l1", "ring_l2", "ring_l3", "ring_l4", "ring_l5", "ring_r1", "ring_r2", "ring_r3", "ring_r4", "ring_r5"]
 ## masks that leave the face showing
 const OPEN := ["shell_frame", "shell_domino", "shell_masquerade", "shell_dust", "shell_halfmoon", "shell_television"]
 const MOVES := ["plain", "elegant", "nervous", "exhausted", "heavy", "limping", "rigid"]
@@ -32,10 +33,11 @@ static func part(id: String, c1 := "", c2 := "", mat := "", extra := {}) -> Dict
 static func options(slot: String) -> Array:
 	var base := slot.trim_suffix("_l").trim_suffix("_r")
 	match base:
-		"hair": return ["", "buzz", "short", "slick", "receding", "bob", "long", "curls", "afro", "mohawk", "bun", "ponytail", "rollers", "spikes"]
-		"top": return ["", "tank", "tee", "polo", "longsleeve", "hoodie", "bowling", "shirt", "sweater", "turtleneck", "ruffled"]
-		"outer": return ["", "jacket", "cardigan", "blazer", "denim", "puffer", "anorak", "bomber", "vest", "coat", "longcoat", "raincoat", "housecoat", "apron", "poncho", "straitlaced"]
-		"bottom": return ["boxers", "trousers", "jeans", "sweats", "baggy", "wide", "shorts", "cargo", "overalls", "skirt", "longskirt", "pleated", "tights"]
+		"hair": return ["", "buzz", "short", "slick", "receding", "bob", "long", "curls", "afro", "mohawk", "bun", "ponytail", "rollers", "spikes"] + Hair.ids()
+		"top": return ["", "tank", "tee", "polo", "longsleeve", "hoodie", "bowling", "shirt", "sweater", "turtleneck", "ruffled"] + Cuts.ids("top")
+		"outer": return ["", "jacket", "cardigan", "blazer", "denim", "puffer", "anorak", "bomber", "vest", "coat", "longcoat", "raincoat", "housecoat", "apron", "poncho", "straitlaced"] + Cuts.ids("outer")
+		"bottom": return ["boxers", "trousers", "jeans", "sweats", "baggy", "wide", "shorts", "cargo", "overalls", "skirt", "longskirt", "pleated", "tights"] + Cuts.ids("bottom")
+		"cape", "hood": return [""] + Cuts.ids(base)
 		"shoe": return ["", "boot", "welly", "sneaker", "hightop", "loafer", "oxford", "mary", "sandal", "platform", "clown", "hoof", "pointed", "slipper"]
 		"glove": return ["", "work", "dress", "fingerless", "dish", "long", "mitten", "claw", "bandage"]
 		"badge": return Wear.EMBLEMS
@@ -59,6 +61,8 @@ static func parked(r: Dictionary, slot: String) -> bool:
 const NICE := {tee = "T-shirt", longsleeve = "Long sleeve", hoodie = "Hooded sweatshirt", sweats = "Sweatpants", mary = "Strap shoe", hightop = "High-top", dish = "Dish glove", denim = "Denim jacket", acc_windkey = "Wind-up key", acc_ticketroll = "Ticket roll", acc_bowtie = "Bow tie", longscarf = "Long scarf", dogcollar = "Studded collar", hat_ballcap = "Ball cap", hat_cap = "Work cap", hat_newsboy = "Flat cap", hat_hardhat = "Hard hat", hat_cyclehelm = "Cycle helmet", eye_cateye = "Cat-eye", eye_halfmoon = "Half-moon", eye_mirror = "Mirrored", pin_watch = "Pocket watch", pin_mic = "Radio mic", back_pack = "Backpack", back_halo = "Umbrella halo", back_flywheel = "Flywheel", back_fan = "Paper fan", back_tank = "Twin tanks", shell_bag = "Paper bag", shell_dust = "Dust mask", shell_halfmoon = "Half moon", hip_radio = "Walkie-talkie", tools = "Tool belt", straitlaced = "Strapped coat", longcoat = "Long coat", longskirt = "Long skirt"}
 static func pretty(id: String) -> String:
 	if id == "": return "None"
+	var cn := Cuts.name_of(id); if cn == "": cn = Hair.name_of(id)
+	if cn != "": return cn
 	var s := id
 	for p in ["shell_", "fore_", "brow_", "socket_", "lens_", "nose_", "cheek_", "mouth_", "jaw_", "chin_", "ear_", "horn_", "side_", "back_", "hinge_", "strap_", "cable_", "decor_", "hat_", "acc_", "eye_", "badge_", "lobe_", "pend_", "pin_", "sho_", "wri_", "hip_", "skin_"]: s = s.trim_prefix(p)
 	return NICE.get(id, s.replace("_", " ").capitalize())
@@ -74,7 +78,9 @@ static func sanitize(d: Variant) -> Dictionary:
 	if f.get("mouth") in MOUTHS: r.face.mouth = f.mouth
 	for k in ["skin", "eye_l", "eye_r", "hair_c"]: if Color.html_is_valid(str(d.get(k, ""))): r[k] = str(d[k])
 	if d.get("skin_t", "") in SKIN_T and str(d.get("skin_t", "")) != "": r.skin_t = str(d.skin_t)
-	for k in ["skin2", "nails"]: if Color.html_is_valid(str(d.get(k, ""))): r[k] = str(d[k])
+	for k: String in ["iris_l", "iris_r"]: if d.get(k) is Dictionary: r[k] = Eyes.sanitize(d[k])
+	for k: String in ["paint", "marks"]: var pl := Paint.sanitize(d.get(k), k == "marks"); if pl.size(): r[k] = pl
+	for k in ["skin2", "nails", "lid", "lip"]: if Color.html_is_valid(str(d.get(k, ""))): r[k] = str(d[k])
 	var sl: Dictionary = (d.get("slots", {}) as Dictionary).duplicate()
 	if sl.has("wrist"): sl.wrist_l = sl.wrist # files from before both wrists had a socket
 	for s: String in WEAR_SLOTS + MASK_SLOTS:
@@ -82,8 +88,13 @@ static func sanitize(d: Variant) -> Dictionary:
 		var p: Dictionary = sl[s]; if not options(s).has(p.get("id", "")): continue
 		var q := {id = p.id}
 		for c in ["c1", "c2", "cm"]: if Color.html_is_valid(str(p.get(c, ""))): q[c] = str(p[c])
-		if p.get("mat", "") in MATS: q.mat = p.mat
-		for k in ["wear", "gloss", "fit", "len", "sleeve", "flare", "cuff", "collar", "sole", "shaft", "toe"]: if p.has(k): q[k] = clampf(float(p[k]), -1, 1)
+		_surface(p, q)
+		if p.get("reg") is Dictionary:
+			for rn: String in REGIONS: if p.reg.get(rn) is Dictionary:
+				var g := {}; for c in ["c1", "c2"]: if Color.html_is_valid(str(p.reg[rn].get(c, ""))): g[c] = str(p.reg[rn][c])
+				_surface(p.reg[rn], g); if g.size(): if not q.has("reg"): q.reg = {}
+				if g.size(): q.reg[rn] = g
+		for k in ["wear", "gloss", "fit", "len", "sleeve", "flare", "cuff", "collar", "sole", "shaft", "toe"] + SHAPE: if p.has(k): q[k] = clampf(float(p[k]), -1, 1)
 		for k in ["pos", "rot", "scl"]:
 			if p.get(k) is Array and p[k].size() == 3:
 				var lim: float = {pos = 0.25, rot = 180.0, scl = 2.5}[k]; q[k] = (p[k] as Array).map(func(x: Variant) -> float: return clampf(float(x), 0.2 if k == "scl" else -lim, lim))
@@ -94,6 +105,18 @@ static func sanitize(d: Variant) -> Dictionary:
 	if pe.get("voice") in VOICES: r.persona.voice = pe.voice
 	r.persona.pitch = clampf(float(pe.get("pitch", 1.0)), .6, 1.6)
 	r.locks = (d.get("locks", []) as Array).filter(func(x: Variant) -> bool: return x is String); return r
+
+## everything a material needs, wherever it is used: a whole piece, one region of it, or a stroke of face paint
+static func _surface(p: Dictionary, q: Dictionary) -> void:
+	if Stuff.known(str(p.get("mat", ""))): q.mat = str(p.mat)
+	if Stuff.PATS.has(str(p.get("pat", ""))): q.pat = str(p.pat)
+	if Color.html_is_valid(str(p.get("c3", ""))): q.c3 = str(p.c3)
+	for k: Array in [["pow", 0, 1], ["spd", 0, 1], ["dirt", 0, 1], ["op", .15, 1], ["tile", -1, 1], ["turn", -180, 180]]: if p.has(k[0]): q[k[0]] = clampf(float(p[k[0]]), k[1], k[2])
+	for k: String in ["wear", "gloss"]: if p.has(k): q[k] = clampf(float(p[k]), 0, 1)
+## parts of a piece that can be made of something else
+const REGIONS := {trim = "Trim", collar = "Collar", sleeves = "Sleeves", sleeve_r = "Right sleeve", lining = "Lining", hardware = "Fastenings", panel = "Panels", sole = "Sole", heel = "Heel", laces = "Laces", tongue = "Tongue", toe = "Toe cap", cuff = "Cuff", nails = "Points", strand = "Ends"}
+## cutting-room sliders beyond the old ones
+const SHAPE := ["sleeve_w", "shoulder", "slant", "pad", "rise", "drop", "volume", "count", "curl", "heel", "open", "depth", "height", "width", "lean", "dense"]
 
 # ---- presets -------------------------------------------------------------------------------------------------
 static func both(slots: Dictionary, base: String, p: Dictionary) -> void: slots[base + "_l"] = p.duplicate(true); slots[base + "_r"] = p.duplicate(true)
