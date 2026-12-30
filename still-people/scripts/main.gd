@@ -41,6 +41,7 @@ func load_game(n: int) -> void:
 	var q: Array = Game.s.pos; player.place(Vector3(q[0], q[1] + .02, q[2]) if q.size() == 4 else level.mark("spawn"), q[3] if q.size() == 4 else 0.0); story.setup(); await ui.fade_to(0, .5)
 func _exit_tree() -> void: if Crowd.job and Crowd.job.is_started(): Crowd.job.wait_to_finish()
 func to_title() -> void:
+	Sfx.place("")
 	await ui.fade_to(1, .3); if Game.rehearsal: Game.end_rehearsal()
 	running = false; get_tree().paused = false; if story: story.clear(); story.queue_free(); story = null
 	if player: player.queue_free(); player = null; Game.player = null

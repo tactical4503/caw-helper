@@ -136,14 +136,18 @@ func steps(x0: float, x1: float, za: float, zb: float, ya: float, yb: float, n: 
 	ramp(Vector3((x0 + x1) / 2, ya, za), Vector3((x0 + x1) / 2, yb, zb), x1 - x0)
 
 # ---- light baking
-func bake() -> void: # thread safe: touches only this zone's buffers
-	var ls = LightField.in_zone(zone); var near: Array[LightField.L] = []
+var lamps: Variant = null; var packed: Array = [PackedFloat32Array(), PackedFloat32Array()]
+func bake() -> void: # thread safe: touches only this zone's buffers, and whichever lamps it was handed
+	var ls = lamps if lamps != null else LightField.in_zone(zone); var near: Array[LightField.L] = []
 	var box := AABB(); var got := false
 	for B: Buf in bufs: for p in B.P: box = box.expand(p) if got else AABB(p, Vector3.ZERO); got = true
 	bounds = box
 	for l in ls: if box.grow(l.r).has_point(l.pos): near.append(l)
 	for B: Buf in bufs:
 		B.G.resize(B.P.size()); for i in B.P.size(): B.G[i] = LightField.bake_point(B.P[i], B.N[i], zone, near)
+	for k in 2:
+		var B: Buf = bufs[k]; var g := PackedFloat32Array(); g.resize(B.G.size() * 3); for i in B.G.size(): var v := B.G[i]; g[i * 3] = v.x; g[i * 3 + 1] = v.y; g[i * 3 + 2] = v.z
+		packed[k] = g
 func attach() -> void: if mi.get_parent() == null: add_child(mi); add_child(body)
 var stale := true
 func commit() -> void:
@@ -152,8 +156,7 @@ func commit() -> void:
 	var m := ArrayMesh.new(); tris = 0
 	for k in 2:
 		var B: Buf = bufs[k]; if B.P.is_empty(): continue
-		var g := PackedFloat32Array(); g.resize(B.G.size() * 3); for i in B.G.size(): var v := B.G[i]; g[i * 3] = v.x; g[i * 3 + 1] = v.y; g[i * 3 + 2] = v.z
-		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = B.P; a[Mesh.ARRAY_NORMAL] = B.N; a[Mesh.ARRAY_TEX_UV] = B.U; a[Mesh.ARRAY_TEX_UV2] = B.L; a[Mesh.ARRAY_COLOR] = B.C; a[Mesh.ARRAY_CUSTOM0] = g; a[Mesh.ARRAY_INDEX] = B.I; tris += B.I.size() / 3
+		var g: PackedFloat32Array = packed[k]; var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = B.P; a[Mesh.ARRAY_NORMAL] = B.N; a[Mesh.ARRAY_TEX_UV] = B.U; a[Mesh.ARRAY_TEX_UV2] = B.L; a[Mesh.ARRAY_COLOR] = B.C; a[Mesh.ARRAY_CUSTOM0] = g; a[Mesh.ARRAY_INDEX] = B.I; tris += B.I.size() / 3
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		var mat := Lib.world_mat
 		if k == 1:

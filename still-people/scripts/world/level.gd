@@ -209,23 +209,33 @@ func _relight() -> void:
 func _far(n: String, p: Vector3) -> float: var b: AABB = kits[n].mi.get_aabb(); return p.distance_to(p.clamp(b.position, b.end))
 func set_power(on: bool) -> void: LightField.set_group("j_main", on); rebake(kits.keys().filter(func(k: String) -> bool: return k.begins_with("j_")))
 func rebake(names: Array) -> void:
+	_settle()
 	LightField.in_zone("out"); var id := WorkerThreadPool.add_group_task(func(i: int) -> void: kits[names[i]].bake(), names.size()); WorkerThreadPool.wait_for_group_task_completion(id)
 	for n: String in names: kits[n].commit()
 	baked.emit()
 ## Interiors of the homes on Orchard Street are lit and drawn only when somebody could see into them.
-var _q: Array = []
-func _process(_d: float) -> void:
+var _q: Array = []; var _task := -1; var _busy := ""
+func _process(_d: float) -> void: # one room at a time, worked out on another thread and only hung up on this one
+	if _task >= 0:
+		if not WorkerThreadPool.is_task_completed(_task): return
+		_settle(); if _q.is_empty(): baked.emit.call_deferred()
+		return
+	while _q.size() and not kits[_q[0]].stale: _q.pop_front(); if _q.is_empty(): baked.emit.call_deferred()
 	if _q.is_empty(): return
-	var n: String = _q.pop_front(); if _q.is_empty(): baked.emit.call_deferred()
-	if kits[n].stale:
-		kits[n].bake(); kits[n].commit()
+	_busy = _q.pop_front(); var k: Kit = kits[_busy]; k.lamps = LightField.in_zone(k.zone).duplicate(); _task = WorkerThreadPool.add_task(k.bake)
+func _settle() -> void:
+	if _task < 0: return
+	WorkerThreadPool.wait_for_task_completion(_task); _task = -1; kits[_busy].lamps = null; kits[_busy].commit()
+func _exit_tree() -> void: if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
 func _cull(p: Vector3) -> void:
 	for id: String in homes:
 		var h: Dictionary = homes[id]; var b: AABB = h.box; var d := p.distance_to(p.clamp(b.position, b.end)); var on: bool = d < h.get("far", 15.0); if on == h.get("on") and d > 32: continue
 		for n: String in h.kits:
 			var k: Kit = kits[n]; if d < 32 and k.stale and not _q.has(n): _q.append(n)
 			if on and k.stale:
-				k.bake(); k.commit(); _q.erase(n)
+				if _task >= 0 and _busy == n: _settle()
+				if k.mi.mesh == null: k.bake(); k.commit(); _q.erase(n) # never built: it needs its floor now
+				elif k.stale: _q.erase(n); _q.push_front(n) # built, but lit for an earlier hour: next in line
 			k.mi.visible = on
 		h.on = on
 func home_at(p: Vector3) -> String: var z := zone_at(p); return z.get_slice("_", 0) if homes.has(z.get_slice("_", 0)) else ""

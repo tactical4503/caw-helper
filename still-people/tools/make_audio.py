@@ -114,4 +114,41 @@ def amb():
         k=int(r.random()*(len(t)-SR//2)); q=T(.12); f=2500+1800*r.random(); 
         for j in range(1+int(3*r.random())): kk=k+int(j*.14*SR); y=.25*np.sin(2*np.pi*(f+600*np.sin(2*np.pi*14*q))*q)*np.sin(np.pi*q/.12); kk<len(x)-len(y) and x.__setitem__(slice(kk,kk+len(y)),x[kk:kk+len(y)]+y*np.random.default_rng(i).random())
     save('amb_birds',loopify(x),.35,True)
-sfx();music();amb();print(len(os.listdir(OUT)),'files')
+def put(x,k,y): # add a sound at sample k, wrapping past the end so a loop has no seam
+    k=int(k)%len(x); m=min(len(y),len(x)-k); x[k:k+m]+=y[:m]
+    if m<len(y): x[:len(y)-m]+=y[m:]
+def bark(f,r): q=T(.16); return np.tanh(3*np.sin(2*np.pi*np.cumsum(f*(1+.5*np.sin(np.pi*q/.16)))/SR)+1.2*bp(noise(len(q),r),500,2500))*np.sin(np.pi*q/.16)**.6
+def places(): # what each part of town sounds like when nothing in particular is happening. Seventeen seconds, so they never line up with the weather
+    L=17; t=T(L+1)
+    def bed(n,lo,hi,g): r=rg(n); return r,bp(noise(len(t),r),lo,hi)*g
+    r,x=bed('alder',150,900,.12); mow=np.sign(np.sin(2*np.pi*np.cumsum(88+5*np.sin(2*np.pi*t/9))/SR)); x+=lp(mow,520)*.2*(.35+.65*np.sin(np.pi*t/(L+1))**2) # somebody mowing, two gardens over
+    for at in (3.1,3.5,11.2,11.55,11.9): put(x,at*SR,lp(bark(330,r),1500)*.16)
+    save('place_alder',loopify(x),.3,True)
+    r,x=bed('orchardp',200,1200,.1)
+    for i in range(22): put(x,r.random()*L*SR,ring(T(2.2),[note(q) for q in ((84,88,91,96,98)[int(r.random()*5)],)]+[note(103)],[.9,.2],[.16*r.random()+.04,.01])) # chimes on somebody's porch
+    save('place_orchard',loopify(x),.28,True)
+    r,x=bed('commons',120,700,.12) # a wireless through a wall, and children a long way off
+    for b in range(int(L*2)): put(x,b*.5*SR,lp(sum(np.sin(2*np.pi*note(m)*T(.42)) for m in ((57,60,64),(55,59,62),(53,57,60),(55,59,65))[(b//4)%4])*np.sin(np.pi*T(.42)/.42),700)*.07)
+    for i in range(12):
+        q=T(.5+.4*r.random()); f=620+380*r.random(); put(x,r.random()*L*SR,lp(np.sin(2*np.pi*np.cumsum(f*(1+.18*np.sin(2*np.pi*3.1*q)))/SR)*np.sin(np.pi*q/q[-1])**2,1600)*.07)
+    save('place_commons',loopify(x),.3,True)
+    r,x=bed('jubileep',60,400,.16); x+=lp(np.sign(np.sin(2*np.pi*120*t)),900)*.05*(1+.5*np.sign(np.sin(2*np.pi*.7*t+2*np.sin(t)))) # neon, traffic that never arrives, a juke box behind a door
+    for b in range(int(L/.46)): put(x,b*.46*SR,lp(np.sin(2*np.pi*np.cumsum(90*np.exp(-T(.3)*9)+45)/SR)*np.exp(-T(.3)*9),180)*.5*(1 if b%4 in (0,2,3) else .3)); put(x,b*.46*SR,lp(np.sin(2*np.pi*note((33,33,36,31)[(b//8)%4])*T(.4))*np.exp(-T(.4)*5),260)*.3)
+    save('place_jubilee',loopify(x),.34,True)
+    r,x=bed('channelp',90,500,.1); x+=(np.sin(2*np.pi*60*t)*.3+np.sin(2*np.pi*120*t)*.2+np.sin(2*np.pi*180.3*t)*.08)*(.8+.2*np.sin(2*np.pi*t/4.5))+.006*np.sin(2*np.pi*7800*t) # the substation, and the whistle of a set nobody has turned off
+    for i in range(7): q=T(.35); put(x,r.random()*L*SR,bp(noise(len(q),r),1500,6000)*np.sin(np.pi*q/.35)*.1)
+    save('place_channel',loopify(x),.3,True)
+    r,x=bed('outp',70,380,.3); x*=.6+.4*np.sin(2*np.pi*t/8.5)
+    for i in range(5): # crows, and the mill leaning on itself
+        k=r.random()*L*SR
+        for j in range(3): q=T(.22); put(x,k+j*.31*SR,bp(np.sign(np.sin(2*np.pi*np.cumsum(520-300*q)/SR))+.5*noise(len(q),r),700,2600)*np.sin(np.pi*q/.22)*.16)
+    for at in (5.2,13.4): q=T(2.4); put(x,at*SR,bp(np.sign(np.sin(2*np.pi*np.cumsum(58+16*np.sin(2*np.pi*.4*q))/SR)),200,900)*np.sin(np.pi*q/2.4)**2*.12)
+    save('place_out',loopify(x),.32,True)
+    r,x=bed('nightp',100,500,.1); ch=np.sin(2*np.pi*4300*t)*(np.sin(2*np.pi*38*t)>0)*(np.sin(2*np.pi*.9*t)>-.2)*.035+np.sin(2*np.pi*3700*t)*(np.sin(2*np.pi*29*t)>.2)*(np.sin(2*np.pi*.53*t+1)>0)*.03; x+=ch # crickets
+    put(x,9*SR,lp(bark(240,r),900)*.08); save('place_night',loopify(x),.24,True)
+    r=rg('acts'); q=T(.42); save('act_sweep',bp(noise(len(q),r),900,5200)*np.sin(np.pi*q/.42)**2,.3); q=T(.22); save('act_hammer',ring(q,[610,1420,2380],[.05,.03,.02],[1,.6,.4])+.6*bp(noise(len(q),r),300,2500)*env(q,.0005,.015),.45)
+    q=T(1.2); save('act_water',bp(noise(len(q),r),1800,7000)*np.sin(np.pi*q/1.2)**.7*(.7+.3*np.sin(2*np.pi*13*q)),.25); q=T(.3); save('act_ball',np.sin(2*np.pi*np.cumsum(170*np.exp(-q*20)+70)/SR)*env(q,.001,.05)+.2*ring(q,[840],[.02],[1]),.5); q=T(.3); save('act_bark',np.pad(bark(300,r),(0,400)),.5)
+    for n,ch in enumerate(((45,52,57,60,64),(41,48,53,57,60),(48,55,60,64,67),(43,50,55,59,62))): q=T(2.0); x=np.zeros(len(q)+2000); [put(x,i*.028*SR,sum(np.sin(2*np.pi*note(m)*h*q)*np.exp(-q*(1.6+h*1.4))/h for h in range(1,6))) for i,m in enumerate(ch)]; save(f'act_strum_{n+1}',x,.42)
+import sys
+if 'places' in sys.argv: places(); print('places only'); sys.exit()
+sfx();music();amb();places();print(len(os.listdir(OUT)),'files')

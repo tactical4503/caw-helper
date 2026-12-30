@@ -1,6 +1,6 @@
 extends Node
 ## Sound router. Every id maps to a synthesised file in assets/audio; missing ids are reported once by the test suite, never faked.
-var bank := {}; var pool: Array[AudioStreamPlayer3D] = []; var flat: Array[AudioStreamPlayer] = []; var music := {}; var amb := {}; var missing := {}; var log_: Array = []; var _pi := 0; var _fi := 0; var ear: Node3D = null; var on := true
+var bank := {}; var pool: Array[AudioStreamPlayer3D] = []; var flat: Array[AudioStreamPlayer] = []; var music := {}; var amb := {}; var near := {}; var near_n := ""; var missing := {}; var log_: Array = []; var _pi := 0; var _fi := 0; var ear: Node3D = null; var on := true
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for f in ResourceLoader.list_directory("res://assets/audio/"): if f.ends_with(".wav") or f.ends_with(".ogg"): bank[f.get_basename()] = load("res://assets/audio/" + f)
@@ -33,3 +33,11 @@ func loop(n: String, bus := "Music", db := 0.0, fade := 1.2) -> void:
 	var s := _find(n); if s == null: return
 	var p := AudioStreamPlayer.new(); p.stream = s; p.bus = bus; p.volume_db = -50; add_child(p); d[n] = p; p.finished.connect(p.play); if on: p.play()
 	p.create_tween().tween_property(p, "volume_db", db, fade)
+## The part of town you are standing in, under the weather. One at a time, crossed over slowly; db moves with doors and roofs.
+func place(n: String, db := -12.0) -> void:
+	for k: String in near.keys(): if k != n: var o: AudioStreamPlayer = near[k]; near.erase(k); var w := o.create_tween(); w.tween_property(o, "volume_db", -50, 3.0); w.tween_callback(o.queue_free)
+	near_n = n; if n == "": return
+	if not near.has(n):
+		var s := _find(n); if s == null: return
+		var p := AudioStreamPlayer.new(); p.stream = s; p.bus = "SFX"; p.volume_db = -50; add_child(p); near[n] = p; p.finished.connect(p.play); if on: p.play()
+	if absf(float(near[n].get_meta("db", -99.0)) - db) > .5: near[n].set_meta("db", db); near[n].create_tween().tween_property(near[n], "volume_db", db, 2.0)

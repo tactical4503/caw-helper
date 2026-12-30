@@ -23,8 +23,14 @@ func _init() -> void:
 static var made := {}; static var lock := Mutex.new()
 static func sew(r: Dictionary) -> Dictionary:
 	lock.lock(); var b := BodyBuilder.new(r); var o: Dictionary = b.build(); lock.unlock(); o.bb = b; return o
+static var reg := Mutex.new()
+static func have(k: String) -> Dictionary: reg.lock(); var o: Dictionary = made.get(k, {}); reg.unlock(); return o
+static func keep(r: Dictionary) -> Dictionary: # the same person is only sewn once; change one stitch and they are somebody else
+	if not r.has("_key"): return sew(r)
+	var h := r.hash(); var o := have(r._key); if o.get("h", 0) == h: return o
+	o = sew(r); o.h = h; reg.lock(); made[r._key] = o; reg.unlock(); return o
 func set_recipe(r: Dictionary) -> void:
-	recipe = r; var o: Dictionary = made[r._key] if r.has("_key") and made.has(r._key) else sew(r); bb = o.bb; joints = o.joints; tris = o.tris; persona = r.get("persona", {}).get("move", "plain")
+	recipe = r; var o: Dictionary = keep(r); bb = o.bb; joints = o.joints; tris = o.tris; persona = r.get("persona", {}).get("move", "plain")
 	for i in BodyBuilder.BONES: var p: int = BodyBuilder.PARENT[i]; sk.set_bone_rest(i, Transform3D(Basis.IDENTITY, joints[i] - (joints[p] if p >= 0 else Vector3.ZERO)))
 	sk.reset_bone_poses(); var skin := sk.create_skin_from_rest_transforms(); mi.mesh = o.mesh; mi.skin = skin
 	if human_shadow.is_empty(): sh.mesh = o.mesh; sh.skin = skin

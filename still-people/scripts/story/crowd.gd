@@ -9,7 +9,10 @@ var town: Town; var st: Story; var level: Level; var p: Player; var W: Walks; va
 var log := {spawn_seen = 0, gone_seen = 0, stuck = 0, late = 0, arrive = 0, legs = 0, nopath = 0, hop = 0} # what the day-long test reads
 static var job: Thread
 static func sew_all() -> void: # called while the title is up; a couple of seconds of somebody else's processor
-	if job == null: job = Thread.new(); job.start(func() -> void: for id: String in Locals.all(): var o := CharacterModel.sew(Locals.recipe(id)); CharacterModel.made[id] = o)
+	if job == null: job = Thread.new(); job.start(_sewing)
+static func _sewing() -> void:
+	for id: String in Locals.all(): CharacterModel.keep(Locals.recipe(id))
+	for id: String in Folk.all(): CharacterModel.keep(Cast.keyed(id))
 func _exit_tree() -> void: clear()
 func clear() -> void:
 	for id: String in R: _fold(id)
@@ -73,7 +76,7 @@ func _here(r: Dictionary) -> Vector3:
 	if r.n == null: return r.pos
 	return (r.n as NPC).seat[-1] if (r.n as NPC).seat.size() else (r.n as NPC).global_position
 func _go(r: Dictionary, from: Vector3) -> void:
-	_leave(r); var q: Array = r.plan[r.i].sp[r.k]; var to := _place(r, q); r.at = false; r.stuck = 0.0; log.legs += 1; r.lk = 0
+	_leave(r); var q: Array = r.plan[r.i].sp[r.k]; var to := _place(r, q); r.at = false; r.stuck = 0.0; log.legs += 1; budget -= 1; r.lk = 0
 	r.leg = W.route(from, to, r.side); if r.leg.size() < 2: log.nopath += 1; r.leg = PackedVector3Array([from, to])
 	r.goal = to; if r.n: _tell(r)
 func _tell(r: Dictionary) -> void: # hand the body its orders
@@ -114,14 +117,15 @@ func _process(d: float) -> void:
 	var dt := .25 - t; t = .25; if not _start(): return
 	var h := hour(); if absf(h - last_h) > .4 and not (last_h > 28.5 and h < 5.5): settle(); return
 	if today() != day: _roll(h)
-	last_h = h; var u := Time.get_ticks_usec(); for id: String in R: _live(R[id], dt, h)
+	last_h = h; budget = 3; var u := Time.get_ticks_usec(); for id: String in R: _live(R[id], dt, h)
 	if Clockwork.on: Clockwork.add("crowd_live", u); u = Time.get_ticks_usec()
 	_bodies(false); if Clockwork.on: Clockwork.add("crowd_bodies", u); u = Time.get_ticks_usec()
 	_chatter(dt); if Clockwork.on: Clockwork.add("crowd_chatter", u)
 func _live(r: Dictionary, dt: float, h: float) -> void:
 	if r.n and (not is_instance_valid(r.n) or r.n.dead): r.n = null
 	var n: NPC = r.n; if n and (n.scripted or n.frozen or n.mind != "routine"): return
-	if r.i + 1 < r.plan.size() and h >= r.plan[r.i + 1].h:
+	if budget <= 0: pass # a whole street does not step off the kerb in the same instant
+	elif r.i + 1 < r.plan.size() and h >= r.plan[r.i + 1].h:
 		if not r.at and r.i >= 0: log.late += 1
 		r.i += 1; _begin(r); return
 	if r.i < 0 or r.gone: return
@@ -137,6 +141,7 @@ func _live(r: Dictionary, dt: float, h: float) -> void:
 	r.dw -= dt; if S.away: if n == null or _unseen(r.pos): r.gone = true; _fold(r.id)
 	if r.gone or r.dw > 0 or S.sp.size() < 2 or S.away: return
 	if S.once and r.k == S.sp.size() - 1: return
+	if budget <= 0: return
 	r.k = (r.k + 1) % S.sp.size(); _go(r, _here(r))
 func _arrive(r: Dictionary, q: Array) -> void:
 	r.at = true; r.dw = q[3]; r.leg = PackedVector3Array(); log.arrive += 1; r.zone = level.zone_at(r.pos)
@@ -152,6 +157,8 @@ func _unstick(r: Dictionary, dt: float) -> void:
 	r.stuck += dt; if r.stuck < 3.0: return
 	if Clockwork.on: print("STUCK %s at %s leg %d/%d next %s goal %s mark %s lite %s hits %s" % [r.id, n.global_position.snappedf(.1), n.lk, n.leg.size(), n.leg[n.lk].snappedf(.1) if n.lk < n.leg.size() else "-", r.goal.snappedf(.1), r.mark, n.lite, range(n.get_slide_collision_count()).map(func(i: int) -> String: var o: Object = n.get_slide_collision(i).get_collider(); return str(o.title) if o is NPC else o.get_class() if o else "?")])
 	r.stuck = 0.0; log.stuck += 1; n.repath = 0; r.tries = int(r.get("tries", 0)) + 1
+	r.float = Time.get_ticks_msec() + 3500 # a tight step or a gatepost: for a few seconds they follow the line of the path and nothing else
+	if r.tries % 3 == 1: n.lite = true; return
 	if n.lk < n.leg.size() - 1: n.lk += 1
 	if r.tries % 3 == 0 and _unseen(n.global_position): log.hop += 1; var c := NavigationServer3D.map_get_closest_point(W.map, r.goal if n.lk >= n.leg.size() - 1 else n.leg[n.lk]); n.global_position = c + Vector3.UP * .05 # nobody saw
 	elif r.tries % 3 == 2: r.leg = W.route(n.global_position, r.goal, 0.0); if r.leg.size() > 1: n.leg = r.leg.duplicate(); n.lk = 0
@@ -172,16 +179,17 @@ func _bodies(now: bool) -> void:
 		if r.n:
 			have += 1; var n: NPC = r.n; if n.scripted or n.frozen: continue
 			if q > far + 12.0 and _unseen(r.pos) or q > far + 30.0: _fold(id); have -= 1; continue
-			n.lite = q > (NEAR + 3.0 if n.lite else NEAR + 6.0); n.model.step_rate = 15 if q < 16 else 10 if q < 34 else 7; var hm := level.home_at(n.global_position); n.model.visible = hm == "" or level.homes[hm].get("on", false)
-		elif not r.gone and q < far and CharacterModel.made.has(id): L.append([q if r.zone == "out" else q * 1.8 + 6.0, id])
+			n.lite = q > (NEAR + 3.0 if n.lite else NEAR + 6.0) or Time.get_ticks_msec() < int(r.get("float", 0)); n.model.step_rate = 15 if q < 16 else 10 if q < 34 else 7; var hm := level.home_at(n.global_position); n.model.visible = hm == "" or level.homes[hm].get("on", false)
+		elif not r.gone and q < far and CharacterModel.have(id).size() > 0: L.append([q if r.zone == "out" else q * 1.8 + 6.0, id])
 	L.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0]); var made := 0
 	for q: Array in L:
 		if have >= MOST or made >= (99 if now else 2): break
 		var r: Dictionary = R[q[1]]; var far_ := c.distance_to(r.pos) > HAZE; if not now and not far_ and not _unseen(r.pos): continue # they will come round a corner like anybody else
-		_embody(r); if far_ and not now: _fade(r.n)
+		var u := Time.get_ticks_usec(); _embody(r); if Clockwork.on: Clockwork.add("embody", u)
+		if far_ and not now: _fade(r.n)
 		have += 1; made += 1
 func _embody(r: Dictionary) -> void:
-	var n := NPC.new(); var id: String = r.id; var y := 0.0; n.make("res", "l_" + id, {_key = id}.merged(CharacterModel.made[id].bb.r), r.pos + Vector3.UP * .05, y, level); r.n = n; n.title = r.d.n; n.set_meta("local", id); if r.d.has("kid"): n.set_meta("kid", true)
+	var n := NPC.new(); var id: String = r.id; var y := 0.0; n.make("res", "l_" + id, CharacterModel.have(id).bb.r, r.pos + Vector3.UP * .05, y, level); r.n = n; n.title = r.d.n; n.set_meta("local", id); if r.d.has("kid"): n.set_meta("kid", true)
 	n.talk_label = r.d.n if Game.flag("met_l_" + id) else ("a child" if r.d.has("kid") and r.d.age < 13 else "a neighbour"); n.on_talk = func(x: NPC) -> void: chat(x, id)
 	level.add_child(n); n.lite = p.global_position.distance_to(r.pos) > NEAR; if ready_ and last_h >= 0 and p.global_position.distance_to(r.pos) <= HAZE and not _unseen(r.pos): log.spawn_seen += 1
 	_tell(r); if not r.at and r.lk < r.leg.size(): var v: Vector3 = r.leg[r.lk] - r.pos; n.facing = atan2(-v.x, -v.z)
@@ -192,15 +200,15 @@ func _fold(id: String) -> void:
 	var r: Dictionary = R[id]; if r.n and is_instance_valid(r.n): log.gone_seen += 1 if ready_ and r.n.model.visible and not _unseen(r.n.global_position) else 0; r.pos = _here(r); r.lk = r.n.lk; r.n.queue_free()
 	r.n = null; if r.dog and is_instance_valid(r.dog): r.dog.queue_free()
 	r.dog = null
-func awake(lot: String) -> bool: # is anybody up in there
-	for id: String in R: var r: Dictionary = R[id]; if r.d.home == lot and r.at and r.i >= 0 and not r.plan[r.i].zz and (r.zone as String).begins_with(lot + "_"): return true
-	return false
-func open(lot: String) -> bool: # or at work in there
-	for id: String in R: var r: Dictionary = R[id]; if r.at and (r.zone as String).begins_with(lot + "_") and r.i >= 0 and not r.plan[r.i].zz: return true
-	return false
+var _lit := {}; var _lit_at := -9999
+func awake(lot: String) -> bool: # is anybody up in there, living or working; one count for the whole town, good for half a second
+	if Time.get_ticks_msec() - _lit_at > 500:
+		_lit = {}; _lit_at = Time.get_ticks_msec(); for id: String in R: var r: Dictionary = R[id]; if r.at and r.i >= 0 and r.zone != "out" and not r.plan[r.i].zz: _lit[(r.zone as String).get_slice("_", 0)] = true
+	return _lit.has(lot)
 # ---------------------------------------------------------------- manners
 func _chatter(dt: float) -> void:
-	ch_t -= dt; hi_t -= dt; if st.talking or not p.control: return
+	ch_t -= dt; hi_t -= dt; act_t -= dt; if act_t <= 0: _work_noise()
+	if st.talking or not p.control: return
 	var N := []; for id: String in R: if R[id].n and R[id].n.global_position.distance_to(p.global_position) < 13 and R[id].n.mind == "routine": N.append(R[id])
 	if ch_t <= 0:
 		ch_t = randf_range(5.5, 10.0); for r: Dictionary in N:
@@ -213,6 +221,12 @@ func _chatter(dt: float) -> void:
 			if n.lite or not n._sight(p, 4.5, 60) or town.hour() < 6 or r.get("hi", -9.0) > hour() - 1.0: continue
 			r.hi = hour(); hi_t = 9.0; if n.model.clip == "": n.model.play("wave")
 			n.say(_hello(r), 2.4); break
+const NOISE := {hammer = ["act_hammer", -9, .7], sweep = ["act_sweep", -11, .9], water = ["act_water", -13, 1.4], hoop = ["act_ball", -8, 1.0], strum = ["act_strum", -7, 1.8]}; var act_t := 1.0; var budget := 3; var act_i := 0
+func _work_noise() -> void: # you hear what people are doing before you see it
+	act_t = .45; for id: String in R:
+		var r: Dictionary = R[id]; if r.n == null or not r.at or r.i < 0 or r.pos.distance_to(p.global_position) > 26: continue
+		var q: Array = NOISE.get(r.plan[r.i].sp[r.k][1], []); if q.size() and Time.get_ticks_msec() > int(r.get("noise", 0)): r.noise = Time.get_ticks_msec() + int(q[2] * 1000.0 * randf_range(.85, 1.2)); Sfx.play(q[0], r.pos + Vector3.UP, q[1])
+		if r.dog and is_instance_valid(r.dog) and randf() < .012: Sfx.play("act_bark", r.dog.global_position, -8)
 func _hello(r: Dictionary) -> String:
 	if Game.flag("met_l_" + r.id): return ["You again. Good.", "Still here, then.", "Mind how you go."][randi() % 3]
 	return {dawn = ["Morning.", "Early for you people."], day = ["Afternoon.", "Hot enough?", "You're from the Office."], dusk = ["Evening.", "Getting dark earlier. Earlier than it should."], night = ["Go home, love.", "Who's that?"]}[level.time][randi() % 2]

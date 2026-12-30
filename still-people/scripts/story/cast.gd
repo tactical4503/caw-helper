@@ -24,6 +24,7 @@ static func get_(id: String) -> Dictionary:
 		"watch": return mk("The Watcher", {height = .6, fat = -.6, shoulders = -.4, neck_len = .9, arm_len = .4}, "#9aa89a", ["", "#000000"], "eye_wide", "mouth_flat", {outer = P("housecoat", "#a598b9", "#5e4678", "stripe_v"), top = P("turtleneck", "#2a2830"), bottom = P("tights", "#5e4678"), shoe = P("slipper", "#a598b9", "", "quilt"), m_shell = P("shell_slats", "#c8bcd8", "#7a6a90", "enamel", {scl = [1.2, 1.25, 1.2]}), m_lens = P("lens_glass", "", "#e8f0c0", "", {scl = [1.2, 1.2, 1]})}, "rigid")
 	var f := Folk.rec(id); return f if f.size() else Recipe.presets()["Relief"]
 const SHADOW := {coat = "coat_h", pin = "pin_h", watch = "vale", bell = "alma"}
+static func keyed(id: String) -> Dictionary: var r := get_(id).duplicate(); r._key = "cast_" + id; return r
 static func npc(kind: String, id: String, rec: String, p: Vector3, y: float, l: Level) -> NPC:
 	var n = NPC.new(); if SHADOW.has(rec): n.model.human_shadow = get_(SHADOW[rec])
-	return n.make(kind, id, get_(rec), p, y, l)
+	return n.make(kind, id, keyed(rec), p, y, l)

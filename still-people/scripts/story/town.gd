@@ -106,13 +106,14 @@ func _face(mark: String, id: String) -> float: # toward the wall if there is one
 	return float((id + mark).hash() % 628) / 100.0
 func home_awake(h: String) -> bool:
 	if h == "b10": return happen.state("move", crowd.today()) != "" or s().day > happen.start() # they are always up
-	if Plan.LOTS.has(h) and Plan.LOTS[h].has("k"): return crowd.awake(h) or crowd.open(h) or h in ["apt1", "apt2", "apt3"]
+	if Plan.LOTS.has(h) and Plan.LOTS[h].has("k"): return crowd.awake(h) or h in ["apt1", "apt2", "apt3"]
 	for id: String in Folk.D: if Folk.D[id].home == h: var L := place_of(id); if L.size() and L[0][0].begins_with(h + "_") and L[0][1] != "bed": return true
 	return false
 func _windows() -> void:
 	var dark = level.time in ["night", "dusk"] and not mem().get("blackout", false); for h: String in level.homes: if level.homes[h].glass.size(): level.lights_on(h, dark and (home_awake(h) or h == "k" or (h == "t" and Game.flag("den_tree"))))
 func _tick(d: float) -> void:
 	_people(); if randf() < .1: _windows()
+	_place()
 	if escort and is_instance_valid(escort): _escort()
 	if duel and is_instance_valid(duel): _duel()
 	if race and is_instance_valid(race): _race()
@@ -122,6 +123,9 @@ func _tick(d: float) -> void:
 	for id: String in here: # they know you, or have decided they do
 		var n: NPC = here[id]; if not told.get(id, false) and n.seat.is_empty() and Game.flag("met_" + id) and not st.talking and n.mind == "routine" and n._sight(p, 5.0, 70): told[id] = true; n.say(_hello(id), 2.8); break
 	if level.chatter.size(): level.chatter[1] -= d; if level.chatter[1] <= 0: level.chatter = []
+func _place() -> void: # each part of town has its own way of being quiet
+	var out_ := p.zone == "out"; var d := Plan.district(p.global_position); var n: String = {birch = "alder"}.get(d, d); if level.time == "night" and n in ["alder", "orchard", "commons"] or level.time == "dusk" and n == "alder": n = "night"
+	Sfx.place("place_" + n if not supper.on and not Game.rehearsal else "", (-11.0 if level.time != "dusk" else -13.0) if out_ else -26.0)
 func _hello(id: String) -> String:
 	var b := bond(id); var tr: Array = Recipe.traits(s().recipe); if b < 0: return ["Keep walking.", "Not today.", "I've nothing to say to the Office."][absi(id.hash()) % 3]
 	if randi() % 3 == 0 and tr.size(): return "New look? No. Same %s." % str(tr[randi() % mini(3, tr.size())]).trim_prefix("a ").trim_prefix("an ")
