@@ -5,10 +5,10 @@ extends RefCounted
 const INK := Color("#0d0a11"); const NIGHT := Color("#17131f"); const SLATE := Color("#262033"); const BONE := Color("#ece4d0"); const ASH := Color("#a0968e"); const STAMP := Color("#d8432b"); const SODIUM := Color("#eaa83a"); const PHONE := Color("#74c8b4"); const VIOLET := Color("#9a88cc"); const LINE := Color("#ece4d033")
 ## role = [face, size, tracking px, colour, capitals]
 const ROLE := {
-	title = ["mincho", 54, 0, BONE, false], name = ["mincho", 34, 1, BONE, false], heading = ["mincho", 28, 0, BONE, false], sub = ["mincho", 20, 0, BONE, false],
+	title = ["mincho", 54, 0, BONE, false], name = ["mincho", 34, 1, BONE, false], heading = ["mincho", 28, 0, BONE, false], sub = ["mincho", 21, 0, BONE, false],
 	boss = ["caps", 54, 5, BONE, true], place = ["caps", 66, 7, BONE, true], numeral = ["caps", 40, 2, SODIUM, true],
-	body = ["read", 17, 0, BONE, false], speech = ["read", 20, 0, BONE, false], small = ["read", 14, 0, ASH, false], label = ["bold", 13, 1, SODIUM, false], item = ["bold", 15, 0, BONE, false], note = ["bold", 15, 0, BONE, false], warn = ["bold", 17, 0, STAMP, false],
-	stat = ["dots", 16, 0, BONE, false], wire = ["dots", 24, 1, PHONE, false], tiny = ["dots", 12, 0, ASH, false]}
+	body = ["read", 18, 0, BONE, false], speech = ["read", 20, 0, BONE, false], small = ["read", 16, 0, ASH, false], label = ["bold", 15, 1, SODIUM, false], item = ["bold", 17, 0, BONE, false], note = ["bold", 17, 0, BONE, false], warn = ["bold", 17, 0, STAMP, false],
+	stat = ["dots", 16, 0, BONE, false], wire = ["dots", 24, 1, PHONE, false], tiny = ["dots", 14, 0, ASH, false]}
 const SAFE := 24.0
 static var th: Theme; static var face := {}; static var _var := {}; static var body: Font; static var bold: Font; static var mono: Font; static var big: Font; static var caps: Font
 static func _load() -> void:
@@ -28,7 +28,7 @@ static func text(role: String, t: String, wrap := false, col := Color.TRANSPAREN
 	else: l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	return l
 static func label(t: String, size := 15, col := BONE, f: Font = null, wrap := false) -> Label:
-	_load(); var l := Label.new(); l.text = t; l.add_theme_font_size_override("font_size", fs(size)); l.add_theme_color_override("font_color", col); if f: l.add_theme_font_override("font", f)
+	_load(); var l := Label.new(); l.text = t; l.add_theme_font_size_override("font_size", fs(maxi(size, 14) + (1 if size < 16 else 0))); l.add_theme_color_override("font_color", col); if f: l.add_theme_font_override("font", f)
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 static func head(t: String, size := 28, col := BONE) -> Label: return text("heading", t, false, col, size)
@@ -41,9 +41,9 @@ static func box(kind: String, _m := 12.0, pad := 14.0) -> StyleBox:
 		"paper": var s := StyleBoxTexture.new(); s.texture = load("res://assets/tex/ui_form.webp"); s.set_content_margin_all(pad); return s
 	var s := flat(Color(INK, .93), LINE, 1, pad); s.set_content_margin_all(pad); return s
 static func theme() -> Theme:
-	_load(); var t := Theme.new(); th = t; t.default_font = body; t.default_font_size = fs(15); t.set_color("font_color", "Label", BONE)
+	_load(); var t := Theme.new(); th = t; t.default_font = body; t.default_font_size = fs(16); t.set_color("font_color", "Label", BONE)
 	for ty in ["Button", "OptionButton", "CheckButton", "CheckBox"]:
-		t.set_font("font", ty, bold); t.set_font_size("font_size", ty, fs(15)); for q: Array in [["font_color", BONE], ["font_hover_color", INK], ["font_focus_color", BONE], ["font_pressed_color", BONE], ["font_hover_pressed_color", BONE], ["font_disabled_color", Color(BONE, .32)]]: t.set_color(q[0], ty, q[1])
+		t.set_font("font", ty, bold); t.set_font_size("font_size", ty, fs(16)); for q: Array in [["font_color", BONE], ["font_hover_color", INK], ["font_focus_color", BONE], ["font_pressed_color", BONE], ["font_hover_pressed_color", BONE], ["font_disabled_color", Color(BONE, .32)]]: t.set_color(q[0], ty, q[1])
 		t.set_stylebox("normal", ty, edge(Color(SLATE, .55), "bottom", LINE)); t.set_stylebox("hover", ty, flat(BONE)); t.set_stylebox("pressed", ty, edge(Color("#8e2718"), "left", STAMP, 4)); t.set_stylebox("hover_pressed", ty, edge(Color("#a83420"), "left", BONE, 4)); t.set_stylebox("disabled", ty, edge(Color(SLATE, .2), "bottom", Color(LINE, .1))); t.set_stylebox("focus", ty, _focus())
 	t.set_stylebox("panel", "PanelContainer", box("ink")); t.set_stylebox("panel", "PopupPanel", box("ink")); t.set_stylebox("slider", "HSlider", flat(Color(BONE, .22), Color.TRANSPARENT, 0, 1)); t.set_stylebox("grabber_area", "HSlider", flat(STAMP, Color.TRANSPARENT, 0, 1)); t.set_stylebox("grabber_area_highlight", "HSlider", flat(SODIUM, Color.TRANSPARENT, 0, 1)); t.set_icon("grabber", "HSlider", _grab(BONE)); t.set_icon("grabber_highlight", "HSlider", _grab(SODIUM)); t.set_stylebox("focus", "HSlider", _focus())
 	t.set_stylebox("normal", "LineEdit", edge(Color(INK, .9), "bottom", SODIUM, 1)); t.set_color("font_color", "LineEdit", BONE); t.set_color("font_placeholder_color", "LineEdit", ASH); t.set_stylebox("focus", "LineEdit", _focus()); t.set_color("caret_color", "LineEdit", STAMP); t.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())
@@ -56,7 +56,7 @@ static func _grab(c: Color) -> ImageTexture: var i := Image.create(6, 18, false,
 static func _tick(on: bool) -> ImageTexture: # a punched card: the hole is filled when it is on
 	var i := Image.create(30, 14, false, Image.FORMAT_RGBA8); i.fill(Color(BONE, .16)); i.fill_rect(Rect2i(15 if on else 2, 2, 13, 10), SODIUM if on else Color(BONE, .45)); return ImageTexture.create_from_image(i)
 static func button(t: String, fn: Callable, w := 0.0, toggle := false) -> Button:
-	var b := Button.new(); b.text = t; b.custom_minimum_size = Vector2(w, 28); b.toggle_mode = toggle; b.pressed.connect(func() -> void: Sfx.play("ui_ok"); fn.call()); b.focus_entered.connect(func() -> void: Sfx.play("ui_move", null, -8)); b.mouse_entered.connect(func() -> void: Sfx.play("ui_move", null, -14)); return b
+	var b := Button.new(); b.text = t; b.custom_minimum_size = Vector2(w, 30); b.toggle_mode = toggle; b.pressed.connect(func() -> void: Sfx.play("ui_ok"); fn.call()); b.focus_entered.connect(func() -> void: Sfx.play("ui_move", null, -8)); b.mouse_entered.connect(func() -> void: Sfx.play("ui_move", null, -14)); return b
 ## an index entry: big serif line, no box, slides out when chosen
 static func entry(t: String, fn: Callable, size := 24, on := false) -> Button:
 	var b := button(t, fn, 0, false); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_override("font", font("heading")); b.add_theme_font_size_override("font_size", fs(size)); b.add_theme_color_override("font_color", BONE if on else Color(BONE, .62)); b.add_theme_color_override("font_hover_color", SODIUM); b.add_theme_color_override("font_focus_color", SODIUM if not on else BONE)
@@ -76,8 +76,10 @@ static func slider(name: String, lo: float, hi: float, val: float, fn: Callable,
 	var h := hb(6); var l := label(name, 14); l.custom_minimum_size.x = w; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; h.add_child(l); var s := HSlider.new(); s.min_value = lo; s.max_value = hi; s.step = step; s.value = val; grow(s); s.size_flags_vertical = Control.SIZE_SHRINK_CENTER; s.custom_minimum_size = Vector2(80, 20); h.add_child(s); var v := label(_num(val, step), 13, SODIUM, mono); v.custom_minimum_size.x = 38; v.visible = show; h.add_child(v); s.value_changed.connect(func(x: float) -> void: v.text = _num(x, step); fn.call(x)); s.name = "S"; h.set_meta("slider", s)
 	s.gui_input.connect(func(e: InputEvent) -> void: if e is InputEventMouseButton and e.double_click: s.value = clampf(0.0, lo, hi)); return h
 static func _num(x: float, step: float) -> String: return str(int(x)) if step >= 1 else "%.2f" % x
-static func icon(n: String, sz := 40) -> TextureRect: var t := pic(Lib.icon(n), Vector2(sz, sz)); t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; return t
+static func icon(n: String, sz := 40) -> TextureRect: var t := pic(Lib.icon(n), Vector2(sz, sz)); t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if Lib.card_names.has(n) else CanvasItem.TEXTURE_FILTER_NEAREST; return t
 static func pic(x: Texture2D, sz: Vector2, cover := false) -> TextureRect: var t := TextureRect.new(); t.texture = x; t.custom_minimum_size = sz; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if cover else TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; return t
+## what a control does, in a sentence. The bar at the foot of every screen reads it out when the control is chosen or pointed at
+static func help(c: Control, t: String) -> Control: c.set_meta("help", t); return c
 static func clear(n: Node) -> void: for c in n.get_children(): n.remove_child(c); c.queue_free()
 static func full(c: Control) -> Control: c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); return c
 static func at(c: Control, l: float, t: float, r: float, b: float) -> Control: full(c); c.offset_left = l; c.offset_top = t; c.offset_right = -r; c.offset_bottom = -b; return c
@@ -95,7 +97,6 @@ class Sheet extends Control:
 		else:
 			var x := art; var z := x.get_size() * maxf(size.x / x.get_width(), size.y / x.get_height()); draw_texture_rect(x, Rect2((size - z) / 2, z), false)
 		var c := Color(Ui.BONE, .45 * t); for p: Vector2 in [Vector2(12, 12), Vector2(size.x - 12, 12), Vector2(12, size.y - 12), Vector2(size.x - 12, size.y - 12)]: draw_line(p - Vector2(5, 0), p + Vector2(5, 0), c); draw_line(p - Vector2(0, 5), p + Vector2(0, 5), c)
-		draw_string(Ui.mono, Vector2(26, size.y - 8), form, 0, -1, 12, Color(Ui.ASH, .8 * t)); draw_string(Ui.mono, Vector2(size.x - 226, size.y - 8), side, HORIZONTAL_ALIGNMENT_RIGHT, 200, 12, Color(Ui.ASH, .8 * t))
 ## A rubber stamp, set slightly wrong.
 class Mark extends Control:
 	var txt := ""; var col := Ui.STAMP; var sz := 22; var tilt := -.06
@@ -103,11 +104,11 @@ class Mark extends Control:
 	func _draw() -> void:
 		var w := custom_minimum_size; draw_set_transform(w / 2, tilt); draw_rect(Rect2(-w / 2 + Vector2(3, 5), w - Vector2(6, 10)), Color(col, .85), false, 2); draw_rect(Rect2(-w / 2 + Vector2(6, 8), w - Vector2(12, 16)), Color(col, .4), false, 1); draw_string(Ui.bold, Vector2(-w.x / 2 + 13, sz * .34), txt, 0, -1, sz, Color(col, .92))
 		for i in 26: var q := Vector2(fposmod(sin(i * 12.9) * 4375.5, 1.0) * w.x, fposmod(sin(i * 78.2) * 943.5, 1.0) * w.y) - w / 2; draw_rect(Rect2(q, Vector2(2 + i % 3, 1)), Color(Ui.INK, .7))
-## five punched holes
+## five punched holes. was: what it is being compared with; a hole gained is green, a hole lost is red
 class Pips extends Control:
-	var n := 0; var of := 5
-	func _init(v := 0, m := 5) -> void: n = v; of = m; custom_minimum_size = Vector2(m * 16, 14); size_flags_vertical = SIZE_SHRINK_CENTER
-	func _draw() -> void: for i in of: draw_rect(Rect2(i * 16, 1, 11, 11), Ui.SODIUM if i < n else Color(Ui.BONE, .16))
+	var n := 0; var of := 5; var was := -1
+	func _init(v := 0, m := 5, w := -1) -> void: n = v; of = m; was = w; custom_minimum_size = Vector2(m * 16, 14); size_flags_vertical = SIZE_SHRINK_CENTER
+	func _draw() -> void: for i in of: draw_rect(Rect2(i * 16, 1, 11, 11), (Ui.PHONE if was >= 0 and i >= was else Ui.SODIUM) if i < n else (Color(Ui.STAMP, .75) if i < was else Color(Ui.BONE, .16)))
 ## -5..5 either side of a centre line
 class Balance extends Control:
 	var n := 0; var lab := ["", ""]
@@ -115,3 +116,26 @@ class Balance extends Control:
 	func _draw() -> void:
 		var w := size.x; var c := w / 2; draw_string(Ui.body, Vector2(0, 13), lab[0], 0, -1, Ui.fs(14), Ui.ASH if n >= 0 else Ui.STAMP); draw_string(Ui.body, Vector2(c, 13), lab[1], HORIZONTAL_ALIGNMENT_RIGHT, c, Ui.fs(14), Ui.ASH if n <= 0 else Ui.PHONE)
 		draw_rect(Rect2(0, 22, w, 2), Color(Ui.BONE, .2)); draw_rect(Rect2(c - 1, 17, 2, 12), Ui.BONE); var x := c / 5 * n; if n: draw_rect(Rect2(minf(c, c + x), 20, absf(x), 6), Ui.PHONE if n > 0 else Ui.STAMP)
+
+## The foot of every screen: what you are looking at, what the thing under your hand does, and the way back.
+class Foot extends Control:
+	var page := ""; var tip := ""; var keys: Array = []; var a := 0.0; const H := 32.0; var _over: Control; var _foc: Control; var _src: Control
+	func _init() -> void: mouse_filter = MOUSE_FILTER_IGNORE; Ui.full(self); anchor_top = 1; offset_top = -H; visible = false
+	static func find(c: Control, stop: Node) -> String:
+		var n: Node = c
+		while n and n != stop:
+			if n.has_meta("help"): return n.get_meta("help")
+			n = n.get_parent()
+		return ""
+	func _process(_d: float) -> void:
+		if not visible: return
+		var v := get_viewport(); var o := v.gui_get_hovered_control(); var f := v.gui_get_focus_owner(); if o != _over: _over = o; if o and find(o, get_parent()) != "": _src = o
+		if f != _foc: _foc = f; _src = f
+		var x := find(_src, get_parent()) if is_instance_valid(_src) and _src.is_inside_tree() else ""; if x != tip: tip = x; queue_redraw()
+	func say(p: String, k: Array) -> void: page = p; keys = k; tip = ""; _src = null; queue_redraw()
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(Ui.INK, .9)); draw_line(Vector2.ZERO, Vector2(size.x, 0), Color(Ui.BONE, .22), 1); var x := size.x - 22; var z := Ui.fs(15); var y := H / 2 + z * .36
+		for i in range(keys.size() - 1, -1, -1):
+			var q: Array = keys[i]; var w := Ui.bold.get_string_size(q[1], 0, -1, z).x; x -= w; draw_string(Ui.bold, Vector2(x, y), q[1], 0, -1, z, Ui.BONE); var kw := maxf(Ui.mono.get_string_size(q[0], 0, -1, z).x + 10, 22); x -= kw + 7; draw_rect(Rect2(x, H / 2 - 10, kw, 20), Ui.BONE); draw_string(Ui.mono, Vector2(x + 5, y), q[0], 0, -1, z, Ui.INK); x -= 16
+		var s := tip if tip != "" else page; var mw := x - 26; var zz := Ui.fs(16); while zz > 11 and Ui.body.get_string_size(s, 0, -1, zz).x > mw: zz -= 1
+		draw_string(Ui.body, Vector2(24, H / 2 + zz * .36), s, 0, mw, zz, Ui.SODIUM if tip != "" else Ui.BONE)

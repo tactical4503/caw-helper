@@ -8,7 +8,7 @@ func _init() -> void:
 	for l: Label in [who, sub, txt, more]: l.add_theme_color_override("font_outline_color", Color(.03, .02, .05, .8)); l.add_theme_constant_override("outline_size", 6)
 func speak(name_: String, text: String) -> void:
 	id = People.id_of(name_); var P := People.get_(id); narr = name_ == ""; signal_ = id == "receiver"; tint = Color(P.col) if P.size() else (Ui.BONE if not narr else Ui.ASH); rate = P.get("rate", 58.0) if not narr else 46.0; line = text; full = text.length(); shown = 0; hold = 0; visible = true
-	var role := "wire" if signal_ else ("sub" if narr else "speech"); txt.add_theme_font_override("font", Ui.font(role)); txt.add_theme_font_size_override("font_size", Ui.fs(20 if signal_ else (21 if narr else 20))); txt.add_theme_color_override("font_color", Ui.PHONE if signal_ else Ui.BONE); txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if narr else HORIZONTAL_ALIGNMENT_LEFT; txt.material = mat if signal_ else null; mat.set_shader_parameter("amt", Cfg.v.flash)
+	var role := "wire" if signal_ else ("sub" if narr else "speech"); txt.add_theme_font_override("font", Ui.font(role)); txt.add_theme_font_size_override("font_size", Ui.fs((21 if narr else 20) * Cfg.v.sub)); txt.add_theme_color_override("font_color", Ui.PHONE if signal_ else Ui.BONE); txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if narr else HORIZONTAL_ALIGNMENT_LEFT; txt.material = mat if signal_ else null; mat.set_shader_parameter("amt", Cfg.v.flash)
 	who.get_parent().visible = not narr; who.text = "" if narr else (P.n if P.size() else name_); who.add_theme_color_override("font_color", tint); who.add_theme_font_override("font", Ui.font("wire" if signal_ else "name")); who.add_theme_font_size_override("font_size", Ui.fs(28 if signal_ else 32)); who.material = txt.material; sub.text = "" if P.is_empty() or not People.met(id) else P.t; _put(); _lay()
 func done() -> bool: return shown >= full
 func finish() -> void: shown = full; _put()
@@ -19,7 +19,7 @@ func _put() -> void:
 		txt.text = s + line.substr(n + 3); txt.visible_characters = n + 3; return
 	txt.text = line; txt.visible_characters = -1 if done() else int(shown)
 func _lay() -> void:
-	var W := size.x; var w := minf(W - 72, 760); custom_minimum_size = Vector2.ZERO; col.custom_minimum_size.x = w; txt.custom_minimum_size = Vector2(w, Ui.fs(24) * (2 if opts.get_child_count() == 0 else 1)); col.reset_size(); col.position = Vector2((W - w) / 2 if narr or W < 1000 else maxf(36, W / 2 - 420), size.y - col.get_combined_minimum_size().y - 22)
+	var W := size.x; var w := minf(W - 72, 760); custom_minimum_size = Vector2.ZERO; col.custom_minimum_size.x = w; txt.custom_minimum_size = Vector2(w, Ui.fs(24 * Cfg.v.sub) * (2 if opts.get_child_count() == 0 else 1)); col.reset_size(); col.position = Vector2((W - w) / 2 if narr or W < 1000 else maxf(36, W / 2 - 420), size.y - col.get_combined_minimum_size().y - 22)
 func _process(d: float) -> void:
 	show_a = move_toward(show_a, 1.0 if visible else 0.0, d * 6); if not visible: return
 	t += d; if not done():

@@ -9,14 +9,14 @@ var sh_actor: Shader = preload("res://shaders/actor.gdshader")
 var sh_shadow: Shader = preload("res://shaders/shadow.gdshader")
 var world_mat: ShaderMaterial
 var icons: Texture2D = preload("res://assets/tex/icons.png")
-var icon_names: Array = []
+var icon_names: Array = []; var card_names: Array = []; var cards: Texture2D = preload("res://assets/tex/cards.png")
 var eyes := {}                       # where each painted iris sits
 var _ink: Image; var _cov := {}      # the actor sheet on the CPU, for shapes that need to know where they are solid
 var _meshes := {}   # "gear/hat_cone" -> Array[Dictionary]
 
 func _init() -> void:
 	world_layers = _names("world"); actor_layers = _names("actor")
-	icon_names = JSON.parse_string(FileAccess.get_file_as_string("res://assets/tex/icons.json"))
+	icon_names = JSON.parse_string(FileAccess.get_file_as_string("res://assets/tex/icons.json")); card_names = JSON.parse_string(FileAccess.get_file_as_string("res://assets/tex/cards.json")); icon_names.append_array(card_names)
 	world_tex = _array(preload("res://assets/tex/world.png"), world_layers.size())
 	actor_tex = _array(preload("res://assets/tex/actor.png"), actor_layers.size())
 	world_mat = new_world_mat()
@@ -56,7 +56,9 @@ func cover(n: String) -> PackedByteArray:
 	_cov[n] = o; return o
 
 func icon(n: String) -> AtlasTexture:
-	var a := AtlasTexture.new(); a.atlas = icons; a.region = Rect2(maxi(icon_names.find(n), 0) * 64, 0, 64, 64); return a
+	var a := AtlasTexture.new(); var c := card_names.find(n); if c >= 0: a.atlas = cards; a.region = Rect2((c % 16) * 96, (c / 16) * 96, 96, 96); return a
+	if not icon_names.has(n): push_error("missing picture " + n)
+	a.atlas = icons; a.region = Rect2(maxi(icon_names.find(n), 0) * 64, 0, 64, 64); return a
 
 func wl(n: String) -> int:
 	if not world_layers.has(n): push_error("missing world layer " + n)

@@ -38,7 +38,7 @@ func _burn(r: Rect2, a: float) -> void:
 	var c := Color(Ui.INK, a); var z := Color(Ui.INK, 0); var m := r.size.x * .22; for q: Array in [[0.0, m, z, c], [m, r.size.x - m, c, c], [r.size.x - m, r.size.x, c, z]]: draw_polygon(PackedVector2Array([r.position + Vector2(q[0], 0), r.position + Vector2(q[1], 0), r.position + Vector2(q[1], r.size.y), r.position + Vector2(q[0], r.size.y)]), PackedColorArray([q[2], q[3], q[3], q[2]]))
 func _mark(n: String, r: Rect2) -> void: marks[n] = r
 func _draw() -> void:
-	marks.clear(); var p = Game.player as Player; var W := size.x; var H := size.y; if not talking(): _news(W)
+	marks.clear(); var p = Game.player as Player; var W := size.x; var H := size.y; if not talking(): _news(W, H)
 	if p == null or muted: return
 	if talking(): return
 	var calm: float = [0.0, .4, 1.0][int(Cfg.v.hud_calm)]; _body(p, H, maxf(vis, 1.0 if p.hp < p.max_hp * .5 else calm)); _hands(p, W, H, maxf(maxf(vis, calm), clampf(tool_t, 0, 1))); _goal(); _speech(W, H); _place(H); _watch(W); _threats(p, W, H)
@@ -52,13 +52,14 @@ func _draw() -> void:
 func _goal() -> void:
 	var mode: int = Cfg.v.hud_goal; if goal == "" or mode == 2: return
 	var a := (clampf(goal_t, 0, 1) if mode == 0 else 1.0) * (1.0 - pursuit); if a <= .01: return
-	var f = Ui.font("note"); var z = Ui.fs(16); var h = f.get_multiline_string_size(goal, 0, 300, z).y; draw_rect(Rect2(26, 27, 3, h - 2), Color(Ui.SODIUM, a)); draw_multiline_string_outline(f, Vector2(38, 26 + f.get_ascent(z)), goal, 0, 300, z, -1, 5, Color(.03, .02, .05, .85 * a)); draw_multiline_string(f, Vector2(38, 26 + f.get_ascent(z)), goal, 0, 300, z, -1, Color(Ui.BONE, a)); _mark("goal", Rect2(24, 24, 316, h + 4))
+	var f = Ui.font("note"); var z = Ui.fs(17); var h = f.get_multiline_string_size(goal, 0, 300, z).y; draw_rect(Rect2(26, 27, 3, h - 2), Color(Ui.SODIUM, a)); draw_multiline_string_outline(f, Vector2(38, 26 + f.get_ascent(z)), goal, 0, 300, z, -1, 5, Color(.03, .02, .05, .85 * a)); draw_multiline_string(f, Vector2(38, 26 + f.get_ascent(z)), goal, 0, 300, z, -1, Color(Ui.BONE, a)); _mark("goal", Rect2(24, 24, 316, h + 4))
 # ---- top right
-func _news(W: float) -> void:
+func _news(W: float, H := 540.0) -> void:
 	if not Cfg.v.hud_news: return
 	var y := 26.0; for q: Dictionary in news.live:
-		var a := clampf(minf(q.t * 2, q.age * 5), 0, 1); var K: Array = Notices.KIND[q.kind]; var s := Notices.line(q); var pic: bool = q.icon != "" and Lib.icon_names.has(q.icon); var f := Ui.font("note"); var z := Ui.fs(15); var ts := f.get_multiline_string_size(s, 0, 250, z, 3); var x := W - 28 + (1 - a) * 18; var ix := 40.0 if pic else 0.0; var x0 := x - ts.x - ix; var hh := Ui.fs(12) + 2.0 if K[1] != "" else 0.0; var h := ts.y + hh + 2
-		_burn(Rect2(x0 - 50, y - 3, ts.x + ix + 74, h + 4), .5 * a); if K[1] != "": _txt(Vector2(x0, y + Ui.fs(10)), K[1], "tiny", Color(K[2], .95), 0, -1, 12, a)
+		if y > H * (.28 if prompt != "" else .6): break # never down into the middle of the view
+		var a := clampf(minf(q.t * 2, q.age * 5), 0, 1); var K: Array = Notices.KIND[q.kind]; var s := Notices.line(q); var pic: bool = q.icon != "" and Lib.icon_names.has(q.icon); var f := Ui.font("note"); var z := Ui.fs(16); var ts := f.get_multiline_string_size(s, 0, 250, z, 3); var x := W - 28 + (1 - a) * 18; var ix := 40.0 if pic else 0.0; var x0 := x - ts.x - ix; var hh := Ui.fs(14) + 2.0 if K[1] != "" else 0.0; var h := ts.y + hh + 2
+		_burn(Rect2(x0 - 50, y - 3, ts.x + ix + 74, h + 4), .5 * a); if K[1] != "": _txt(Vector2(x0, y + Ui.fs(12)), K[1], "tiny", Color(K[2], .95), 0, -1, 14, a)
 		if q.kind != "note": draw_line(Vector2(x0, y + h), Vector2(x, y + h), Color(K[2], (.5 + .5 * q.pop) * a), 1.0 + q.pop)
 		var o := Vector2(x0, y + hh + f.get_ascent(z)); draw_multiline_string_outline(f, o, s, 0, 250, z, 3, 5, Color(.03, .02, .05, .85 * a)); draw_multiline_string(f, o, s, 0, 250, z, 3, Color(Ui.STAMP.lightened(.2) if q.kind == "warn" else Ui.BONE, a)); if pic: draw_texture_rect(Lib.icon(q.icon), Rect2(x - 34, y, 34, 34), false, Color(1, 1, 1, a))
 		_mark("news%d" % int(y), Rect2(x0, y - 2, ts.x + ix, h + 4)); y += h + 9
@@ -78,7 +79,7 @@ func _body(p: Player, H: float, a: float) -> void:
 	if p.posture > 4: draw_rect(Rect2(x, y - 9, w * p.posture / p.max_posture, 3), Color(Ui.VIOLET, a))
 	_mark("body", Rect2(x - 3, y - 10, w + 50, 38)); if not Cfg.v.hud_sense or not (p.crouching or lid > .05): return
 	var nz := clampf(p.last_step_r / 10.0, 0, 1) if p.model.speed > .2 else 0.0; var o := Vector2(x + 7, y - 24); draw_circle(o, 8, Color(Ui.INK, .8)); draw_circle(o, 6, Color("#f0d890").lerp(Color("#20243c"), 1 - p.expo)); draw_arc(o, 8, 0, TAU, 18, Ui.ASH, 1); for i in 5: draw_rect(Rect2(x + 24 + i * 6, y - 18 - i * 3, 3, 3 + i * 3), Ui.BONE if nz * 5 > i + .3 else Color(Ui.ASH, .35))
-	_txt(Vector2(x + 60, y - 18), "In the light" if p.expo > .6 else ("Half lit" if p.expo > .3 else "In the dark"), "small", Color.TRANSPARENT, 0, -1, 13)
+	_txt(Vector2(x + 60, y - 18), "In the light" if p.expo > .6 else ("Half lit" if p.expo > .3 else "In the dark"), "small", Color.TRANSPARENT, 0, -1, 15)
 # ---- bottom right: one cell per thing in hand
 func _hands(p: Player, W: float, H: float, a: float) -> void:
 	if a <= .01: return
@@ -92,16 +93,16 @@ func _hands(p: Player, W: float, H: float, a: float) -> void:
 		if q[0] == "fork": for i in 3: draw_rect(Rect2(x + 4 + i * 10, y - 4, 7, 4), Color(Ui.INK, .8 * a)); draw_rect(Rect2(x + 4 + i * 10, y - 4, 7, 3), Color(q[2] if p.charges > i else Ui.ASH.darkened(.5), a))
 	var lw: String = Game.s.law; if Game.s.laws.has(lw): x -= 42; draw_texture_rect(Lib.icon(Laws.D[lw].icon), Rect2(x + 3, y - 38, 32, 32), false, Color(1, 1, 1, a * (1.0 if p.laws.ready_in(lw) <= 0 else .35))); var r = 1.0 - (p.laws.ready_in(lw) if lw != "replay" else p.echo_cd) / float(Laws.D[lw].cd); draw_rect(Rect2(x + 3, y - 4, 32, 3), Color(Ui.INK, .8 * a)); draw_rect(Rect2(x + 3, y - 4, 32 * clampf(r, 0, 1), 3), Color(Ui.VIOLET if r < 1 else Ui.PHONE, a))
 	x -= 46; var wp: String = Game.s.weapon; var tx: Texture2D = shell.main.item_pics.get(Game.WEAPONS[wp].mesh) if shell and not Lib.icon_names.has(wp) else Lib.icon(wp); if tx: draw_texture_rect(tx, Rect2(x, y - 40, 40, 40), false, col)
-	draw_line(Vector2(x, y + 4), Vector2(x1, y + 4), Color(Ui.BONE, .4 * a)); _txt(Vector2(x1 - 220, y + 4 + Ui.fs(13) + 2), Game.ITEMS[wp].n, "small", Color.TRANSPARENT, HORIZONTAL_ALIGNMENT_RIGHT, 220, 13, a); _mark("hands", Rect2(x, y - 40, x1 - x, 62))
+	draw_line(Vector2(x, y + 4), Vector2(x1, y + 4), Color(Ui.BONE, .4 * a)); _txt(Vector2(x1 - 220, y + 4 + Ui.fs(15)), Game.ITEMS[wp].n, "small", Color.TRANSPARENT, HORIZONTAL_ALIGNMENT_RIGHT, 220, 15, a); _mark("hands", Rect2(x, y - 40, x1 - x, 62))
 # ---- lower centre: subtitles, no box
 func _speech(W: float, H: float) -> void:
 	_top = H * .72; _low = 84.0; for n: String in marks: if n == "goal" or n.begins_with("news"): _low = maxf(_low, marks[n].end.y)
-	var y := H - (118.0 if boss and is_instance_valid(boss) and boss.mind == "chase" and not boss.dead else 84.0); var f = Ui.font("speech"); var z = Ui.fs(18); var mw := minf(620, W - 560) if W > 1100 else 520.0
+	var y := H - (118.0 if boss and is_instance_valid(boss) and boss.mind == "chase" and not boss.dead else 84.0); var f = Ui.font("speech"); var z = Ui.fs(19 * Cfg.v.sub); var mw := minf(620, W - 560) if W > 1100 else 520.0
 	for i in range(caps.size() - 1, -1, -1):
 		var q: Array = caps[i]; var a := clampf(q[2] * 3, 0, 1); var id := People.id_of(q[0]); var c = Color(People.D[id].col) if id != "" else Ui.ASH; var h = f.get_multiline_string_size(q[1], 1, mw, z).y; y -= h; var o := Vector2(W / 2 - mw / 2, y)
-		var tw = f.get_multiline_string_size(q[1], 1, mw, z).x; _burn(Rect2(W / 2 - tw / 2 - 50, y - (Ui.fs(13) + 4 if q[0] != "" else 0), tw + 100, h + Ui.fs(13) + 6), .62 * a); draw_multiline_string_outline(f, o + Vector2(0, f.get_ascent(z)), q[1], 1, mw, z, -1, 5, Color(.03, .02, .05, .85 * a)); draw_multiline_string(f, o + Vector2(0, f.get_ascent(z)), q[1], 1, mw, z, -1, Color(Ui.BONE, a))
-		_mark("speech%d" % i, Rect2(W / 2 - tw / 2, y - Ui.fs(13) - 2, tw, h + Ui.fs(13))); if q[0] != "": _txt(Vector2(W / 2 - _w(q[0], "label") / 2, y - 1), q[0], "label", c, 0, -1, 0, a)
-		y -= Ui.fs(13) + 10; _top = minf(_top, y - Ui.fs(34))
+		var tw = f.get_multiline_string_size(q[1], 1, mw, z).x; _burn(Rect2(W / 2 - tw / 2 - 50, y - (Ui.fs(15) + 4 if q[0] != "" else 0), tw + 100, h + Ui.fs(15) + 6), .62 * a); draw_multiline_string_outline(f, o + Vector2(0, f.get_ascent(z)), q[1], 1, mw, z, -1, 5, Color(.03, .02, .05, .85 * a)); draw_multiline_string(f, o + Vector2(0, f.get_ascent(z)), q[1], 1, mw, z, -1, Color(Ui.BONE, a))
+		_mark("speech%d" % i, Rect2(W / 2 - tw / 2, y - Ui.fs(15) - 2, tw, h + Ui.fs(15))); if q[0] != "": _txt(Vector2(W / 2 - _w(q[0], "label") / 2, y - 1), q[0], "label", c, 0, -1, 0, a)
+		y -= Ui.fs(15) + 10; _top = minf(_top, y - Ui.fs(34))
 # ---- places
 func _place(H: float) -> void:
 	if place_t <= 0 or fighting(): return

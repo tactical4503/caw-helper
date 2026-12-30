@@ -3,12 +3,12 @@ extends CanvasLayer
 ## Every screen that is not the world: title, files, booth, conversation, contracts, the folder, settings, death. One at a time.
 signal _next
 signal _picked(i: int)
-var main: Node; var hud = Hud.new(); var root := Control.new(); var screen: Control = null; var where := ""; var talk := Talk.new(); var intro := Intro.new(); var waiting := false; var hint_p: PanelContainer; var hint_l := Ui.text("body", "", true, Color.TRANSPARENT, 16); var hint_t := 0.0; var auto := false; var picks: Array = []; var tab := "contract"; var rain_p: Rain; var speaker: NPC; var back := Callable(); var capture := ""; var cap_btn: Button; var fade := ColorRect.new(); var photo = Thumbs.new(); var last_i := {}
+var main: Node; var hud = Hud.new(); var root := Control.new(); var screen: Control = null; var where := ""; var talk := Talk.new(); var intro := Intro.new(); var waiting := false; var hint_p: PanelContainer; var hint_l := Ui.text("body", "", true, Color.TRANSPARENT, 16); var hint_t := 0.0; var auto := false; var picks: Array = []; var tab := "contract"; var rain_p: Rain; var speaker: NPC; var back := Callable(); var capture := ""; var cap_btn: Button; var fade := ColorRect.new(); var photo = Thumbs.new(); var last_i := {}; var foot := Ui.Foot.new(); var pad := false
 func _init() -> void: layer = 10; process_mode = Node.PROCESS_MODE_ALWAYS
 func _ready() -> void:
 	Game.ui = self; root.theme = Ui.theme(); add_child(Ui.full(root)); root.mouse_filter = Control.MOUSE_FILTER_IGNORE; rain_p = Rain.new(); root.add_child(rain_p); root.add_child(hud); hud.muted = true; hud.shell = self; photo.px = Vector2i(288, 360); add_child(photo)
 	root.add_child(Ui.full(talk)); root.add_child(intro); hint_p = Ui.panel("note", 12); root.add_child(hint_p); hint_p.position = Vector2(24, 112); hint_p.custom_minimum_size = Vector2(300, 0); hint_p.add_child(hint_l); hint_p.visible = false; hint_p.mouse_filter = Control.MOUSE_FILTER_IGNORE; hint_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fade.color = Color.BLACK; fade.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(Ui.full(fade)); fade.modulate.a = 0; Cfg.changed.connect(func() -> void: if Ui.th: Ui.th.default_font_size = Ui.fs(15))
+	fade.color = Color.BLACK; fade.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(foot); root.add_child(Ui.full(fade)); fade.modulate.a = 0; Cfg.changed.connect(func() -> void: if Ui.th: Ui.th.default_font_size = Ui.fs(16))
 func playing() -> bool: return screen == null
 func _process(d: float) -> void:
 	hint_t -= d if screen == null else 0.0; hint_p.visible = hint_t > 0 and screen == null and not talk.visible and not intro.visible
@@ -18,6 +18,7 @@ func _process(d: float) -> void:
 	if auto and intro.on: intro.t = Intro.LEN
 	var ry := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y); if screen and absf(ry) > .25 and not screen is Creator: for s: ScrollContainer in screen.find_children("*", "ScrollContainer", true, false): s.scroll_vertical += int(ry * d * 700)
 func _input(e: InputEvent) -> void:
+	if e is InputEventJoypadButton or e is InputEventKey or e is InputEventMouseButton: var j := e is InputEventJoypadButton; if j != pad: pad = j; _foot()
 	if capture != "": _capture(e); return
 	if e.is_echo() or not e.is_pressed(): return
 	if intro.on and (e.is_action("interact") or e.is_action("ui_accept") or e.is_action("jump")): intro.skip(); get_viewport().set_input_as_handled(); return
@@ -38,11 +39,18 @@ func _free() -> bool: return not talk.visible and not intro.on and main.running
 func _back() -> void: if back.is_valid(): Sfx.play("ui_back"); back.call()
 func show_(c: Control, name_: String, on_back := Callable()) -> void:
 	var same := name_ == where; if screen: root.remove_child(screen); screen.queue_free()
-	screen = c; where = name_; back = on_back; root.add_child(Ui.full(c)); root.move_child(fade, -1); hud.visible = false; get_tree().paused = main.running; main.mouse(false); Ui.first_focus.call_deferred(c)
+	screen = c; where = name_; back = on_back; root.add_child(Ui.full(c)); root.move_child(foot, -1); root.move_child(fade, -1); _foot(); hud.visible = false; get_tree().paused = main.running; main.mouse(false); Ui.first_focus.call_deferred(c)
 	if not same: c.modulate.a = 0; c.create_tween().tween_property(c, "modulate:a", 1.0, .14)
+## one sentence for each screen: what am I looking at
+const ABOUT := {files = "Three files, three lives. Choose one to open it; erasing asks first.", settings = "Everything here takes effect at once and is kept for every file.", creator = "Build what you look like. Nothing is final: undo with Ctrl+Z, and come back to any booth later.", bench = "Fit one attachment to each weapon. Taking it off is free; the coins are not returned.", paper = "Today's paper. What you did yesterday may be in it.", dial = "Four figures. People leave numbers all over town.", exchange = "Numbers you have found. Each one bends a rule of the place while it is on.", den = "Your place. Choose a thing to carry it out and set it down.", chest = "Choose a thing to move it between your pockets and the trunk.", credits = "Who made this, and with what.", speed = "How fast this computer ran five busy places. Lower is better; 33 ms is 30 frames a second.", confirm = "Nothing happens until you choose.", card = "",
+	folder_contract = "The job in hand: what is wanted, and the ways to do it. You choose the way.", folder_map = "Carbon Hill from above. The red arrow is you; orange dots are people and places you are looking for.", folder_people = "Everyone you have met. Choose a name to read what you know.", folder_journal = "What happened, newest first.", folder_things = "What you own. Choose a thing to see what it does and to use it.", folder_skills = "What you can do, and what you could learn.", folder_legacy = "What the town believes about you, and why.", folder_system = "Save, change settings, or leave."}
+func _foot() -> void:
+	var k := where + ("_" + tab if where == "folder" else ""); foot.visible = screen != null and where not in ["title", "death", "card"]; if not foot.visible: return
+	var K := [["A", "Choose"], ["B", "Close" if where == "folder" else "Back"]] if pad else [["Enter", "Choose"], ["Esc", "Close" if where == "folder" else "Back"]]; if where in ["folder", "settings", "creator"] and pad: K.push_front(["LB RB", "Turn page"])
+	foot.say(ABOUT.get(k, ""), K)
 func close() -> void:
 	if screen: root.remove_child(screen); screen.queue_free()
-	screen = null; where = ""; back = Callable(); hud.visible = true; get_tree().paused = false; main.mouse(not talk.visible)
+	screen = null; where = ""; back = Callable(); foot.visible = false; hud.visible = true; get_tree().paused = false; main.mouse(not talk.visible)
 # ---- conversation
 func say(who: String, text: String, n: NPC = null) -> void:
 	speaker = n; Ui.clear(talk.opts); talk.speak(who, text); waiting = true; talk.more.text = Cfg.label("interact") + "   continue"; main.mouse(true)
@@ -109,7 +117,7 @@ func title() -> void:
 	v.add_child(Ui.entry("Settings", func() -> void: settings(title), 27)); v.add_child(Ui.entry("Credits", credits, 27)); v.add_child(Ui.entry("Quit", func() -> void: get_tree().quit(), 27)); var gap := Control.new(); gap.custom_minimum_size.y = 6; v.add_child(gap); v.add_child(sub); show_(c, "title"); Sfx.loop("music_title"); Sfx.loop("amb_wind", "SFX", -14)
 ## a records page: heading, rule, contents, one way back
 func _page(t: String, on_back: Callable, form := "FORM 2", w := 700.0) -> VBoxContainer:
-	var c := Ui.Sheet.new(form, "Carbon Hill land office"); var v := Ui.vb(10); c.add_child(v); Ui.full(v); v.anchor_left = .5; v.anchor_right = .5; v.offset_left = -w / 2; v.offset_right = w / 2; v.offset_top = 26; v.offset_bottom = -34; var h := Ui.hb(); v.add_child(h); h.add_child(Ui.grow(Ui.text("title", t, false, Color.TRANSPARENT, 44))); var b := Ui.button("Back", on_back, 80); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(b); v.add_child(Ui.rule(Ui.STAMP, 2)); v.set_meta("c", c); return v
+	var c := Ui.Sheet.new(form, "Carbon Hill land office"); var v := Ui.vb(10); c.add_child(v); Ui.full(v); v.anchor_left = .5; v.anchor_right = .5; v.offset_left = -w / 2; v.offset_right = w / 2; v.offset_top = 26; v.offset_bottom = -42; var h := Ui.hb(); v.add_child(h); h.add_child(Ui.grow(Ui.text("title", t, false, Color.TRANSPARENT, 44))); var b := Ui.button("Back", on_back, 80); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(b); v.add_child(Ui.rule(Ui.STAMP, 2)); v.set_meta("c", c); return v
 func files(fresh: bool) -> void:
 	var v := _page("New file" if fresh else "Open a file", title, "FORM 3", 800); for i in [1, 2, 3]: # heights are fixed so all three files always show
 		var q: Dictionary = Game.peek(i); var used := q.size() > 0; var b := Ui.button("", func() -> void: _pick_file(i, fresh, used)); b.custom_minimum_size.y = 122; b.disabled = not fresh and not used; b.set_meta("file", i); var row := Ui.hb(10); v.add_child(row); row.add_child(Ui.grow(b)); var h := Ui.hb(16); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(Ui.at(h, 12, 8, 12, 8)); b.add_theme_stylebox_override("hover", Ui.edge(Color(Ui.BONE, .1), "left", Ui.SODIUM, 5))
@@ -146,7 +154,7 @@ const TABS := {contract = "Contract", map = "Map", people = "People", journal = 
 func folder(t: String) -> void:
 	if where != "folder": Sfx.play("paper", null, -6)
 	tab = t; var c := Ui.Sheet.new("FORM %d" % (20 + TABS.keys().find(t)), "", load("res://assets/tex/ui_desk.webp")); var ix := Ui.vb(2); c.add_child(Ui.at(ix, 24, 72, 0, 40)); var iw := 152 * maxf(Cfg.v.text, .95); ix.anchor_right = 0; ix.offset_right = 24 + iw; for k: String in TABS: var b := Ui.entry(TABS[k], func() -> void: folder(k), 22, k == t); ix.add_child(b); if k == t: c.set_meta("f", b)
-	var v := Ui.vb(8); c.add_child(Ui.at(v, 52 + iw, 58, 124, 34)); call("_f_" + t, v); show_(c, "folder", close); c.get_meta("f").grab_focus.call_deferred()
+	var v := Ui.vb(8); c.add_child(Ui.at(v, 52 + iw, 58, 124, 42)); call("_f_" + t, v); show_(c, "folder", close); c.get_meta("f").grab_focus.call_deferred()
 func _head(v: VBoxContainer, t: String, sub := "") -> void:
 	v.add_child(Ui.text("title", t, false, Color.TRANSPARENT, mini(38, int(38 * 540.0 / maxf(Ui.font("title").get_string_size(t, 0, -1, Ui.fs(38)).x, 1))))); if sub != "": v.add_child(Ui.text("small", sub, true, Ui.SODIUM, 15))
 	v.add_child(Ui.rule(Ui.STAMP, 2))
@@ -179,20 +187,34 @@ func _f_people(v: VBoxContainer) -> void:
 func _f_journal(v: VBoxContainer) -> void:
 	_head(v, "Journal"); var l := Ui.vb(12); v.add_child(Ui.scroll(l)); var J: Array = Game.s.journal.duplicate(); J.reverse(); if J.is_empty(): l.add_child(Ui.text("body", "Nothing written down yet.", false, Ui.ASH))
 	for i in J.size(): var h := Ui.hb(14); l.add_child(h); var n := Ui.tag(Ui.text("stat", "%02d" % (J.size() - i), false, Ui.STAMP)); h.add_child(n); h.add_child(Ui.grow(Ui.text("body", J[i], true)))
+const SORTS := {all = ["All", []], weapon = ["Weapons", ["weapon"]], ranged = ["Instruments", ["ranged"]], keep = ["Keepsakes", ["keep"]], tool = ["Carried", ["tool", "disguise"]], key = ["Kept", ["key", "trophy"]]}
+const SORTHELP := {all = "Everything you own.", weapon = "Things to hold and swing. One in hand at a time.", ranged = "Things you raise with %s and let go.", keep = "Small things that change a rule while they are on you. Two at a time.", tool = "Things you use up, and things you wear.", key = "Things that matter to somebody. They cannot be lost."}
 func _f_things(v: VBoxContainer) -> void:
-	_head(v, "Belongings"); var h := Ui.hb(18); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var g := Ui.vb(4); h.add_child(Ui.scroll(g)); var side := Ui.vb(6); side.custom_minimum_size.x = 232; h.add_child(side); var first := true; var cur: String = last_i.get("things", "")
-	for grp: Array in [["In hand", ["weapon"]], ["Instruments", ["ranged"]], ["Keepsakes, two at a time", ["keep"]], ["Carried", ["tool", "disguise"]], ["Kept", ["key", "trophy"]]]:
-		var K := Game.ITEMS.keys().filter(func(k: String) -> bool: return Game.has(k) and Game.ITEMS[k].t in grp[1]); if K.is_empty(): continue
-		g.add_child(Ui.text("label", grp[0])); var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 5); f.add_theme_constant_override("v_separation", 5); g.add_child(f)
+	_head(v, "Belongings"); var fl: String = last_i.get("sort", "all"); var row := HFlowContainer.new(); row.add_theme_constant_override("h_separation", 4); row.add_theme_constant_override("v_separation", 4); v.add_child(row)
+	var mine := Game.ITEMS.keys().filter(func(k: String) -> bool: return Game.has(k)); for q: String in SORTS:
+		var n: int = mine.filter(func(k: String) -> bool: return q == "all" or Game.ITEMS[k].t in SORTS[q][1]).size(); if n == 0: continue
+		var b := Ui.button("%s %d" % [SORTS[q][0], n], func() -> void: last_i["sort"] = q; folder("things"), 0, true); b.button_pressed = q == fl; row.add_child(Ui.help(b, SORTHELP[q] % Cfg.label("aim") if q == "ranged" else SORTHELP[q]))
+	var h := Ui.hb(18); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var g := Ui.vb(4); h.add_child(Ui.scroll(g)); var side := Ui.vb(6); side.custom_minimum_size.x = 262; h.add_child(side); var first := true; var cur: String = last_i.get("things", ""); if not mine.has(cur) or (fl != "all" and not Game.ITEMS[cur].t in SORTS[fl][1]): cur = ""
+	for grp: String in SORTS:
+		if grp == "all" or (fl != "all" and fl != grp): continue
+		var K := mine.filter(func(k: String) -> bool: return Game.ITEMS[k].t in SORTS[grp][1]); if K.is_empty(): continue
+		g.add_child(Ui.text("label", SORTS[grp][0])); var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 5); f.add_theme_constant_override("v_separation", 5); g.add_child(f)
 		for k: String in K:
-			var b := Button.new(); b.custom_minimum_size = Vector2(58, 58); b.tooltip_text = Game.ITEMS[k].n; var ic := _item_icon(k, 52); ic.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(Ui.at(ic, 3, 3, 3, 3)); f.add_child(b); if Game.count(k) > 1: var q := Ui.tag(Ui.text("stat", str(Game.count(k)))); q.add_theme_constant_override("outline_size", 5); q.add_theme_color_override("font_outline_color", Ui.INK); q.position = Vector2(40, 36); b.add_child(q)
+			var b := Button.new(); b.custom_minimum_size = Vector2(62, 62); b.tooltip_text = Game.ITEMS[k].n; Ui.help(b, "%s. %s" % [Game.ITEMS[k].n, Game.ITEMS[k].d]); var ic := _item_icon(k, 56); ic.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(Ui.at(ic, 3, 3, 3, 3)); f.add_child(b); if Game.count(k) > 1: var q := Ui.tag(Ui.text("stat", str(Game.count(k)))); q.add_theme_constant_override("outline_size", 5); q.add_theme_color_override("font_outline_color", Ui.INK); q.position = Vector2(42, 40); b.add_child(q)
 			b.add_theme_stylebox_override("hover", Ui.flat(Color(Ui.BONE, .2))); if Game.s.weapon == k or Game.s.equip == k or Game.s.ranged == k or Game.kept(k): b.add_theme_stylebox_override("normal", Ui.edge(Color(Ui.SODIUM, .2), "bottom", Ui.SODIUM, 3))
 			b.focus_entered.connect(func() -> void: _inspect(k, side)); b.pressed.connect(func() -> void: _inspect(k, side)); b.mouse_entered.connect(func() -> void: _inspect(k, side)); if first and (cur == "" or cur == k): first = false; _inspect(k, side)
+const STATS := [["Harm", "How much each blow hurts."], ["Weight", "How soon it breaks their balance."], ["Reach", "How far away it lands."], ["Speed", "How quickly you can swing again."], ["Quiet", "How little anybody hears."]]
+static func stats(k: String) -> Array: var w := Game.arm(k); return [w.dmg / 1.4, w.post / 1.7, w.rng / 2.7, w.spd / 1.3, 1.15 - w.noise / 12.0].map(func(x: float) -> int: return clampi(roundi(x * 5), 1, 5))
 func _inspect(k: String, side: VBoxContainer) -> void:
-	last_i["things"] = k; Ui.clear(side); var it: Dictionary = Game.ITEMS[k]; var foot := side; side = Ui.vb(6); foot.add_child(Ui.scroll(side)); side.add_child(_item_icon(k, roundi(96 / Cfg.v.text))); side.add_child(Ui.text("heading", it.n, true, Color.TRANSPARENT, 25)); side.add_child(Ui.text("body", it.d, true, Color.TRANSPARENT, 16))
-	if it.t == "weapon": var w: Dictionary = Game.WEAPONS[k]; for q: Array in [["Harm", w.dmg / 1.4], ["Weight", w.post / 1.7], ["Reach", w.rng / 2.7], ["Speed", w.spd / 1.3], ["Quiet", 1.15 - w.noise / 12.0]]: var h := Ui.hb(6); side.add_child(h); var l := Ui.text("small", q[0]); l.custom_minimum_size.x = 64; h.add_child(l); h.add_child(Ui.Pips.new(clampi(roundi(q[1] * 5), 1, 5)))
+	last_i["things"] = k; Ui.clear(side); var it: Dictionary = Game.ITEMS[k]; var foot_ := side; side = Ui.vb(6); foot_.add_child(Ui.scroll(side)); side.add_child(_item_icon(k, roundi(96 / Cfg.v.text))); side.add_child(Ui.text("heading", it.n, true, Color.TRANSPARENT, 25)); side.add_child(Ui.text("body", it.d, true, Color.TRANSPARENT, 17))
+	if it.t == "weapon":
+		var A := stats(k); var hand: String = Game.s.weapon; var B := stats(hand); var up := []; var dn := []; for i in 5:
+			var h := Ui.hb(6); side.add_child(Ui.help(h, STATS[i][1])); var l := Ui.text("small", STATS[i][0]); l.custom_minimum_size.x = 70; h.add_child(l); h.add_child(Ui.Pips.new(A[i], 5, B[i] if hand != k else -1)); if A[i] > B[i]: up.append((STATS[i][0] as String).to_lower())
+			elif A[i] < B[i]: dn.append((STATS[i][0] as String).to_lower())
+		var ft: String = (Game.s.get("fit", {}) as Dictionary).get(k, ""); if ft != "": side.add_child(Ui.text("small", "Fitted: %s. %s" % [Game.FITS[ft].n.to_lower(), Game.FITS[ft].d], true))
+		if hand != k: side.add_child(Ui.text("small", "Next to your %s: %s." % [Game.ITEMS[hand].n.to_lower(), "; ".join(PackedStringArray((["more " + ", ".join(up)] if up.size() else []) + (["less " + ", ".join(dn)] if dn.size() else []))) if up.size() + dn.size() else "about the same"], true, Ui.BONE))
 	if not (it.t in ["weapon", "disguise", "ranged", "keep"] or k in ["mints", "newspaper"]): return
-	var use := Ui.button({weapon = "In hand" if Game.s.weapon == k else "Hold this", disguise = "Take it off" if Game.s.equip == k else "Wear it", tool = "Have one", key = "Read it", ranged = "Carried" if Game.s.ranged == k else "Carry this", keep = "Put it away" if Game.kept(k) else "Keep it on you"}.get(it.t, ""), func() -> void: _use(k)); use.disabled = (it.t == "weapon" and Game.s.weapon == k) or (it.t == "ranged" and Game.s.ranged == k) or (k == "mints" and main.player.hp >= main.player.max_hp); foot.add_child(use)
+	var use := Ui.button({weapon = "In hand" if Game.s.weapon == k else "Hold this", disguise = "Take it off" if Game.s.equip == k else "Wear it", tool = "Have one", key = "Read it", ranged = "Carried" if Game.s.ranged == k else "Carry this", keep = "Put it away" if Game.kept(k) else "Keep it on you"}.get(it.t, ""), func() -> void: _use(k)); use.disabled = (it.t == "weapon" and Game.s.weapon == k) or (it.t == "ranged" and Game.s.ranged == k) or (k == "mints" and main.player.hp >= main.player.max_hp); foot_.add_child(use)
 func _item_icon(k: String, z := 60) -> Control:
 	if Lib.icon_names.has(k): return Ui.icon(k, z)
 	return Ui.pic(main.item_pics.get(Game.WEAPONS[k].mesh if Game.WEAPONS.has(k) else ""), Vector2(z, z))
@@ -326,9 +348,9 @@ func settings(on_back: Callable) -> void:
 	_sback = on_back; var v := _page("Settings", on_back, "FORM 12", 760); var h := Ui.hb(4); v.add_child(h); for t: String in SETS: var b := Ui.button(t, func() -> void: _stab = t; settings(_sback), 110, true); b.button_pressed = t == _stab; h.add_child(b)
 	var l := Ui.vb(8); v.add_child(Ui.scroll(l)); match _stab:
 		"Picture": _opt(l, "World detail", "world_height", {"240 lines" = 240, "270 lines" = 270, "360 lines" = 360, "540 lines" = 540}); _tog(l, "Full screen", "fullscreen"); _sl(l, "Brightness", "brightness", .7, 1.5); _sl(l, "Dither", "dither", 0, 1); _sl(l, "Vertex wobble", "jitter", 0, 1); _tog(l, "Moving materials (static, smoke, glow)", "moving_fx"); _sl(l, "Field of view", "fov", 50, 80, 1); _sl(l, "Camera distance (also the mouse wheel)", "cam_dist", .7, 1.6); _tog(l, "Show frame rate and costs (F3)", "meter"); if not main.running: l.add_child(Ui.button("Speed test: five busy places, about 80 seconds", func() -> void: await main.meter.run(); speed(title), 290)); l.add_child(Ui.text("small", "Nothing is saved. The results open afterwards and are kept in a file.", true))
-		"Sound": _sl(l, "Everything", "master", 0, 1); _sl(l, "Music", "music", 0, 1); _sl(l, "Effects", "sfx", 0, 1); _tog(l, "Subtitles", "captions")
+		"Sound": _sl(l, "Everything", "master", 0, 1); _sl(l, "Music", "music", 0, 1); _sl(l, "Effects", "sfx", 0, 1); _tog(l, "Subtitles", "captions"); _sl(l, "Subtitle size", "sub", .85, 1.5)
 		"Play": _sl(l, "Mouse speed", "sens", .2, 3); _sl(l, "Stick speed", "pad_sens", .2, 3); _tog(l, "Invert vertical look", "invert_y"); _tog(l, "Hold to crouch", "crouch_hold"); _tog(l, "Guard is a toggle", "block_toggle"); _sl(l, "Combat help (softer hits, slower enemies)", "assist", 0, 1); _sl(l, "Camera shake", "shake", 0, 1); _sl(l, "Flashes and flicker", "flash", 0, 1)
-		"Overlay": _sl(l, "Text size", "text", .85, 1.35); _sl(l, "Overlay size", "hud_scale", .8, 1.4); _opt(l, "Health and tools when nothing is wrong", "hud_calm", {"Hidden" = 0, "Dimmed" = 1, "Always shown" = 2}); _opt(l, "Objective", "hud_goal", {"Shows, then fades" = 0, "Stays" = 1, "Never" = 2}); _tog(l, "News feed", "hud_news"); _tog(l, "Arrows for enemies out of view", "hud_threat"); _tog(l, "Light and noise when crouching", "hud_sense")
+		"Overlay": _sl(l, "Text size", "text", .85, 1.35); _sl(l, "Subtitle size", "sub", .85, 1.5); _sl(l, "Overlay size", "hud_scale", .8, 1.4); _opt(l, "Health and tools when nothing is wrong", "hud_calm", {"Hidden" = 0, "Dimmed" = 1, "Always shown" = 2}); _opt(l, "Objective", "hud_goal", {"Shows, then fades" = 0, "Stays" = 1, "Never" = 2}); _tog(l, "News feed", "hud_news"); _tog(l, "Arrows for enemies out of view", "hud_threat"); _tog(l, "Light and noise when crouching", "hud_sense")
 		"Controls":
 			for a: String in Cfg.ACTIONS: var r := Ui.hb(8); l.add_child(r); r.add_child(Ui.grow(Ui.label(Cfg.ACTIONS[a], 16))); var b := Ui.button(Cfg.label(a), Callable(self, "_noop"), 130); b.pressed.connect(func() -> void: capture = a; cap_btn = b; b.text = "Press a key"); r.add_child(b); var pads := Ui.label(_pad(a), 15, Ui.ASH); pads.custom_minimum_size.x = 120; r.add_child(pads)
 			l.add_child(Ui.button("Restore the defaults", func() -> void: Cfg.binds = Cfg.DEF.duplicate(true); Cfg.apply(); Cfg.save(); settings(_sback)))
@@ -346,10 +368,13 @@ func _capture(e: InputEvent) -> void:
 	if code == null: return
 	get_viewport().set_input_as_handled(); if not (code is int and code == KEY_ESCAPE and capture != "pause"): Cfg.rebind(capture, code)
 	capture = ""; settings(_sback)
-func _sl(l: Control, n: String, k: String, lo: float, hi: float, st := .05) -> void: l.add_child(Ui.slider(n, lo, hi, Cfg.v[k], func(x: float) -> void: Cfg.set_v(k, x); main.settings_changed(), st, 290))
-func _tog(l: Control, n: String, k: String) -> void: var h := Ui.hb(6); l.add_child(h); var q := Ui.label(n, 14); q.custom_minimum_size.x = 290; h.add_child(q); var c := CheckButton.new(); c.tooltip_text = n; c.text = "On" if Cfg.v[k] else "Off"; c.button_pressed = Cfg.v[k]; c.custom_minimum_size.x = 110; c.toggled.connect(func(x: bool) -> void: Cfg.set_v(k, x); c.text = "On" if x else "Off"; Sfx.play("ui_ok")); h.add_child(c)
+const SETHELP := {world_height = "How sharp the world is drawn. Fewer lines run faster; menus and text stay sharp either way.", fullscreen = "Use the whole screen.", brightness = "Lifts dark places. The game means some of them to stay dark.", dither = "The fine speckle in shadows, like an old television.", jitter = "The slight wobble in shapes from the machines this is modelled on.", moving_fx = "Turn off to stop static and smoke moving on clothes, for comfort or speed.", fov = "How wide you see. Wider can feel less closed in.", cam_dist = "How far behind you the camera stands.", meter = "A small panel with frame time, drawing cost and memory.",
+	master = "Everything at once.", music = "The score and the radio.", sfx = "Footsteps, doors, blows. Quiet sounds tell you where people are.", captions = "Shows the words people say while you are walking about.", sub = "Size of spoken lines and subtitles only.", sens = "How far the view turns with the mouse.", pad_sens = "How far the view turns with the right stick.", invert_y = "Push up to look down.", crouch_hold = "On: crouched only while the key is down. Off: press once to crouch, again to stand.", block_toggle = "On: press once to raise your guard, again to lower it.", assist = "Blows hurt you less and enemies swing slower. Nothing is locked by using it.", shake = "Camera shake when something hits.", flash = "Flicker, neon and hurt flashes. Turn down if flashing lights bother you.",
+	text = "Size of all writing in menus and on the overlay.", hud_scale = "Size of the overlay while you play.", hud_calm = "Whether health and tools stay on screen when nobody is after you.", hud_goal = "Whether the note about what to do next stays on screen.", hud_news = "Small lines at the top right: things found, saves, who saw you.", hud_threat = "Red marks at the edge of view when somebody behind you attacks.", hud_sense = "Shows how lit and how loud you are while crouched."}
+func _sl(l: Control, n: String, k: String, lo: float, hi: float, st := .05) -> void: l.add_child(Ui.help(Ui.slider(n, lo, hi, Cfg.v[k], func(x: float) -> void: Cfg.set_v(k, x); main.settings_changed(), st, 290), SETHELP.get(k, "")))
+func _tog(l: Control, n: String, k: String) -> void: var h := Ui.hb(6); l.add_child(Ui.help(h, SETHELP.get(k, ""))); var q := Ui.label(n, 14); q.custom_minimum_size.x = 290; h.add_child(q); var c := CheckButton.new(); c.tooltip_text = n; c.text = "On" if Cfg.v[k] else "Off"; c.button_pressed = Cfg.v[k]; c.custom_minimum_size.x = 110; c.toggled.connect(func(x: bool) -> void: Cfg.set_v(k, x); c.text = "On" if x else "Off"; Sfx.play("ui_ok")); h.add_child(c)
 func _opt(l: Control, n: String, k: String, D: Dictionary) -> void:
-	var h := Ui.hb(6); l.add_child(h); var q := Ui.label(n, 14); q.custom_minimum_size.x = 290; h.add_child(q); var o := OptionButton.new()
+	var h := Ui.hb(6); l.add_child(Ui.help(h, SETHELP.get(k, ""))); var q := Ui.label(n, 14); q.custom_minimum_size.x = 290; h.add_child(q); var o := OptionButton.new()
 	for t: String in D: o.add_item(t); if D[t] == Cfg.v[k]: o.selected = o.item_count - 1
 	o.item_selected.connect(func(i: int) -> void: Cfg.set_v(k, D.values()[i]); main.settings_changed()); h.add_child(Ui.grow(o))
 ## Death. The motel sign finds its letters one at a time.

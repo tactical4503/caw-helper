@@ -142,13 +142,30 @@ def icons3():
     for i in range(12):
         x, y = i % 4, i // 3 * 0 + i // 4; q = im.crop((round(x * c + 6), round(y * r + 6), round((x + 1) * c - 6), round((y + 1) * r - 6))); a = np.asarray(q).copy(); a[..., 3] = np.where(a[..., 3] > 243, 255, 0); q = Image.fromarray(a); q = q.crop(Image.fromarray(np.asarray(Image.fromarray(a[..., 3]).resize((q.width // 4, q.height // 4), Image.BOX)) // 200 * 255).resize(q.size).getbbox()); n = max(q.size); sq = Image.new('RGBA', (n, n)); sq.paste(q, ((n - q.width) // 2, (n - q.height) // 2)); f = np.asarray(sq).astype(float); m = f[..., 3:] / 255; s = np.asarray(Image.fromarray(np.dstack([f[..., :3] * m, f[..., 3]]).astype(np.uint8)).resize((60, 60), Image.BOX)).astype(float); al = s[..., 3:] / 255; s[..., :3] = np.where(al > .01, s[..., :3] / np.maximum(al, .01), 0); s[..., 3] = np.where(s[..., 3] > 110, 255, 0); out.paste(Image.fromarray(np.clip(s, 0, 255).astype(np.uint8)), ((len(had) + i) * 64 + 2, 2))
     out.save(f'{OUT}/icons.png', optimize=True); json.dump(had + names, open(f'{OUT}/icons.json', 'w'))
-def icons4():
-    """own powers and kinds, little lamplit cards. Safe to run again: anything already filed keeps its place"""
-    names = ['law_' + n for n in 'wind mark light kneel wound applause thin snare look airwave nap passenger vow limp fetch borrow call hush'.split()] + ['kind_' + n for n in 'human killer alien deity mechanical entertainer phantom hunter witness broadcast dreamer host saint doll collector nobody'.split()] + ['fitting', 'tape']
-    old = Image.open(f'{OUT}/icons.png'); had = [n for n in json.load(open(f'{OUT}/icons.json')) if n not in names]; out = Image.new('RGBA', (64 * (len(had) + len(names)), 64)); out.paste(old.crop((0, 0, 64 * len(had), 64)), (0, 0))
-    for i, im in enumerate(cells('hf_powers', grid=6, inset=.012, size=300, resample=Image.LANCZOS)):
-        s = np.asarray(im.resize((60, 60), Image.LANCZOS)).copy(); s[..., 3] = 255; s[0, [0, -1], 3] = 0; s[-1, [0, -1], 3] = 0; out.paste(Image.fromarray(s), ((len(had) + i) * 64 + 2, 2))
-    out.save(f'{OUT}/icons.png', optimize=True); json.dump(had + names, open(f'{OUT}/icons.json', 'w'))
+CARDS = [('hf_powers', 6, """law_wind law_mark law_light law_kneel law_wound law_applause law_thin law_snare law_look law_airwave law_nap law_passenger law_vow law_limp law_fetch law_borrow law_call law_hush
+    kind_human kind_killer kind_alien kind_deity kind_mechanical kind_entertainer kind_phantom kind_hunter kind_witness kind_broadcast kind_dreamer kind_host kind_saint kind_doll kind_collector kind_nobody fitting tape2"""),
+  ('hf_cards1', 6, """ab_sand ab_talk ab_brick ab_run ab_lid ab_home ab_throw ab_ankle ab_tracks ab_behind ab_stride ab_floor ab_reel ab_hand ab_pose ab_tea ab_headturn ab_thread
+    ab_apart ab_sisters - ab_claw - ab_lure ab_battery ab_shutter ab_show ab_arm ab_flat ab_hug ab_button ab_stuffing ab_climb ab_stuffed ab_giant ab_well"""),
+  ('hf_cards2', 6, """ab_lift ab_abduct ab_probe ab_disc ab_sideways ab_bubble ab_saucer ab_muscle ab_lookout ab_stagehand ab_order ab_letter ab_trade ab_fallguy ab_board ab_radar ab_saw ab_tripod
+    ab_fuse ab_parts ab_hook ab_plate ab_redline ab_paper ab_sandman ab_rooms ab_sheep ab_cut ab_rewind ab_awake ab_sheet ab_cold ab_coat ab_glass ab_puddle ab_outline"""),
+  ('hf_cards3', 6, """ab_house ab_tendril ab_grow ab_spit ab_eat ab_arms ab_legs ab_shed ab_hatch ab_circle ab_seance ab_price ab_poppet ab_grimoire bg_registry ab_cards bg_tenant -
+    class_doll - class_plush class_alien class_mastermind class_cyborg class_dream class_apparition class_mutant class_occultist mat_flesh mat_felt - mat_tin mat_static mat_chrome mat_chitin mat_fungus"""),
+  ('hf_cards4', 3, 'ab_scream ab_eyes class_animatronic class_slasher class_human mat_porcelain bg_convict bg_local ab_descent')]
+def cards():
+    """painted cards for powers, kinds, classes and bodies: 96 pixels, sixteen to a row"""
+    names, ims = [], []
+    for src, grid, ns in CARDS:
+        ims0 = cells(src, grid=grid, inset=.012, size=384, resample=Image.LANCZOS)
+        if src == 'hf_cards4':  # its rows came out uneven
+            q = sheet(src); k = q.width / 700; ims0 = [q.crop([round(z * k) for z in (x * 233.3 + (233.3 - w) / 2, y0, x * 233.3 + (233.3 + w) / 2, y1)]) for y0, y1, w in ((1, 206, 206), (209, 423, 214), (428, 699, 231)) for x in range(3)]
+        for n, im in zip(ns.split(), ims0):
+            if n == '-': continue
+            s = np.asarray(im.resize((94, 94), Image.LANCZOS)).copy(); s[..., 3] = 255
+            for y, x in ((0, 0), (0, 1), (1, 0)): s[[y, -1 - y], x, 3] = 0; s[[y, -1 - y], -1 - x, 3] = 0
+            names.append(n); ims.append(s)
+    out = Image.new('RGBA', (96 * 16, 96 * -(-len(ims) // 16)))
+    for i, s in enumerate(ims): out.paste(Image.fromarray(s), (i % 16 * 96 + 1, i // 16 * 96 + 1))
+    out.save(f'{OUT}/cards.png', optimize=True); json.dump(names, open(f'{OUT}/cards.json', 'w')); print('cards', len(names))
 def interface():
     sheet('hf_ui_paper').convert('RGB').resize((654, 876), Image.LANCZOS).save(f'{OUT}/ui_paper.webp', quality=92)
     a = np.asarray(sheet('hf_ui_carbon').resize((512, 512), Image.LANCZOS), float)[..., :3]; g = a.mean(2, keepdims=True); a = np.clip((a * .45 + g * .55) * np.array([.62, .5, .74]), 0, 255); Image.fromarray(a.astype(np.uint8)[56:456]).resize((960, 750), Image.LANCZOS).save(f'{OUT}/ui_carbon.webp', quality=92)
@@ -165,4 +182,7 @@ def save(kind, d):
     names = list(d); rows = -(-len(names) // 8); s = np.zeros((rows * N, 8 * N, 4), np.uint8)
     for i, n in enumerate(names): s[i // 8 * N:i // 8 * N + N, i % 8 * N:i % 8 * N + N] = d[n]
     Image.fromarray(s).save(f'{OUT}/{kind}.png', optimize=True); json.dump(names, open(f'{OUT}/{kind}.json', 'w')); print(kind, len(names), 'layers')
-world(); world2(); world3(); actor(); actor2(); actor3(); save('world', W); save('actor', A); icons(); icons2(); icons3(); interface(); skies()
+if __name__ == '__main__':
+    import sys
+    if len(sys.argv) > 1: [globals()[k]() for k in sys.argv[1:]]; sys.exit()
+    world(); world2(); world3(); actor(); actor2(); actor3(); save('world', W); save('actor', A); icons(); icons2(); icons3(); cards(); interface(); skies()
