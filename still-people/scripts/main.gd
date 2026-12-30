@@ -41,7 +41,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _physics_process(d: float) -> void:
 	if not running or player == null or get_tree().paused: return
 	var h = ui.hud; h.prompt = ""; h.prompt2 = ""
-	if not player.control or player.dead or player.state != "move" or player.aiming or story.talking: _focus(null); return
+	if not player.control or player.dead or player.state != "move" or player.aiming or story.talking or (story.town.den and story.town.den.ghost): _focus(null); return
 	_focus(_find()); if focus == null: use_down = false; return
 	h.prompt_at = focus.global_position if focus is Usable else (focus.center() + Vector3.UP * .2 if focus is Door else focus.chest())
 	if focus is Usable: h.prompt = focus.label()

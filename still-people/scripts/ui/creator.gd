@@ -20,7 +20,11 @@ func _ready() -> void:
 	var fr = Ui.panel("ink", 4); fr.size_flags_vertical = SIZE_EXPAND_FILL; mid.add_child(fr); fr.add_child(stage); var br = Ui.hb(6); mid.add_child(br); br.add_child(_drop("Light", FitStage.LIGHTS.keys(), func(i: int) -> void: stage.set_light(FitStage.LIGHTS.keys()[i]))); br.add_child(_drop("Pose", FitStage.ACTS, func(i: int) -> void: stage.act = FitStage.ACTS[i]; stage._t = 0)); br.add_child(Ui.button("What will they say?", func() -> void: _street(true)))
 	var right = Ui.panel("ink", 12); right.custom_minimum_size.x = 356; root.add_child(right); var rv = Ui.vb(6); right.add_child(rv); var hr = Ui.hb(6); rv.add_child(hr); title.size_flags_horizontal = SIZE_EXPAND_FILL; hr.add_child(title); lockb = Ui.button("Lock", _lock, 0, true); lockb.tooltip_text = "Locked categories are left alone by Shuffle"; hr.add_child(lockb); hr.add_child(Ui.button("Shuffle", func() -> void: shuffle(cat))); sc = Ui.scroll(opts); rv.add_child(sc); rv.add_child(msg)
 	var ar = Ui.hb(6); rv.add_child(ar); ar.add_child(Ui.button("Shuffle all", func() -> void: shuffle(""))); var sp := Control.new(); sp.size_flags_horizontal = SIZE_EXPAND_FILL; ar.add_child(sp); if not first: ar.add_child(Ui.button("Leave as I was", func() -> void: r = orig; done.emit(false)))
-	var ok = Ui.button("Sign for it" if first else "Wear this", func() -> void: done.emit(true)); ok.name = "OK"; ar.add_child(ok); stage.set_light("Booth"); apply(); _mode("simple"); resized.connect(_shrink); _shrink()
+	var ok = Ui.button("Sign for it" if first else "Wear this", func() -> void: done.emit(true)); ok.name = "OK"; ar.add_child(ok); var row := ar.get_children().filter(func(c: Node) -> bool: return c is Button)
+	for i in row.size(): # the far corner is the one place the d-pad could not find by itself
+		if i > 0: row[i].focus_neighbor_left = row[i].get_path_to(row[i - 1])
+		if i < row.size() - 1: row[i].focus_neighbor_right = row[i].get_path_to(row[i + 1])
+	stage.set_light("Booth"); apply(); _mode("simple"); resized.connect(_shrink); _shrink()
 func _shrink() -> void: await get_tree().process_frame; if is_inside_tree(): stage.stretch_shrink = maxi(1, roundi(stage.size.y * get_window().size.y / maxf(size.y, 1) / 360.0 * (size.y / maxf(get_window().size.y, 1))))
 func _drop(t: String, items: Array, fn: Callable) -> OptionButton:
 	var o := OptionButton.new(); o.tooltip_text = t; o.size_flags_horizontal = SIZE_EXPAND_FILL; o.item_selected.connect(fn); o.clip_text = true

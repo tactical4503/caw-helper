@@ -4,7 +4,7 @@ var tw: Town
 func _ready() -> void:
 	await boot(); var how: String = args[1]; ui = main.ui; ui.auto = true; Game.slot = 1; Game.erase(1); Game.s = Game.fresh(); Game.s.recipe = Recipe.presets()["Second Shift" if how != "supper" else "Usher Nine"]; await main.new_game(); p = main.player; st = main.story; p.bot = {stick = Vector2.ZERO}
 	for k: String in ["met_june", "receiver", "filed", "j_done"]: Game.setf(k)
-	Game.s.ending = "perform"; Game.s.legend = "The Second Shift"; Game.give("fork"); Game.give("coin", 20); Game.s.hour = {day = 7.6, night = 17.3, supper = 19.0, laws = 14.0, rivals = 17.2}[how]; st.go("free"); tw = st.town; await secs(.5); ok(main.level.time == Town.phase(Game.s.hour), "the light matches the clock"); await call(how); finish()
+	Game.s.ending = "perform"; Game.s.legend = "The Second Shift"; Game.give("fork"); Game.give("coin", 20); Game.s.hour = {day = 7.6, night = 17.3, race = 9.0, supper = 19.0, laws = 14.0, rivals = 17.2}[how]; st.go("free"); tw = st.town; await secs(.5); ok(main.level.time == Town.phase(Game.s.hour), "the light matches the clock"); await call(how); finish()
 ## go and stand by somebody, let the town bring them in, talk, choose, leave
 func meet(id: String, picks := []) -> void:
 	var L := tw.place_of(id); if L.is_empty(): ok(false, "%s is somewhere at %s" % [id, Town.clock(tw.hour())]); return
@@ -99,3 +99,13 @@ func rivals() -> void:
 		p.bot = {stick = Vector2.ZERO}; await idle(); await secs(1.6); await idle(); print("  beat ", Game.flag("rv_%s_beat" % id), " pts ", pts, "->", Game.s.points, " duel ", tw.duel); ok(Game.flag("rv_%s_beat" % id) and tw.duel == null and Game.s.points == pts + 1, "%s yields after %.0f s and is still standing" % [id, t]); ok(is_instance_valid(n) and not n.dead and not n.hostile, id + " goes back to their day")
 	p.max_hp = 100; p.hp = 14
 	ui.auto = false; ui.last_i["people"] = "mercy"; ui.folder("people"); await secs(.4); await shot("rival_page"); ui.folder("legacy"); await secs(.3); await shot("legacy"); ui.close()
+func race() -> void:
+	await at_hour(9.5); var L := tw.place_of("penny"); p.place(m(L[0][0]) + Vector3(0, .1, 0), 0); tw._people(true); await secs(.3); var n: NPC = tw.here["penny"]; tw.start_race(n); ok(tw.race == n, "Penny is off, to %s" % tw.race_to); await secs(.5); ok(n.global_position.distance_to(m(tw.race_to)) > 5, "and it is a real distance"); var t := 0.0; var d0 := n.global_position.distance_to(m(tw.race_to)); await secs(2.0); ok(n.global_position.distance_to(m(tw.race_to)) < d0 - 2, "she really runs"); await shot("race")
+	while tw.race != null and t < 40:
+		var path := NavigationServer3D.map_get_path(p.get_world_3d().navigation_map, p.global_position, m(tw.race_to), true); var v := path[mini(1, path.size() - 1)] - p.global_position; if v.length() < .5 and path.size() > 2: v = path[2] - p.global_position
+		p.yaw = atan2(-v.x, -v.z); p.stam = 100; p.bot = {stick = Vector2(0, -1), sprint = 1}; if main.focus is Door and not main.focus.is_open(): main.focus.use(p.global_position)
+		await get_tree().physics_frame; t += 1.0 / 60
+	p.bot = {stick = Vector2.ZERO}; await secs(.5); await idle(); print("race over after %.0f s, laws %s" % [t, Game.s.laws]); ok(t < 40, "the race ends")
+	# losing a duel costs pride, not the file
+	await at_hour(18.0); L = tw.place_of("august"); p.place(m(L[0][0]) + Vector3(0, .1, 0), 0); tw._people(true); await secs(.3); n = tw.here["august"]; tw.fight(n, "august"); p.hp = 13; await secs(.2); p.receive({dmg = 60.0, post = 0.0, from = n, kind = "melee"}); await secs(1.0); await idle(); await secs(1.0); ok(tw.duel == null and not p.dead and int(Game.s.town.get("losses_august", 0)) == 1, "losing to a rival is survivable and remembered")
+	p.hp = 5; Game.s.hour = 14.0; ui.auto = false; p.receive({dmg = 60.0, post = 0.0, from = null, kind = "fall"}); await secs(4.5); ok(p.dead and ui.where == "death", "really dying still says so (%s)" % ui.where); await shot("vacant")

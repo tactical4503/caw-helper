@@ -25,6 +25,7 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled(); if not talk.done(): talk.finish()
 		else: _next.emit()
 		return
+	if screen and get_viewport().gui_get_focus_owner() == null and (e is InputEventJoypadButton and e.button_index in [0, 11, 12, 13, 14] or e.is_action("ui_down") or e.is_action("ui_up")): Ui.first_focus(screen); get_viewport().set_input_as_handled(); return # wherever the mouse left things, a pad can always start
 	if e.is_action("pause") or (screen and (e.is_action("ui_cancel") or (e is InputEventJoypadButton and e.button_index == JOY_BUTTON_B))):
 		if screen != null: _back(); get_viewport().set_input_as_handled()
 		elif _free(): folder("contract"); get_viewport().set_input_as_handled()
@@ -37,7 +38,7 @@ func _free() -> bool: return not talk.visible and not intro.on and main.running
 func _back() -> void: if back.is_valid(): Sfx.play("ui_back"); back.call()
 func show_(c: Control, name_: String, on_back := Callable()) -> void:
 	var same := name_ == where; if screen: root.remove_child(screen); screen.queue_free()
-	screen = c; where = name_; back = on_back; root.add_child(Ui.full(c)); root.move_child(fade, -1); hud.visible = false; get_tree().paused = main.running; main.mouse(false); if not c is Creator: Ui.first_focus.call_deferred(c)
+	screen = c; where = name_; back = on_back; root.add_child(Ui.full(c)); root.move_child(fade, -1); hud.visible = false; get_tree().paused = main.running; main.mouse(false); Ui.first_focus.call_deferred(c)
 	if not same: c.modulate.a = 0; c.create_tween().tween_property(c, "modulate:a", 1.0, .14)
 func close() -> void:
 	if screen: root.remove_child(screen); screen.queue_free()
@@ -295,7 +296,7 @@ func _noop() -> void: pass
 func settings(on_back: Callable) -> void:
 	_sback = on_back; var v := _page("Settings", on_back, "FORM 12", 760); var h := Ui.hb(4); v.add_child(h); for t: String in SETS: var b := Ui.button(t, func() -> void: _stab = t; settings(_sback), 110, true); b.button_pressed = t == _stab; h.add_child(b)
 	var l := Ui.vb(8); v.add_child(Ui.scroll(l)); match _stab:
-		"Picture": _opt(l, "World detail", "world_height", {"240 lines" = 240, "270 lines" = 270, "360 lines" = 360, "540 lines" = 540}); _tog(l, "Full screen", "fullscreen"); _sl(l, "Brightness", "brightness", .7, 1.5); _sl(l, "Dither", "dither", 0, 1); _sl(l, "Vertex wobble", "jitter", 0, 1); _sl(l, "Field of view", "fov", 50, 80, 1)
+		"Picture": _opt(l, "World detail", "world_height", {"240 lines" = 240, "270 lines" = 270, "360 lines" = 360, "540 lines" = 540}); _tog(l, "Full screen", "fullscreen"); _sl(l, "Brightness", "brightness", .7, 1.5); _sl(l, "Dither", "dither", 0, 1); _sl(l, "Vertex wobble", "jitter", 0, 1); _sl(l, "Field of view", "fov", 50, 80, 1); _sl(l, "Camera distance (also the mouse wheel)", "cam_dist", .7, 1.6)
 		"Sound": _sl(l, "Everything", "master", 0, 1); _sl(l, "Music", "music", 0, 1); _sl(l, "Effects", "sfx", 0, 1); _tog(l, "Subtitles", "captions")
 		"Play": _sl(l, "Mouse speed", "sens", .2, 3); _sl(l, "Stick speed", "pad_sens", .2, 3); _tog(l, "Invert vertical look", "invert_y"); _tog(l, "Hold to crouch", "crouch_hold"); _tog(l, "Guard is a toggle", "block_toggle"); _sl(l, "Combat help (softer hits, slower enemies)", "assist", 0, 1); _sl(l, "Camera shake", "shake", 0, 1); _sl(l, "Flashes and flicker", "flash", 0, 1)
 		"Overlay": _sl(l, "Text size", "text", .85, 1.35); _sl(l, "Overlay size", "hud_scale", .8, 1.4); _opt(l, "Health and tools when nothing is wrong", "hud_calm", {"Hidden" = 0, "Dimmed" = 1, "Always shown" = 2}); _opt(l, "Objective", "hud_goal", {"Shows, then fades" = 0, "Stays" = 1, "Never" = 2}); _tog(l, "News feed", "hud_news"); _tog(l, "Arrows for enemies out of view", "hud_threat"); _tog(l, "Light and noise when crouching", "hud_sense")

@@ -178,6 +178,9 @@ func pant(s: int, u0: float, u1: float, inf0: float, inf1: float, steps: int, ga
 
 # ---- assembly -----------------------------------------------------------------------------------------------
 func build() -> Dictionary:
+	if r.get("mask_only", false): # a mask on a stand: the shell and what is fixed to it, nobody inside
+		if Recipe.covered(r): _head()
+		_headgear(); return _mesh()
 	var top := slot("top"); var outer := slot("outer"); var bot := slot("bottom"); if bot.is_empty(): bot = {id = "boxers", c1 = "#c8b48c", c2 = "#7a2a34", mat = "stripe_v"}
 	var tid: String = top.get("id", ""); var oid: String = outer.get("id", ""); var bid: String = bot.id
 	var skirted := bid in ["skirt", "longskirt", "pleated"]
@@ -229,13 +232,18 @@ func _skirt(t0: float, L: float, e: float, flare: float, steps: int, open := 0.0
 	var q0 := _row(t0); var R := []; var y0 := ty(t0); var y1 := leg_y(L); var hx := absf(joint[THIGH_L].x)
 	for i in steps + 1:
 		var u := float(i) / steps; var y := lerpf(y0, y1, u); var lu := clampf((joint[THIGH_L].y - y) / leg * 2, 0, 2); var need := hx + leg_r(lu) + .018; var P := []; var W := []; var w := maxf(q0[0] + e + cloth, need if u > .15 else 0.0) + flare * u; var fr := maxf(q0[1] + e + cloth, leg_r(lu) + .025) + flare * u * .8; var bk := maxf(q0[2] + e + cloth, leg_r(lu) + .025) + flare * u * .8
-		for j in SEG: var a := ang(j); var sn := sin(a); var cs := cos(a); P.append(Vector3(signf(sn) * pow(absf(sn), .82) * w, y, -signf(cs) * pow(absf(cs), .82) * (fr if cs > 0 else bk))); W.append([HIPS, THIGH_R if sn > 0 else THIGH_L, 1.0 - clampf(u * 1.5, 0, .8) * clampf(absf(sn) * 1.7, .0, 1)])
+		for j in SEG: var a := ang(j); var sn := sin(a); var cs := cos(a); P.append(Vector3(signf(sn) * pow(absf(sn), .82) * w, y, -signf(cs) * pow(absf(cs), .82) * (fr if cs > 0 else bk))); W.append(_skirt_w(lu, u, sn))
 		R.append(ring(P, W, u * (y0 - y1) * 3))
 	if open <= 0: loft(R, 4.0); _flip_loft(R)
 	else: # split front: start and end either side of the opening
 		var O := []; for g: Ring in R: var P := []; var W := []; for j in range(1, SEG): P.append(g.p[j]); W.append(g.w[j])
 		for g: Ring in R: O.append(ring(Array(g.p).slice(0, SEG), g.w, g.v))
 		loft(O, 4.0); _flip_loft(O)
+## cloth hangs from the hips, then from whichever leg is nearer, then from the shins: it can stride and it can sit down
+func _skirt_w(lu: float, u: float, sn: float) -> Array:
+	if u < .05: return [HIPS, HIPS, 1.0]
+	if lu < .3: return [THIGH_R if sn > 0 else THIGH_L, HIPS, .35 + .4 * absf(sn)]
+	var m := smoothstep(-.6, .6, sn); return [THIGH_R, THIGH_L, m] if lu < 1.04 else [SHIN_R, SHIN_L, m]
 func _flip_loft(R: Array) -> void:
 	var keep: Color = _s.c1; _s.c1 = keep.darkened(.55); var S := []
 	for g: Ring in R: var P := Array(g.p); var W = g.w.duplicate(); P.reverse(); W.reverse(); S.append(ring(P, W, g.v))

@@ -1,5 +1,6 @@
 class_name Home
 extends RefCounted
+const SEAT_H := {stool = .5}
 ## Drafting table for one building. Everything is given in the house's own plan: u runs across the front from its left end,
 ## w runs back from the front wall, y is measured from the ground floor. The outside is drawn from the same numbers as the
 ## rooms, so a window you see from the street is the window you stand at upstairs.
@@ -32,7 +33,8 @@ func door(n: String, ax: String, p: float, mid: float, w: float, y: float, zs: A
 	l.door(id + "_" + n, "x" if ax == "u" else "z", X(p) if ax == "u" else Z(p), Z(mid) if ax == "u" else X(mid), w, by + y, 2.1, zs.map(func(q: String) -> String: return q if q == "out" else id + "_" + q), layer, tint, o)
 func P(r: String, prop: String, u: float, w: float, f := "f", o := {}) -> void:
 	o = o.duplicate(); var y: float = o.get("y", 0.0)
-	if prop in ["chair", "armchair", "armchair_green", "sofa", "rocker", "stool"]: l.seats.append([at(u, w, float(rooms[r][4])), deg_to_rad(yaw(f) + float(o.get("turn", 0.0))) + PI, id + "_" + r, {stool = .5}.get(prop, .42)])
+	if prop == "sofa": for s: float in [-.45, .45]: l.seats.append([at(u, w, float(rooms[r][4])) + Vector3(s, 0, 0).rotated(Vector3.UP, deg_to_rad(yaw(f) + float(o.get("turn", 0.0)))), deg_to_rad(yaw(f) + float(o.get("turn", 0.0))), id + "_" + r, .42])
+	elif prop in ["chair", "armchair", "armchair_green", "rocker", "stool"]: l.seats.append([at(u, w, float(rooms[r][4])), deg_to_rad(yaw(f) + float(o.get("turn", 0.0))), id + "_" + r, SEAT_H.get(prop, .42)])
 	elif prop in ["bed", "bunk"]: l.beds.append([at(u, w, float(rooms[r][4])), deg_to_rad(yaw(f)), id + "_" + r, prop == "bunk"])
 	l.kit(id + "_" + r).prop(prop, at(u, w, float(rooms[r][4]) + y), yaw(f) + float(o.get("turn", 0.0)), o)
 func light(r: String, u: float, w: float, hex: String, rad: float, pw: float, y := 1.6, g := "") -> void: l.lamp(at(u, w, float(rooms[r][4]) + y), hex, rad, pw, id + "_" + r, g)

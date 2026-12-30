@@ -14,7 +14,7 @@ const KIND := {
 	watch = {hp = 34, post = 24, walk = .9, run = 2.2, sight = 24.0, atk = [{clip = "pin_jab", t0 = .42, t1 = .54, rng = 1.4, arc = 50, dmg = 9, post = 10, near = 0.0, far = 1.4, step = 2.0}]},
 	alma = {hp = 230, post = 120, walk = 1.0, run = 2.7, sight = 14.0, atk = [{clip = "bell_sweep", t0 = .8, t1 = .94, rng = 2.9, arc = 85, dmg = 22, post = 30, near = 0.0, far = 3.0}, {clip = "bell_toll", t0 = .98, t1 = 1.08, rng = 4.6, arc = 180, dmg = 26, post = 40, unblock = true, heavy = true, near = 0.0, far = 3.6, cd = 7.0}, {clip = "bell_roll", t0 = .8, t1 = .84, rng = 0.0, arc = 0, dmg = 20, post = 24, near = 4.2, far = 16.0, ball = true, cd = 3.2}]}}
 static var token := 0.0
-var kind := "res"; var id := ""; var title := ""; var hostile := false; var cfg := {}; var level: Level; var mind := "routine"; var mt := 0.0; var susp := 0.0; var goal := Vector3.INF; var path := PackedVector3Array(); var pi_ := 0; var repath := 0.0; var routine: Array = []; var ri := 0; var rt := 0.0; var last_seen := Vector3.ZERO; var seen_t := 99.0; var talk_label := ""; var on_talk := Callable(); var on_white := Callable(); var cool := {}; var strafe := 1.0; var held_t := 0.0; var guard_zone: Array = []; var home := Vector3.ZERO; var home_yaw := 0.0; var sees := false; var speech := ""; var speech_t := 0.0; var stuck := 0.0; var phase := 1; var shell := 0.0; var frozen := false; var alarm := false; var calm_group := ""; var bark_cd := 0.0; var witness_cd := 0.0; var think := randf() * .1; var scripted := false; var pers := 0; var squad := ""; var seat: Array = []; var retreats := 1; var duel := false; var trick := ""; var guard_t := 0.0; var phone_t := -1.0; var ally := false
+var bed_side := 0.0; var kind := "res"; var id := ""; var title := ""; var hostile := false; var cfg := {}; var level: Level; var mind := "routine"; var mt := 0.0; var susp := 0.0; var goal := Vector3.INF; var path := PackedVector3Array(); var pi_ := 0; var repath := 0.0; var routine: Array = []; var ri := 0; var rt := 0.0; var last_seen := Vector3.ZERO; var seen_t := 99.0; var talk_label := ""; var on_talk := Callable(); var on_white := Callable(); var cool := {}; var strafe := 1.0; var held_t := 0.0; var guard_zone: Array = []; var home := Vector3.ZERO; var home_yaw := 0.0; var sees := false; var speech := ""; var speech_t := 0.0; var stuck := 0.0; var phase := 1; var shell := 0.0; var frozen := false; var alarm := false; var calm_group := ""; var bark_cd := 0.0; var witness_cd := 0.0; var think := randf() * .1; var scripted := false; var pers := 0; var squad := ""; var seat: Array = []; var retreats := 1; var duel := false; var trick := ""; var guard_t := 0.0; var phone_t := -1.0; var ally := false
 func make(k: String, i: String, r: Dictionary, p: Vector3, y: float, l: Level) -> NPC:
 	kind = k; id = i; title = r.get("name", i); cfg = KIND[k]; level = l; hostile = k != "res"; hp = cfg.hp; max_hp = hp; max_posture = cfg.post; collision_layer = 8; collision_mask = 1; if k == "alma": shell = 100; radius = .4
 	model.set_recipe(r); position = p; facing = y; home = p; home_yaw = y; model.rotation.y = y; model.step_rate = 15 if k == "res" else 24; if cfg.get("w", "") != "": model.set_held(cfg.w)
@@ -133,10 +133,16 @@ func _sit(r: Dictionary) -> void:
 	var L: Array = level.seats if r.clip == "sit" else level.beds; var best := 2.3; var hit := []
 	for q: Array in L: var v: Vector3 = q[0] - global_position; if absf(v.y) < .8 and Vector2(v.x, v.z).length() < best and q[2] == level.zone_at(global_position): best = Vector2(v.x, v.z).length(); hit = q
 	if hit.is_empty(): return
-	for n: Node in get_tree().get_nodes_in_group("res"): if n != self and n.seat.size() and n.seat[0] == hit[0]: return
+	var mates := get_tree().get_nodes_in_group("res").filter(func(n: NPC) -> bool: return n != self and n.seat.size() > 0 and n.seat[0] == hit[0]); if mates.size() >= (2 if r.clip == "bed" else 1): return
+	var side: float = -.33; if mates.size() and mates[0].model.position.length() > 0 and mates[0].bed_side < 0: side = .33
+	bed_side = side
 	seat = hit + [global_position]; velocity = Vector3.ZERO; model.speed = 0; collision_layer = 0
-	if r.clip == "sit": global_position = hit[0] + Vector3(0, float(hit[3]) - .44, 0); facing = hit[1]; model.rotation.y = facing; model.set_base("sit")
-	else: global_position = hit[0] + Vector3(0, .62 + (.05 if hit[3] else 0.0), 0); model.set_base(""); model.rotation = Vector3(-PI / 2, hit[1], 0); model.position = Vector3(0, 0, .85).rotated(Vector3.UP, hit[1]); model.sh.visible = false
+	if r.clip == "sit": facing = float(hit[1]) + SIT_YAW; global_position = hit[0] + Vector3(0, float(hit[3]) - .44, 0) + sit_off(facing); model.rotation.y = facing; model.set_base("sit")
+	else: global_position = hit[0] + Vector3(0, LIE_H, 0); model.set_base(""); lie(model, hit[1], hit[3], side); model.sh.visible = false
+const SIT_YAW := 0.0
+const LIE_H := .62
+static func sit_off(yaw: float) -> Vector3: return Vector3(0, 0, -.1).rotated(Vector3.UP, yaw)
+static func lie(m: CharacterModel, yaw: float, bunk: bool, side: float) -> void: m.rotation = Vector3(PI / 2, yaw, 0); m.position = Vector3(0.0 if bunk else side, (.05 if side < 0 else 1.0) if bunk else 0.0, -.85).rotated(Vector3.UP, yaw)
 func stand() -> void:
 	if seat.is_empty(): return
 	global_position = seat[-1]; seat = []; collision_layer = 8; model.position = Vector3.ZERO; model.rotation = Vector3(0, facing, 0); model.sh.visible = true; model.set_base("")
