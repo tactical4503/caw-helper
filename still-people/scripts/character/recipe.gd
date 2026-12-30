@@ -1,7 +1,7 @@
 class_name Recipe
 ## The single save record behind BOTH creator modes. Plain data: no nodes, no gameplay stats.
 ## slots[slot] = {id, c1, c2, mat, wear, gloss, pos[3], rot[3], scl[3], + garment dims}. Parked parts stay stored.
-const BODY := {height = "Height", head = "Head size", neck_len = "Neck length", neck = "Neck thickness", shoulders = "Shoulder width", upper_back = "Upper back", chest = "Chest depth", bust = "Bust", waist = "Waist", belly = "Belly projection", belly_hang = "Belly hang", fat = "Soft tissue", muscle = "Muscle", hips = "Hip width", seat = "Seat", torso_len = "Torso length", arm_len = "Arm length", upper_arm = "Upper arm", forearm = "Forearm", wrist = "Wrist", hand = "Hand size", fingers = "Finger length", leg_len = "Leg length", thigh = "Thigh", knee = "Knee", calf = "Calf", ankle = "Ankle", foot_len = "Foot length", foot_wid = "Foot width", hunch = "Hunch", tilt = "Shoulder tilt", head_tilt = "Head tilt"}
+const BODY := {height = "Height", head = "Head size", neck_len = "Neck length", neck = "Neck thickness", shoulders = "Shoulder width", upper_back = "Upper back", chest = "Chest depth", bust = "Bust", waist = "Waist", belly = "Belly projection", belly_hang = "Belly hang", fat = "Soft tissue", muscle = "Muscle", hips = "Hip width", seat = "Seat", torso_len = "Torso length", arm_len = "Arm length", upper_arm = "Upper arm", forearm = "Forearm", wrist = "Wrist", hand = "Hand size", fingers = "Finger length", leg_len = "Leg length", thigh = "Thigh", knee = "Knee", calf = "Calf", ankle = "Ankle", foot_len = "Foot length", foot_wid = "Foot width", hunch = "Hunch", tilt = "Shoulder tilt", head_tilt = "Head tilt", girth = "Overall width", slope = "Shoulder slope", chest_w = "Chest width"}
 const FACE := {skull_w = "Skull width", skull_h = "Skull height", skull_d = "Skull depth", forehead = "Forehead slope", brow = "Brow ridge", cheeks = "Cheekbones", jaw = "Jaw width", chin = "Chin length", nose_len = "Nose length", nose_wid = "Nose width", nose_bridge = "Nose bridge", ears = "Ear size", eye_size_l = "Left eye size", eye_size_r = "Right eye size", eye_gap = "Eye spacing", eye_y_l = "Left eye height", eye_y_r = "Right eye height", eye_tilt = "Eye tilt", mouth_w = "Mouth width", mouth_y = "Mouth height", mouth_skew = "Mouth skew", brow_w = "Eyebrow weight", brow_a = "Eyebrow angle", brow_l = "Left eyebrow height", brow_r = "Right eyebrow height", cheek_l = "Left cheek", cheek_r = "Right cheek", ear_l = "Left ear size", ear_r = "Right ear size", nose_skew = "Nose lean", jaw_skew = "Jaw lean"}
 const EYES := ["eye_tired", "eye_wide", "eye_stern", "eye_sad", "eye_narrow", "eye_soft", "eye_old", "eye_hollow", "eye_mono", "eye_doll", "eye_smoky", "eye_sly", "eye_bulge", "eye_swollen", "eye_winged", "eye_angry", "eye_pleading", "eye_aside", "eye_stitched", "eye_weeping", "eye_beady", "eye_stare", "eye_laugh", "eye_blank"]
 const MOUTHS := ["mouth_flat", "mouth_frown", "mouth_crooked", "mouth_pursed", "mouth_open", "mouth_teeth", "mouth_thin", "mouth_stitched", "mouth_full", "mouth_bud", "mouth_polite", "mouth_smirk", "mouth_laugh", "mouth_gap", "mouth_snarl", "mouth_bite", "mouth_tongue", "mouth_sunken", "mouth_dummy", "mouth_rictus", "mouth_braces", "mouth_gritted", "mouth_whistle", "mouth_pout"]
@@ -38,8 +38,8 @@ static func options(slot: String) -> Array:
 		"outer": return ["", "jacket", "cardigan", "blazer", "denim", "puffer", "anorak", "bomber", "vest", "coat", "longcoat", "raincoat", "housecoat", "apron", "poncho", "straitlaced"] + Cuts.ids("outer")
 		"bottom": return ["boxers", "trousers", "jeans", "sweats", "baggy", "wide", "shorts", "cargo", "overalls", "skirt", "longskirt", "pleated", "tights"] + Cuts.ids("bottom")
 		"cape", "hood": return [""] + Cuts.ids(base)
-		"shoe": return ["", "boot", "welly", "sneaker", "hightop", "loafer", "oxford", "mary", "sandal", "platform", "clown", "hoof", "pointed", "slipper"]
-		"glove": return ["", "work", "dress", "fingerless", "dish", "long", "mitten", "claw", "bandage"]
+		"shoe": return ["", "boot", "welly", "sneaker", "hightop", "loafer", "oxford", "mary", "sandal", "platform", "clown", "hoof", "pointed", "slipper"] + Ends.SHOES.keys()
+		"glove": return ["", "work", "dress", "fingerless", "dish", "long", "mitten", "claw", "bandage"] + Ends.GLOVES.keys()
 		"badge": return Wear.EMBLEMS
 		"hat": return [""] + _gear("hat_", [])
 	if base.begins_with("m_"):
@@ -62,6 +62,7 @@ const NICE := {tee = "T-shirt", longsleeve = "Long sleeve", hoodie = "Hooded swe
 static func pretty(id: String) -> String:
 	if id == "": return "None"
 	var cn := Cuts.name_of(id); if cn == "": cn = Hair.name_of(id)
+	if cn == "": cn = Ends.name_of(id)
 	if cn != "": return cn
 	var s := id
 	for p in ["shell_", "fore_", "brow_", "socket_", "lens_", "nose_", "cheek_", "mouth_", "jaw_", "chin_", "ear_", "horn_", "side_", "back_", "hinge_", "strap_", "cable_", "decor_", "hat_", "acc_", "eye_", "badge_", "lobe_", "pend_", "pin_", "sho_", "wri_", "hip_", "skin_"]: s = s.trim_prefix(p)
@@ -114,7 +115,7 @@ static func _surface(p: Dictionary, q: Dictionary) -> void:
 	for k: Array in [["pow", 0, 1], ["spd", 0, 1], ["dirt", 0, 1], ["op", .15, 1], ["tile", -1, 1], ["turn", -180, 180]]: if p.has(k[0]): q[k[0]] = clampf(float(p[k[0]]), k[1], k[2])
 	for k: String in ["wear", "gloss"]: if p.has(k): q[k] = clampf(float(p[k]), 0, 1)
 ## parts of a piece that can be made of something else
-const REGIONS := {trim = "Trim", collar = "Collar", sleeves = "Sleeves", sleeve_r = "Right sleeve", lining = "Lining", hardware = "Fastenings", panel = "Panels", sole = "Sole", heel = "Heel", laces = "Laces", tongue = "Tongue", toe = "Toe cap", cuff = "Cuff", nails = "Points", strand = "Ends"}
+const REGIONS := {trim = "Trim", collar = "Collar", sleeves = "Sleeves", sleeve_r = "Right sleeve", lining = "Lining", hardware = "Fastenings", panel = "Panels", sole = "Sole", heel = "Heel", laces = "Laces", tongue = "Tongue", toe = "Toe cap", cuff = "Cuff", nails = "Points", strand = "Ends", strap = "Straps", screen = "Screen", lamp = "Lamp"}
 ## cutting-room sliders beyond the old ones
 const SHAPE := ["sleeve_w", "shoulder", "slant", "pad", "rise", "drop", "volume", "count", "curl", "heel", "open", "depth", "height", "width", "lean", "dense"]
 
@@ -175,13 +176,14 @@ static func randomize(base: Dictionary, rng: RandomNumberGenerator, only := "") 
 	if ok.call("face"):
 		for k: String in FACE: r.face[k] = snappedf(clampf(rng.randfn(0, .35), -1, 1), .01)
 		r.face.eye_l = EYES[rng.randi() % 8]; r.face.eye_r = r.face.eye_l if rng.randf() < .8 else EYES[rng.randi() % 8]; r.face.mouth = MOUTHS[rng.randi() % 8]; r.skin = SKINS[rng.randi() % 7]
-	for g: Array in [["hair", ["hair"]], ["hats", ["hat"]], ["clothing", ["top", "outer", "bottom", "badge"]], ["shoes", ["shoe"]], ["gloves", ["glove"]], ["accessories", ["neck", "waist", "back", "wrist_l", "glasses", "necklace", "belt", "sho_r", "pin_l", "ring_l3", "ring_r1", "beard", "stache", "lobe_l"]]]:
+	for g: Array in [["hair", ["hair"]], ["hats", ["hat"]], ["clothing", ["top", "outer", "bottom", "hood", "cape", "badge"]], ["shoes", ["shoe"]], ["gloves", ["glove"]], ["accessories", ["neck", "waist", "back", "wrist_l", "glasses", "necklace", "belt", "sho_r", "pin_l", "ring_l3", "ring_r1", "beard", "stache", "lobe_l"]]]:
 		if not ok.call(g[0]): continue
 		for s: String in g[1]:
 			var pair: bool = s in ["shoe", "glove"]; var opt := options(s); var p := part(opt[rng.randi() % opt.size()], pal[rng.randi() % 6], pal[rng.randi() % 6])
-			if s in ["hat", "outer", "badge"] and rng.randf() < .45: p.id = ""
+			if s in ["hat", "outer", "badge"] and rng.randf() < .45 or s in ["hood", "cape"] and rng.randf() < .82: p.id = ""
 			if g[0] == "accessories": p.erase("c1"); p.erase("c2"); if rng.randf() < .74: p.id = ""
-			if s in ["top", "outer", "bottom"]: p.mat = ["cloth", "cloth", "denim", "knit", "patent", "plaid", "stripe_v", "stripe_h", "check", "dots", "stars", "argyle", "leather", "quilt"][rng.randi() % 14]; p.wear = snappedf(rng.randf() * .7, .01); p.fit = snappedf(rng.randf_range(-.2, .5), .01)
+			if s in ["top", "outer", "bottom"]: p.mat = ["cloth", "cloth", "denim", "knit", "patent", "plaid", "stripe_v", "stripe_h", "check", "dots", "stars", "argyle", "leather", "quilt"][rng.randi() % 14]; p.wear = snappedf(rng.randf() * .7, .01); p.fit = snappedf(rng.randf_range(-.2, .5), .01); if rng.randf() < .3: p.mat = Stuff.ids()[rng.randi() % Stuff.ids().size()]
+			if s in ["top", "outer", "bottom", "hood", "cape"] and rng.randf() < .3: p.pat = Stuff.PATS.keys()[rng.randi() % Stuff.PATS.size()]
 			if s == "shoe": p.mat = ["leather", "rubber", "patent"][rng.randi() % 3]
 			if pair: both(r.slots, s, p)
 			else: r.slots[s] = p

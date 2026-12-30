@@ -21,7 +21,7 @@ func _init(recipe: Dictionary) -> void: r = recipe; B = r.body; F = r.face; _mea
 
 func _measure() -> void:
 	k = 1.0 + .15 * b("height"); var fat := b("fat"); var mu := maxf(b("muscle"), -.5); var sh := slot("shoe_l")
-	sole = {platform = .09, clown = .025, boot = .02, welly = .02, hoof = .05}.get(sh.get("id", ""), .008) + .05 * maxf(sh.get("sole", 0.0), 0)
+	sole = {platform = .09, clown = .025, boot = .02, welly = .02, hoof = .05}.get(sh.get("id", ""), .008) + .05 * maxf(sh.get("sole", 0.0), 0); if Ends.lift(sh) >= 0: sole = Ends.lift(sh)
 	leg = .86 * k * (1 + .16 * b("leg_len")); torso_h = .58 * k * (1 + .13 * b("torso_len")); shin_len = leg * .485; thigh_len = leg * .515; ankle_h = .085; base_y = sole + ankle_h + leg
 	up_len = .285 * k * (1 + .17 * b("arm_len")); fore_len = .255 * k * (1 + .17 * b("arm_len"))
 	var gut := .5 * maxf(b("belly"), -.4) ; var ff := maxf(fat, -.6)
@@ -35,19 +35,20 @@ func _measure() -> void:
 		[.88, .165 + .058 * b("shoulders") + .03 * ff + .03 * mu, .092 + .02 * ff + .04 * b("chest") + .03 * maxf(b("bust"), 0), .104 + .02 * ff + .055 * b("upper_back") + .015 * mu],
 		[.965, .11 + .045 * b("shoulders") + .02 * ff + .02 * mu, .062 + .01 * ff, .075 + .015 * ff + .03 * b("upper_back")],
 		[1.0, .062 + .022 * b("neck") + .01 * ff, .056 + .02 * b("neck"), .06 + .02 * b("neck")]]
-	for row: Array in _t: for i in [1, 2, 3]: row[i] = maxf(row[i] * lerpf(1.0, k, .5), .045)
-	var nl := .075 * k * (1 + .9 * b("neck_len")); var hipx := maxf(.088 + .03 * b("hips") + .022 * b("thigh") + .02 * ff, .06); var shx := torso_w(.88) + .008 + .012 * b("upper_arm")
+	_t[5][1] += .04 * b("chest_w"); _t[4][1] += .024 * b("chest_w"); _t[6][1] += .016 * b("chest_w"); _t[7][1] -= .028 * b("slope"); _t[6][1] -= .006 * b("slope")
+	for row: Array in _t: for i in [1, 2, 3]: row[i] = maxf(row[i] * lerpf(1.0, k, .5) * (1 + (.24 if row[0] < .95 else .1) * b("girth")), .045)
+	var nl := .075 * k * (1 + .9 * b("neck_len")); var hipx := maxf(.088 + .02 * b("girth") + .03 * b("hips") + .022 * b("thigh") + .02 * ff, .06); var shx := torso_w(.88) + .008 + .012 * b("upper_arm")
 	joint.resize(BONES); joint[HIPS] = Vector3(0, base_y + .04, 0); joint[SPINE] = Vector3(0, ty(.36), 0); joint[CHEST] = Vector3(0, ty(.62), 0); joint[NECK] = Vector3(0, ty(.98), .012); joint[HEAD] = joint[NECK] + Vector3(0, nl, -.008)
 	for s in [-1, 1]:
 		var o := 0 if s < 0 else 3
-		joint[ARM_L + o] = Vector3(s * shx, ty(.9), 0); joint[FORE_L + o] = joint[ARM_L + o] + Vector3(0, -up_len, 0); joint[HAND_L + o] = joint[FORE_L + o] + Vector3(0, -fore_len, 0)
+		joint[ARM_L + o] = Vector3(s * shx, ty(.9 - .035 * b("slope")), 0); joint[FORE_L + o] = joint[ARM_L + o] + Vector3(0, -up_len, 0); joint[HAND_L + o] = joint[FORE_L + o] + Vector3(0, -fore_len, 0)
 		joint[THIGH_L + o] = Vector3(s * hipx, base_y, 0); joint[SHIN_L + o] = Vector3(s * hipx, base_y - thigh_len, 0); joint[FOOT_L + o] = Vector3(s * hipx, sole + ankle_h, 0)
 	hs = (1.0 + .28 * b("head")) * lerpf(1.0, k, .35); hsv = Vector3(1 + .2 * f("skull_w"), 1 + .16 * f("skull_h"), 1 + .16 * f("skull_d")) * hs; head_c = joint[HEAD] + Vector3(0, .118 * hsv.y, -.012 * hs)
 	joint[JAW] = head_c + Vector3(0, -.03 * hsv.y, .02); joint[TAIL] = Vector3(0, ty(.7), torso(.7, PI, .02).z)
 	for s in [-1, 1]: for i in 5: var g := finger(s, i); joint[g.bone] = g.at; joint[g.bone + 1] = g.at + Vector3(0, -g.len * .5, 0)
 ## one digit: where it starts, how long and thick it is. i = 0 index .. 3 little, 4 thumb
 func finger(s: int, i: int) -> Dictionary:
-	var id: String = slot("glove_l" if s < 0 else "glove_r").get("id", ""); var e := {"": 0.0, "mitten": .014, "fingerless": 0.0, "dress": .002}.get(id, .006) as float; var q := (1 + .3 * b("hand")) * lerpf(1, k, .5); var J := joint[HAND_L if s < 0 else HAND_R]; var w := .042 * q + e; var th := .017 * q + e; var bone := FIN + (0 if s < 0 else 10) + i * 2
+	var id: String = Ends.base(slot("glove_l" if s < 0 else "glove_r").get("id", "")); var e := {"": 0.0, "mitten": .014, "fingerless": 0.0, "dress": .002}.get(id, .006) as float; var q := (1 + .3 * b("hand")) * lerpf(1, k, .5); var J := joint[HAND_L if s < 0 else HAND_R]; var w := .042 * q + e; var th := .017 * q + e; var bone := FIN + (0 if s < 0 else 10) + i * 2
 	if i == 4: return {bone = bone, at = J + Vector3(-s * .006, -.022 * q, -w * .85), len = .078 * q * (1 + .3 * b("fingers")), rx = th * .85, rz = w * .27, q = q, w = w, th = th, e = e}
 	return {bone = bone, at = J + Vector3(-s * .003, -.082 * q, (i - 1.5) * w * .5), len = .075 * q * (1 + .6 * b("fingers")) * (1.5 if id == "claw" else 1.0) * [.92, 1.03, .97, .76][i], rx = th * .78, rz = w * .235, q = q, w = w, th = th, e = e}
 func ty(t: float) -> float: return base_y - .03 + t * torso_h
@@ -66,10 +67,10 @@ func torso(t: float, a: float, inf := 0.0) -> Vector3:
 	return Vector3(x, y, z)
 func arm_r(u: float) -> float: # 0 shoulder .. 1 elbow .. 2 wrist
 	var fa := b("fat"); var mu := b("muscle"); var P := [.062 + .014 * mu + .014 * fa + .014 * b("upper_arm"), .056 + .02 * mu + .016 * fa + .022 * b("upper_arm"), .043 + .006 * mu + .009 * fa + .006 * b("upper_arm") + .006 * b("forearm"), .044 + .01 * mu + .009 * fa + .018 * b("forearm"), .03 + .005 * fa + .009 * b("wrist")]
-	var x := clampf(u, 0, 2) * 2.0; var i := mini(int(x), 3); return maxf(lerpf(P[i], P[i + 1], x - i), .02)
+	var x := clampf(u, 0, 2) * 2.0; var i := mini(int(x), 3); return maxf(lerpf(P[i], P[i + 1], x - i) * (1 + .22 * b("girth")), .02)
 func leg_r(u: float) -> float: # 0 hip .. 1 knee .. 2 ankle
 	var fa := b("fat"); var mu := b("muscle"); var P := [.092 + .032 * b("thigh") + .03 * fa + .012 * mu, .08 + .032 * b("thigh") + .024 * fa + .016 * mu, .056 + .012 * b("knee") + .01 * fa, .056 + .024 * b("calf") + .01 * fa + .012 * mu, .037 + .01 * b("ankle") + .005 * fa]
-	var x := clampf(u, 0, 2) * 2.0; var i := mini(int(x), 3); return maxf(lerpf(P[i], P[i + 1], x - i), .025)
+	var x := clampf(u, 0, 2) * 2.0; var i := mini(int(x), 3); return maxf(lerpf(P[i], P[i + 1], x - i) * (1 + .2 * b("girth")), .025)
 ## Head surface in head-centre space, before skull scaling. v: 0 chin .. 1 crown
 func head(v: float, a: float, inf := 0.0) -> Vector3:
 	var j := .02 * f("jaw"); var ch := .02 * f("cheeks"); var R := [[0.0, -.128 - .022 * f("chin"), .026 + j * .7, .092 + .008 * f("chin"), -.02], [.13, -.1 - .014 * f("chin"), .058 + j, .106, .035], [.28, -.062, .076 + j * .8, .108, .082], [.42, -.022, .087 + ch, .108, .1], [.54, .016, .091 + ch * .5, .101, .112], [.64, .048, .093, .112 + .013 * f("brow"), .116], [.78, .086, .09, .1 - .022 * f("forehead"), .112], [.91, .116, .068, .07 - .02 * f("forehead"), .088], [1.0, .131, .03, .028, .04]]
@@ -110,13 +111,16 @@ func dress(q: Dictionary) -> void:
 	if q.has("op"): _s.c1.a = q.op
 	if q.has("tile") or q.has("turn"): _s.t = Transform2D(deg_to_rad(q.get("turn", 0.0)), Vector2.ZERO).scaled(Vector2.ONE * pow(2.0, -q.get("tile", 0.0) * 2.0))
 ## one region of a piece: p.reg[name] overrides colour and material there, everything else falls back to what the piece is made of
+var regs := {}
 func region(p: Dictionary, n: String, layer: String, c1: Variant, c2: Variant = null) -> void:
+	regs[p.get("id", "") + "/" + n] = true
 	var q: Dictionary = p.get("reg", {}).get(n, {}); if q.is_empty(): style(layer, c1, c2, p.get("wear", .15)); return
 	style(q.get("mat", layer), q.get("c1", c1), q.get("c2", c2), q.get("wear", p.get("wear", .15)), q.get("gloss", -1.0)); dress(q)
 func skin() -> void: var x: String = r.get("skin_t", ""); style("skin" if x == "" else x, r.skin, Color(r.skin).darkened(.3) if not r.has("skin2") or x != "skin_vitiligo" else Color(r.skin2))
 func style_slot(p: Dictionary, layer := "cloth", d1 := "#888888", d2 := "") -> void:
 	var c1: String = p.get("c1", d1); style(p.get("mat", layer), c1, p.get("c2", d2 if d2 != "" else "#" + Color(c1).darkened(.35).to_html(false)), p.get("wear", 0.15), p.get("gloss", -1.0)); dress(p)
 func trim_style(p: Dictionary, layer := "cloth") -> void:
+	regs[p.get("id", "") + "/trim"] = true
 	if (p.get("reg", {}) as Dictionary).has("trim"): region(p, "trim", layer, p.get("c2", "#" + Color(p.get("c1", "#888888")).darkened(.35).to_html(false))); return
 	style(layer, p.get("c2", "#" + Color(p.get("c1", "#888888")).darkened(.35).to_html(false)), null, p.get("wear", .15))
 func vert(p: Vector3, n: Vector3, uv: Vector2, b0: int, b1: int, w: float) -> void:
@@ -356,9 +360,10 @@ func _badge() -> void:
 func _box(c: Vector3, d: Vector3, bw: Array) -> void:
 	var h := d * .5; loft([ring([c + Vector3(-h.x, h.y, -h.z), c + Vector3(h.x, h.y, -h.z), c + Vector3(h.x, h.y, h.z), c + Vector3(-h.x, h.y, h.z)], bw, 0), ring([c + Vector3(-h.x, -h.y, -h.z), c + Vector3(h.x, -h.y, -h.z), c + Vector3(h.x, -h.y, h.z), c + Vector3(-h.x, -h.y, h.z)], bw, .3)], 1.0, true, 3, 0.0)
 func _hand(s: int) -> void:
-	var g := slot("glove_l" if s < 0 else "glove_r"); var id: String = g.get("id", ""); var H := HAND_L if s < 0 else HAND_R; var J := joint[H]; var W := [H, H, 1.0]
+	var g := slot("glove_l" if s < 0 else "glove_r"); var id: String = Ends.base(g.get("id", "")); var made = Ends.GLOVES.has(g.get("id", "")); var H := HAND_L if s < 0 else HAND_R; var J := joint[H]; var W := [H, H, 1.0]
 	var paint := func() -> void:
 		if id == "": skin()
+		elif made: style_slot(g, Ends.GLOVES[g.id].m, "#2a2830")
 		else: style_slot(g, {work = "leather", long = "cloth", mitten = "knit", claw = "rubber", bandage = "burlap", fingerless = "leather", dress = "cloth", dish = "rubber"}[id], "#2a2830")
 	paint.call(); var f0 := finger(s, 0); var q: float = f0.q; var e: float = f0.e; var w: float = f0.w; var th: float = f0.th; var y := J.y
 	if id == "fingerless": w += .004; th += .004
@@ -373,6 +378,7 @@ func _hand(s: int) -> void:
 			style("plain", r.get("nails", "#" + Color(r.skin).lerp(Color("#f0c8b8"), .45).to_html(false)), null, 0, .3); var n0 := s * (rx * .74 + .0012); var n1 := s * (rx * .52 + .0012); var hz := rz * .5; var P := [Vector3(c.x + n0, c.y - L * .8, c.z - hz), Vector3(c.x + n0, c.y - L * .8, c.z + hz), Vector3(c.x + n1, c.y - L * 1.0, c.z + hz * .8), Vector3(c.x + n1, c.y - L * 1.0, c.z - hz * .8)]; var N1 := [a + 1, a + 1, 1.0]; var cc := c - Vector3(s * .02, L * .9, 0)
 			for t: Array in ([[0, 1, 2], [0, 2, 3]] if s < 0 else [[0, 2, 1], [0, 3, 2]]): tri(t.map(func(x: int) -> Vector3: return P[x]), [Vector2.ZERO, Vector2(.1, 0), Vector2(.1, .1)], [N1, N1, N1], cc, .3)
 			paint.call()
+	if made: Ends.glove(self, s, g); return
 	var F0 := H - 1
 	if id in ["long", "work", "dish"]:
 		trim_style(g, "leather" if id == "work" else "cloth"); var L: float = {long = .9, work = .35, dish = .55}[id]; if id != "work": style_slot(g, "cloth" if id == "long" else "rubber", "#2a2830")
@@ -382,6 +388,7 @@ func _hand(s: int) -> void:
 	if id == "bandage": for i in 4: loft([limb_ring(J, y + .03 + i * .045, Vector2.ONE * (arm_r(1.9 - i * .15) + .006 + .004 * (i % 2)), 0, [F0, F0, 1.0], 0), limb_ring(J, y - .012 + i * .045, Vector2.ONE * (arm_r(1.95 - i * .15) + .012), 0, [F0, F0, 1.0], .1)], 2.0)
 func _foot(s: int) -> void:
 	var p := slot("shoe_l" if s < 0 else "shoe_r"); var id: String = p.get("id", ""); var J := joint[FOOT_L if s < 0 else FOOT_R]; var F0 := FOOT_L if s < 0 else FOOT_R; var W := [F0, F0, 1.0]; var e := .004
+	if Ends.SHOES.has(id): Ends.shoe(self, s, p); return
 	var L := .2 * (1 + .3 * b("foot_len")) * lerpf(1, k, .5); var w := .043 * (1 + .4 * b("foot_wid")) + .006 * b("fat"); var toe := 1.0; var h := .058
 	if id in ["", "sandal"]: skin()
 	else: style_slot(p, "rubber" if id == "welly" else ("cloth" if id == "hightop" else "leather"), "#3a2a22"); e = .012

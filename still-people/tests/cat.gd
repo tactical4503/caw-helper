@@ -9,6 +9,8 @@ func rec(slot: String, id: String, i: int) -> Dictionary:
 	if slot == "outer" or slot == "cape": r.slots.top.c1 = "#d8ccb0"
 	if slot == "bottom": r.slots.top.id = "bodysuit"
 	if slot == "top" and Cuts.of("top", id).get("hem", 0.0) > 1.2: r.slots.bottom = {id = "hotpants", c1 = "#2a2830"}
+	if slot.begins_with("shoe"): r.slots.bottom = {id = "hotpants", c1 = "#2a2830"}
+	if slot.begins_with("glove"): r.slots.erase("bottom"); r.slots.erase("top"); p.c2 = "#efe8cf"
 	r.slots[slot] = p; if slot.ends_with("_l"): r.slots[slot.left(-2) + "_r"] = p
 	return Recipe.sanitize(r)
 func _ready() -> void:
@@ -31,7 +33,7 @@ func _ready() -> void:
 				if w == "hood": zoom = "hood"
 				elif w.begins_with("glove"): zoom = "hand"
 				for m: String in Recipe.options(w): if m != "": L.append([m, rec(w, m, L.size())])
-		var gx: float = {hood = .8, body = 1.25, head = .52, feet = .62, hand = .5}[zoom]; var gy: float = {hood = .95, body = 2.1, head = .62, feet = .5, hand = .42}[zoom]; var yc: float = {hood = 1.62, body = .98, head = 1.6, feet = .2, hand = .8}[zoom]; var hashes := {}; var same := []; var tr := 0
+		var gx: float = {hood = .8, body = 1.25, head = .52, feet = .62, hand = .42}[zoom]; var gy: float = {hood = .95, body = 2.1, head = .62, feet = .85, hand = 1.0}[zoom]; var yc: float = {hood = 1.62, body = .98, head = 1.6, feet = .32, hand = .84}[zoom]; var hashes := {}; var same := []; var tr := 0
 		if side == "both":
 			var D := []; for q: Array in L: D.append(q); D.append([q[0], q[1], true])
 			L = D
@@ -39,12 +41,13 @@ func _ready() -> void:
 		while page * cols * rows < L.size():
 			var M := []; for i in cols * rows:
 				var n := page * cols * rows + i; if n >= L.size(): break
-				var m := CharacterModel.new(); add_child(m); m.set_recipe(L[n][1]); var bk: bool = side == "back" or L[n].size() > 2; m.position = Vector3((i % cols - (cols - 1) * .5) * gx, -(i / cols) * gy - yc + (rows - 1) * .5 * gy, 0.0 if zoom == "body" else (i / cols) * .9); m.rotation.y = PI + (PI - .5 if bk else -.4); if zoom == "hand": m.position.x += .3; m.rotation.y = PI * .5 + PI
+				var m := CharacterModel.new(); add_child(m); m.set_recipe(L[n][1]); var bk: bool = side == "back" or L[n].size() > 2; m.position = Vector3((i % cols - (cols - 1) * .5) * gx, -(i / cols) * gy - yc + (rows - 1) * .5 * gy, 0.0 if zoom == "body" else (i / cols) * (.9 if zoom in ["head", "hood"] else -1.2)); m.rotation.y = PI + (PI - .5 if bk else -.4); if zoom == "hand": pass
+				if zoom == "hand": m.rotation.y = PI * .5 + PI
 				if zoom == "feet": m.rotation.y = PI - 1.0
 				if side == "black": m.mat.set_shader_parameter("black", 1.0)
 				M.append(m); if L[n].size() < 3: var h := (m.mi.mesh.surface_get_arrays(0)[0] as PackedVector3Array).to_byte_array().hex_encode().md5_text(); if hashes.has(h): same.append([L[n][0], hashes[h]])
 				if L[n].size() < 3: hashes[(m.mi.mesh.surface_get_arrays(0)[0] as PackedVector3Array).to_byte_array().hex_encode().md5_text()] = L[n][0]; tr = maxi(tr, m.tris)
-				var t := Label3D.new(); t.text = L[n][0]; t.pixel_size = .0011 * gx; t.font_size = 64; t.outline_size = 12; t.position = m.position + Vector3(0, yc - gy * (.48 if not zoom in ["head", "hood"] else .36), .9); add_child(t); M.append(t)
+				var t := Label3D.new(); t.text = L[n][0]; t.pixel_size = .0011 * gx; t.font_size = 64; t.outline_size = 12; t.position = m.position + Vector3(0, yc - gy * (.48 if not zoom in ["head", "hood", "feet"] else .36), .9); add_child(t); M.append(t)
 			c.position = Vector3(0, 0, 9); c.size = maxf(rows * gy, cols * gx * 9 / 16.0); RenderingServer.render_loop_enabled = false; for i in 14: await get_tree().process_frame
 			RenderingServer.render_loop_enabled = true; for i in 2: await get_tree().process_frame
 			await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s_%s%d.png" % [a[0], w, side, page]); for m: Node in M: m.free()

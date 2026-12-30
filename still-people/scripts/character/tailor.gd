@@ -193,7 +193,8 @@ static func collar(b: BodyBuilder, kind: String, p: Dictionary, e: float) -> voi
 		"jabot": for i in 4: b.patch(func(u: float, v: float) -> Vector3: return surf(b, .07 + i * .075 + v * .09, lerpf(-.3, .3, u) * (1 - i * .12) * k, e + .012 + .04 * v + (.008 if int(u * 4 + .5) % 2 == 0 else 0.0)), 4, 1, func(_u: float, _v: float) -> Array: return b.tw(.8), true, Vector2(1, .3))
 		"chain": Wear.tube(b, _ring_path(b, .1, 0.0, e + .02, 14), [.012, .016], [W], 4)
 		"cage": for i in 3: ringy.call([[r + .03 + .02 * i, .03 + i * .045 + .006], [r + .03 + .02 * i, .03 + i * .045 - .006]]); for q in [1]: for j in 6: var a := TAU * j / 6; Wear.tube(b, [nj + Vector3(sin(a) * (r + .02), -.03, -cos(a) * (r + .02)), nj + Vector3(sin(a) * (r + .075), .13, -cos(a) * (r + .075))], [.005, .005], [W], 3)
-static func face2(b: BodyBuilder, P: Array, W: Array) -> void: # a flap you can see from both sides
+static func face2(b: BodyBuilder, P: Array, W: Array) -> void: # a flap you can see from both sides. W: one binding, or one for each point
+	if not W[0] is Array: var one := W; W = P.map(func(_q: Vector3) -> Array: return one)
 	var m := Vector3.ZERO; for q: Vector3 in P: m += q / P.size()
 	var n: Vector3 = (P[1] - P[0]).cross(P[2] - P[0]).normalized(); if n.dot(Vector3(m.x, 0, m.z)) < 0: n = -n
 	var T := []; for q: Vector3 in P: T.append(Vector2(q.x * 4, q.y * 4))
