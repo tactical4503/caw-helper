@@ -15,11 +15,15 @@ func meet(id: String, picks := []) -> void:
 	ok(Game.flag("met_" + id), "talked to " + id)
 func at_hour(h: float) -> void: tw.pass_time(fposmod(h - tw.hour(), 24.0)); await secs(.3)
 func day() -> void:
-	p.place(m("h_drive") + Vector3(1.5, .1, 0), 0); tw._people(true); await at_hour(8.0); ok(tw.ev == "pickup", "eight o'clock: the bus misses Pip"); await shot("pip"); await meet("pip", [0]); ok(tw.escort != null, "Pip comes along"); var t := 0.0
-	while tw.escort != null and t < 60:
-		var g := m("corner_w"); var path := NavigationServer3D.map_get_path(p.get_world_3d().navigation_map, p.global_position, g, true); var v = path[mini(1, path.size() - 1)] - p.global_position; if v.length() < .5 and path.size() > 2: v = path[2] - p.global_position
+	p.place(m("h_drive") + Vector3(1.5, .1, 0), 0); tw._people(true); await at_hour(8.0); ok(tw.ev == "pickup", "eight o'clock: the bus misses Pip"); await shot("pip"); await meet("pip", [0]); ok(tw.escort != null, "Pip comes along"); var t := 0.0; var reach := .35; var was := Vector3.INF; var hung := 0.0
+	var path := PackedVector3Array(); var pk := 0; reach = .3
+	while tw.escort != null and t < 60: # one route, followed corner by corner; asked for again only if it stops working
+		if pk >= path.size() or hung > 2: path = NavigationServer3D.map_get_path(p.get_world_3d().navigation_map, p.global_position, m("corner_w"), true); pk = 1; hung = 0
+		while pk < path.size() - 1 and Vector2(path[pk].x - p.global_position.x, path[pk].z - p.global_position.z).length() < reach: pk += 1
+		var v = path[mini(pk, path.size() - 1)] - p.global_position; v.y = 0
 		p.yaw = atan2(-v.x, -v.z); p.bot = {stick = Vector2(0, -1)}; if main.focus is Door and not main.focus.is_open(): main.focus.use(p.global_position)
-		await get_tree().physics_frame; t += 1.0 / 60
+		await get_tree().physics_frame; t += 1.0 / 60; hung += 1.0 / 60
+		if p.global_position.distance_to(was) > .5: was = p.global_position; hung = 0
 	print("escort at ", tw.escort.global_position if tw.escort else "-", " me ", p.global_position, " corner ", m("corner_w")); p.bot = {stick = Vector2.ZERO}; await idle(); ok(Game.flag("pip_safe"), "walked to the corner in %.0f s" % t); ok(Game.flag("den_tree"), "the treehouse is mine"); print("clock ", Town.clock(tw.hour()))
 	await meet("reyes", [0]); ok(Game.flag("reyes_ask"), "Tomas asks for help"); await use("r_garden", "Water"); await use("r_garden2", "Water"); await meet("reyes", [0]); ok(Game.s.laws.has("tilt"), "Tilt lent"); await shot("reyes")
 	await at_hour(12.1); ok(tw.ev == "sale", "noon: the porch sale"); await use(m("f_yard") + Vector3(-2.4, .05, .9), "Pot lid"); ok(Game.has("potlid"), "bought the pot lid"); await shot("sale"); await use(m("f_yard") + Vector3(0, .05, .9), "Night light"); ok(Game.kept("nightlight"), "night light kept")
@@ -103,7 +107,8 @@ func rivals() -> void:
 func race() -> void:
 	await at_hour(9.5); var L := tw.place_of("penny"); p.place(m(L[0][0]) + Vector3(0, .1, 0), 0); tw._people(true); await secs(.3); var n: NPC = tw.here["penny"]; tw.start_race(n); ok(tw.race == n, "Penny is off, to %s" % tw.race_to); await secs(.5); ok(n.global_position.distance_to(m(tw.race_to)) > 5, "and it is a real distance"); var t := 0.0; var d0 = n.global_position.distance_to(m(tw.race_to)); await secs(2.0); ok(n.global_position.distance_to(m(tw.race_to)) < d0 - 2, "she really runs"); await shot("race")
 	while tw.race != null and t < 40:
-		var path := NavigationServer3D.map_get_path(p.get_world_3d().navigation_map, p.global_position, m(tw.race_to), true); var v = path[mini(1, path.size() - 1)] - p.global_position; if v.length() < .5 and path.size() > 2: v = path[2] - p.global_position
+		var path := NavigationServer3D.map_get_path(p.get_world_3d().navigation_map, p.global_position, m(tw.race_to), true); var pk := 1; while pk < path.size() - 1 and Vector2(path[pk].x - p.global_position.x, path[pk].z - p.global_position.z).length() < .35: pk += 1
+		var v = path[mini(pk, path.size() - 1)] - p.global_position; v.y = 0
 		p.yaw = atan2(-v.x, -v.z); p.stam = 100; p.bot = {stick = Vector2(0 if t < 1 or p.velocity.length() > .8 or fmod(t, 2.0) < 1 else .9, -1), sprint = 1}; if main.focus is Door and not main.focus.is_open(): main.focus.use(p.global_position)
 		await get_tree().physics_frame; t += 1.0 / 60
 	p.bot = {stick = Vector2.ZERO}; await secs(.5); await idle(); print("race over after %.0f s, laws %s" % [t, Game.s.laws]); ok(t < 40, "the race ends")

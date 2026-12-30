@@ -156,7 +156,7 @@ func _unstick(r: Dictionary, dt: float) -> void:
 	elif r.tries % 3 == 2: r.leg = W.route(n.global_position, r.goal, 0.0); if r.leg.size() > 1: n.leg = r.leg.duplicate(); n.lk = 0
 # ---------------------------------------------------------------- bodies
 func _unseen(at: Vector3) -> bool:
-	if p.cam == null or not p.cam.is_inside_tree(): return true
+	if not is_instance_valid(p) or p.cam == null or not p.cam.is_inside_tree(): return true
 	var c := p.cam.global_position; if c.distance_to(at) > 64: return true
 	if not p.cam.is_position_in_frustum(at + Vector3.UP * .9) and not p.cam.is_position_in_frustum(at + Vector3.UP * 1.7) and not p.cam.is_position_in_frustum(at) and c.distance_to(at) > 3: return true
 	var sp := p.get_world_3d().direct_space_state; for y: float in [.3, 1.0, 1.6]: if sp.intersect_ray(PhysicsRayQueryParameters3D.create(c, at + Vector3.UP * y, 1)).is_empty(): return false
