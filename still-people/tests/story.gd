@@ -7,16 +7,22 @@ func idle() -> void:
 	await secs(.15)
 ## stand near a mark, let the game pick what E would use, then press E
 func use(k: Variant, want := "") -> void:
-	var at: Vector3 = m(k) if k is String else k; var best := false
+	var at: Vector3 = m(k) if k is String else k; var best := false; var held: Array = st.npcs.values().filter(func(n: Variant) -> bool: return is_instance_valid(n) and not n.frozen and want != "Talk"); 
+	for n: NPC in held: n.set_physics_process(false) # nobody strolls into the way of the test
 	for r: float in [.9, 1.3, .5]:
 		for i in 8:
 			var a := i * PI / 4; var q := at + Vector3(sin(a), 0, cos(a)) * r; q.y = _floor(at, q); if is_nan(q.y): continue
 			if main.level.zone_at(q) != main.level.zone_at(at): continue
 			p.place(q, atan2(-(at.x - q.x), -(at.z - q.z))); await get_tree().physics_frame; await get_tree().physics_frame; await get_tree().physics_frame
-			if ui.hud.prompt.contains(want) and ui.hud.prompt != "": best = true; break
+			if ui.hud.prompt.contains(want) and ui.hud.prompt != "":
+				await secs(.12); if ui.hud.prompt.contains(want): best = true; break # still true once the camera has settled
 		if best: break
-	ok(best, "can reach: %s (%s)" % [k, want if want != "" else ui.hud.prompt]); if not best: return
-	p.bot = {interact = 2}; await get_tree().physics_frame; await get_tree().physics_frame; p.bot = {interact = -1}; await get_tree().physics_frame; await get_tree().physics_frame; p.bot = {stick = Vector2.ZERO}; await idle()
+	ok(best, "can reach: %s (%s)" % [k, want if want != "" else ui.hud.prompt])
+	if not best: for u: Usable in get_tree().get_nodes_in_group("usable"): if u.global_position.distance_to(at) < 2.5: print("   near: ", u.label(), " ", u.global_position, " ok ", u.ok(), " on ", u.on, " zone ", main.level.zone_at(u.global_position))
+	if not best: print("   at ", at, " zone ", main.level.zone_at(at), " me ", p.global_position, " prompt '", ui.hud.prompt, "' screen ", ui.where, " talk ", st.talking, " control ", p.control); return
+	p.bot = {interact = 2}; await get_tree().physics_frame; await get_tree().physics_frame; p.bot = {interact = -1}; await get_tree().physics_frame; await get_tree().physics_frame; p.bot = {stick = Vector2.ZERO}
+	for n: Variant in held: if is_instance_valid(n): n.set_physics_process(true)
+	await idle()
 func _floor(at: Vector3, q: Vector3) -> float: var r := p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(q.x, at.y + .7, q.z), Vector3(q.x, at.y - 2.0, q.z), 1)); return (r.position.y + .03) if not r.is_empty() and p._fits(r.position + Vector3.UP * .05, 1.5) else NAN
 func npc(id: String) -> void:
 	if not st.npcs.has(id): ok(false, "npc present: " + id); return
@@ -34,7 +40,7 @@ func _ready() -> void:
 	await npc("june"); ok(st.stage() == "free" and Game.flag("filed"), "June files it"); await npc("dot" if how == "returned" else "wick"); await shot(how + "_7")
 	var before := JSON.stringify(Game.s.items) + str(Game.s.stage); print(before); ui.picks = [0]; await use("office_board", "Rehearse"); ok(Game.rehearsal and st.stage() == "jubilee", "rehearsal starts"); Game.give("wrench"); st.end_rehearsal(); await secs(.2); print(JSON.stringify(Game.s.items) + str(Game.s.stage)); ok(JSON.stringify(Game.s.items) + str(Game.s.stage) == before and not Game.rehearsal, "rehearsal leaves the real file alone"); finish()
 func duel(f: NPC, limit: float) -> void:
-	var t := 0.0; f.scripted = false; if f.global_position.distance_to(p.global_position) > 3.5: p.place(f.global_position + Vector3(2.2, .1, 0), PI / 2)
+	var t := 0.0; f.scripted = false; if f.global_position.distance_to(p.global_position) > 3.5: var nv := NavigationServer3D.map_get_closest_point(p.get_world_3d().navigation_map, f.global_position - f.fwd() * 1.8); p.place(nv + Vector3(0, .1, 0), p.look_yaw(f.global_position))
 	f._alert(p); f.sees = true; var shotd := false
 	while is_instance_valid(f) and not f.dead and t < limit and not p.dead:
 		p.lock = f; var q := f.global_position.distance_to(p.global_position); var at: float = f.st * f.atk.get("rate", 1.0) - f.atk.get("t0", 9.0) if f.state == "attack" else -9.0
@@ -44,6 +50,7 @@ func duel(f: NPC, limit: float) -> void:
 		elif q > f.radius + 1.7: p.bot = {stick = Vector2(0, -1)}
 		elif p.state == "move" and p.stam > 25: p.bot = {light = 2, stick = Vector2.ZERO}
 		else: p.bot = {stick = Vector2.ZERO}
+		if OS.has_environment("TRACE") and fmod(t, 1.0) < .034: print("    %.0f %s %s hp %.0f guard %s q %.1f me %s %s" % [t, f.mind, f.state, f.hp, f.blocking, q, p.state, p.global_position.snappedf(.1)])
 		await get_tree().physics_frame; await get_tree().physics_frame; t += 1 / 30.0
 	p.lock = null; p.bot = {stick = Vector2.ZERO}; ok(not is_instance_valid(f) or f.dead, "beat %s in %.0f s with %d health left" % [f.id if is_instance_valid(f) else "it", t, p.hp]); await idle(); await secs(2.6)
 func fight() -> void: Game.give("mints", 3); p.place(Vector3(94, .05, 0), -PI / 2); await secs(.3); await duel(st.alma, 120)

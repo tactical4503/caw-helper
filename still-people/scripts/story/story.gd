@@ -1,7 +1,7 @@
 class_name Story
 extends Node
 ## The slice, start to finish. Stages rebuild themselves from the save, so any reload lands somewhere true.
-var level: Level; var p: Player; var ui: Shell; var npcs := {}; var props: Array = []; var ring_t := 0.0; var ring_at := ""; var bus_t := -1.0; var trip_t := 0.0; var power := true; var talking := false; var bus: Dyn; var bowl_t := 0.0; var alma: NPC; var ended := false; var hint_done := {}; var busy := false
+var level: Level; var p: Player; var ui: Shell; var npcs := {}; var props: Array = []; var ring_t := 0.0; var ring_at := ""; var bus_t := -1.0; var trip_t := 0.0; var power := true; var talking := false; var bus: Dyn; var bowl_t := 0.0; var alma: NPC; var ended := false; var hint_done := {}; var busy := false; var town: Town
 func s() -> Dictionary: return Game.s
 func stage() -> String: return Game.s.stage
 func f(k: String) -> bool: return Game.flag(k)
@@ -11,7 +11,7 @@ func add(at: Variant, label: Variant, fn: Callable, mesh := "", o := {}) -> Usab
 func who(id: String, rec: String, mark: Variant, yaw := 0.0, kind := "res") -> NPC:
 	var pos: Vector3 = m(mark) if mark is String else mark; pos.y = floorf(pos.y * 10 + .5) / 10 if mark is String and pos.y < .4 else pos.y; var n = Cast.npc(kind, id, rec, pos + Vector3(0, .05, 0), yaw, level); level.add_child(n); npcs[id] = n; return n
 func clear() -> void:
-	for n: Node in npcs.values() + props: if is_instance_valid(n): n.queue_free()
+	for n: Variant in npcs.values() + props: if is_instance_valid(n): n.queue_free()
 	npcs = {}; props = []; ring_at = ""; bus_t = -1; alma = null; ui.hud.boss = null; if bus: bus.queue_free(); bus = null
 func go(st: String) -> void: Game.s.stage = st; Game.s.beats.append(st); setup(); Game.save()
 func obj() -> String:
@@ -27,20 +27,23 @@ func obj() -> String:
 			if Game.count("transfers") >= 3: return "Three bundles of transfers. The mechanical board in the pin corridor wants names."
 			return "Contract 01, Jubilee Lanes. The tenant will not answer the bell. Get in, and decide what answering means."
 		"dawn": return "Morning. Hear what the street thinks it saw. June keeps the file."
-		"free": return "Contract closed. The street is yours. Rehearse old work at the office cork board."
+		"free": return town.supper.obj() if town and town.supper and town.supper.obj() != "" else ("" if Game.s.closed.size() else "Contract closed. The street is yours, and so is the one behind it. Any phone will know if there is work.")
 	return ""
 func proofs() -> int: return int(Game.has("chair")) + int(Game.has("postcard")) + int(Game.has("parcel"))
 
 # ---------------------------------------------------------------- stage setup
 func setup() -> void:
-	clear(); ended = f("j_done") and stage() == "jubilee"; var st := stage(); var t: String = {jubilee = "night", dawn = "dawn", free = "dawn"}.get(st, "dusk"); Game.s.time = t; if level.time != t: level.set_time(t)
+	clear(); ended = f("j_done") and stage() == "jubilee"; var st := stage(); var t: String = {jubilee = "night", dawn = "dawn", free = Town.phase(Game.s.hour)}.get(st, "dusk"); Game.s.time = t; if level.time != t: level.set_time(t)
 	power = true; if not f("breaker_off"): pass
 	level.doors.b_front.locked = not f("b_open"); level.doors.b_front.lock_text = "Locked. The garage door is stuck a foot off the ground."; level.doors.j_front.locked = st != "jubilee" or not (f("j_open") or ended); level.doors.j_alley.locked = st == "jubilee" and not f("alley_open")
 	if st in ["dawn", "free"]: for q in ["j_front", "j_alley"]: level.doors[q].locked = false
 	for d: Door in level.doors.values(): if d.is_open(): d.target = 0
 	_people(st); _things(st); if st == "call": ring_at = "office_phone"
 	if st == "jubilee": _jubilee()
-	Sfx.loop({dusk = "music_dusk", night = "music_night", dawn = "music_dawn"}[t]); Sfx.loop({dusk = "amb_wind", night = "amb_rain", dawn = "amb_birds"}[t], "SFX", -9); ui.hud.objective(obj()); ui.rain(t == "night")
+	if town == null: town = Town.new(); add_child(town)
+	town.setup(self); town.apply_mods(); sound(); ui.hud.objective(obj())
+func wet() -> bool: return level.time == "night" and (stage() != "free" or int(Game.s.day) % 3 == 1)
+func sound() -> void: resume_music(); Sfx.loop({dusk = "amb_wind", night = "amb_rain" if wet() else "amb_wind", dawn = "amb_birds", day = "amb_birds"}[level.time], "SFX", -9); ui.rain(wet())
 func _people(st: String) -> void:
 	var gone: String = {vale = "vale", lester = "lester"}.get(s().flags.get("report1", ""), "") if st in ["dawn", "free"] else ""
 	var j := who("june", "june", "june", PI); j.talk_label = "June Pike"; j.on_talk = june; j.routine = [{p = m("june"), yaw = PI, clip = "write", dur = 12}, {p = m("june") + Vector3(1.6, 0, 0), yaw = PI, clip = "tend", dur = 6}, {p = m("june") + Vector3(-1.4, 0, -.1), yaw = -PI / 2, dur = 5}]
@@ -132,9 +135,10 @@ func june(n: NPC) -> void:
 		await ui.say("June Pike", ["Quiet day. The bad kind.", "The cork board's there if you want to practise something that already happened.", "You've got a very memorable outline. Try to be careful with it."][randi() % 3], n)
 	if st in ["nine", "jubilee", "free"] and not Game.rehearsal: if await ask(n, "June Pike", "Shall I write you down?", ["Save my file.", "Not now."]) == 0: ui.saved(Game.save())
 	_free(n)
+func st_late() -> bool: return stage() in ["dawn", "free"]
 func vale(n: NPC) -> void:
 	_hold(n); var c0 := int(s().flags.get("vale_n", 0)); Game.setf("vale_n", c0 + 1)
-	if s().time == "dawn": await ui.say("Mrs Vale", rumour("vale"), n); _free(n); return
+	if st_late(): await ui.say("Mrs Vale", rumour("vale"), n); _free(n); return
 	if f("spooked_vale"): await ui.say("Mrs Vale", "Whatever you did out there, wipe your feet of it.", n)
 	if c0 == 0:
 		await ui.say("Mrs Vale", "You're late, dear. Your tea's gone cold and warm again.", n); var c := await ask(n, "Mrs Vale", "You are staying for supper.", ["I'm from the Address Office.", "Do you live here alone?", "Yes. Thank you."])
@@ -146,7 +150,7 @@ func vale(n: NPC) -> void:
 	_free(n)
 func lester(n: NPC) -> void:
 	_hold(n); var c0 := int(s().flags.get("lester_n", 0)); Game.setf("lester_n", c0 + 1)
-	if s().time == "dawn": await ui.say("Lester Song", rumour("lester"), n); _free(n); return
+	if st_late(): await ui.say("Lester Song", rumour("lester"), n); _free(n); return
 	if c0 == 0:
 		await ui.say("Lester Song", "Shut the door, shut the door. It hears the draught. You're Office? You've got Office shoes.", n); var c := await ask(n, "Lester Song", "They moved my number last night. I was in the house at the time.", ["Who moved it?", "There's a parcel for you.", "What do you listen to?"])
 		if c == 0: await ui.say("Lester Song", "The Receiver. It asks who lives somewhere, and whoever you say, does. So think before you're helpful.", n); Game.setf("knows_receiver")
@@ -184,11 +188,14 @@ func phone(q: String) -> void:
 		Game.s.flags["report2"] = ["truth", "lie", "blame"][c]; Game.rep("office", [1, -1, 0][c]); Game.rep("trust", [0, 1, 2][c]); Game.rep("fear", [0, 0, 2][c]); await ui.say(R, ["Thank you. It is filed.", "Then she did. How kind of the past to change for you.", "Then the street will need something to call you."][c]); s().legend = Game.legend(); if not s().aliases.has(s().legend): s().aliases.append(s().legend)
 		Game.note("I closed Contract 01. The street has started calling me %s." % s().legend); _hang(); await ui.night_card(); go("dawn"); p.place(m("spawn"), PI); return
 	elif st == "jubilee": await ui.say(R, "She keeps the league coat in the lockers, the tickets in three places, and her voice in the office. How you use them is your department.")
+	elif stage() in ["dawn", "free"] and not Game.rehearsal: await town.phone(q)
 	else: await ui.say(R, ["You have reached you. Leave a message.", "The line is open. The line is always open.", "Nothing has happened yet today."][randi() % 3]); if not Game.rehearsal: ui.saved(Game.save())
 	_hang()
-func _hang() -> void: p.model.stop(); Sfx.play("hangup", p.chest()); _free(null)
+func _hang() -> void:
+	if not is_inside_tree(): return
+	p.model.stop(); Sfx.play("hangup", p.chest()); _free(null)
 func tape_replay() -> void:
-	await words([["", "The reel turns. Footsteps. A door. Someone breathing in time with you."], ["You, on tape", "Is this on? I'm going to walk to the window and back. If you hear me do it twice, don't be polite. Run."]]); Game.setf("replay"); Sfx.play("replay"); Game.note("The recorder keeps my last three seconds. If I let them out, they walk around without me."); hint("replay", "%s releases a Replay: your last three seconds, walking, making noise, and fighting without you." % Cfg.label("ability"))
+	await words([["", "The reel turns. Footsteps. A door. Someone breathing in time with you."], ["You, on tape", "Is this on? I'm going to walk to the window and back. If you hear me do it twice, don't be polite. Run."]]); Game.setf("replay"); Game.learn("replay"); Sfx.play("replay"); Game.note("The recorder keeps my last three seconds. If I let them out, they walk around without me."); hint("replay", "%s releases a Replay: your last three seconds, walking, making noise, and fighting without you." % Cfg.label("ability"))
 func _wake_coat() -> void:
 	if not npcs.has("coat") or not is_instance_valid(npcs.coat) or npcs.coat.dead: return
 	Game.setf("coat_awake"); var c: NPC = npcs.coat; c.frozen = false; c.scripted = false; c.susp = .7; c.last_seen = m("b_bed"); c.set_mind("search"); c.goal = m("b_bed"); c.say("I live here too.", 3); Sfx.play("sting"); ui.hud.objective("The coat on the landing has got up. Fight it, hide from it, or leave it the house."); hint("fight", "%s light, %s heavy (hold to charge), %s guard: raise it just before a hit to parry. %s steps away." % [Cfg.label("light"), Cfg.label("heavy"), Cfg.label("block"), Cfg.label("jump")])
@@ -219,7 +226,7 @@ func wick(n: NPC) -> void:
 		await ui.say("Wick", "League only on Thursdays. It's always Thursday. Coats are in the lockers.", n); if f("signed"): await ui.say("Wick", "And put yours back on before she sees.", n)
 	elif not f("signed"):
 		await ui.say("Wick", "Ah. You're down as two. League rule: nobody bowls alone. Name?", n); var c := await ask(n, "Wick", "And your partner's?", ["Same name. We're close.", "They're running three seconds late.", "Forget it."])
-		if c < 2: Game.setf("signed"); await ui.say("Wick", "Lane three. Together, mind. She listens for it. If one ball lands before the other she starts the year again.", n); Game.note("Signed in for the Thursday league, party of two. Alma listens for two balls landing together."); hint("bowl", "Bowl from the foul line. Straight after, press %s, then bowl again so you and your Replay go together." % Cfg.label("ability")); if not f("replay"): Game.setf("replay")
+		if c < 2: Game.setf("signed"); await ui.say("Wick", "Lane three. Together, mind. She listens for it. If one ball lands before the other she starts the year again.", n); Game.note("Signed in for the Thursday league, party of two. Alma listens for two balls landing together."); hint("bowl", "Bowl from the foul line. Straight after, press %s, then bowl again so you and your Replay go together." % Cfg.label("ability")); if not f("replay"): Game.setf("replay"); Game.learn("replay")
 	else: await ui.say("Wick", "Two balls. One sound.", n)
 	ui.hud.objective(obj()); _free(n)
 func dot(n: NPC) -> void:
@@ -274,13 +281,15 @@ func rehearse() -> void:
 	ui.end_talk(); talking = false; Game.begin_rehearsal(); for k in ["j_done", "j_open", "signed", "bowled", "tape_heard", "met_dot", "j_t1", "j_t2", "j_t3", "alley_open", "breaker_off", "spotted"]: Game.s.flags.erase(k)
 	Game.s.items.transfers = 0; Game.s.items.mints = 3; Game.s.stage = "jubilee"; Game.s.ending = ""; Game.s.witnesses = []; Game.s.equip = ""; ended = false; busy = false; p.control = true; p.hp = 100; p.apply_look(); setup(); p.place(Vector3(62, .1, 2), -PI / 2)
 func end_rehearsal() -> void: Game.end_rehearsal(); ended = false; busy = false; p.dead = false; p.hp = 100; p.set_state("move"); p.apply_look(); setup(); p.place(m("office_in"), 0)
-func resume_music() -> void: Sfx.loop({dusk = "music_dusk", night = "music_night", dawn = "music_dawn"}[level.time])
+func resume_music() -> void: Sfx.loop({dusk = "music_dusk", night = "music_night", dawn = "music_dawn", day = "music_day"}[level.time])
 func locked(d: Door) -> void:
 	if d.key != "" and Game.has(d.key): d.locked = false
 	elif d == level.doors.j_alley and p.zone.begins_with("j_"): Game.setf("alley_open"); d.locked = false; Game.tell("Unlocked from inside", "")
 	elif d == level.doors.j_front and p.zone.begins_with("j_"): Game.setf("j_open"); d.locked = false; Game.tell("Unlocked from inside", "")
 	elif d == level.doors.b_front and p.zone.begins_with("b_"): Game.setf("b_open"); d.locked = false
-func quieted(n: NPC) -> void: if n.id == "coat": Game.s.flags.quiet = true
+func quieted(n: NPC) -> void:
+	if n.id == "coat": Game.s.flags.quiet = true
+	elif n.id == "meter": Game.s.points += 1; Game.tell("Skill point earned", "skill")
 func targets() -> Array:
 	var o := []; match stage():
 		"office", "dawn": o.append([m("june"), "June Pike"])

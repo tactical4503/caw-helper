@@ -129,7 +129,7 @@ func _new(i: int) -> void: Game.slot = i; Game.s = Game.fresh(); Game.played = 0
 func creator(first := false) -> void:
 	var cr = Creator.new().open(Game.s.recipe, first); cr.done.connect(func(ok: bool) -> void: _fitted(cr, ok, first)); show_(cr, "creator", func() -> void: title() if first else _fitted(cr, false, false)); Sfx.loop("music_booth" if first else "music_dusk")
 func _fitted(cr: Creator, ok: bool, first: bool) -> void:
-	if ok: Game.s.recipe = Recipe.sanitize(cr.r)
+	if ok: Game.s.recipe = Recipe.sanitize(cr.r); var lk := "Day %d: %s" % [Game.s.day, ", ".join(Recipe.traits(Game.s.recipe).slice(0, 3))]; if not Game.s.looks.has(lk): Game.s.looks.append(lk)
 	if first: main.new_game(); return
 	main.player.apply_look(); close(); main.story.resume_music(); if ok: Game.save()
 func credits() -> void:
@@ -150,13 +150,18 @@ func _head(v: VBoxContainer, t: String, sub := "") -> void:
 	v.add_child(Ui.text("title", t, false, Color.TRANSPARENT, mini(38, int(38 * 540.0 / maxf(Ui.font("title").get_string_size(t, 0, -1, Ui.fs(38)).x, 1))))); if sub != "": v.add_child(Ui.text("small", sub, true, Ui.SODIUM, 15))
 	v.add_child(Ui.rule(Ui.STAMP, 2))
 func _f_contract(v: VBoxContainer) -> void:
-	var st: String = Game.s.stage; _head(v, {office = "First evening", call = "First evening", nine = "Three number nines", jubilee = "Jubilee Lanes", dawn = "Morning after", free = "Closed file"}.get(st, "Contract"), {jubilee = "Contract 01"}.get(st, "")); v.add_child(Ui.text("sub", main.story.obj(), true)); var gap := Control.new(); gap.custom_minimum_size.y = 4; v.add_child(gap)
+	var st: String = Game.s.stage; _head(v, {office = "First evening", call = "First evening", nine = "Three number nines", jubilee = "Jubilee Lanes", dawn = "Morning after", free = "The Ellery Supper" if Game.flag("supper_on") and not Game.s.closed.has("supper") else "Between contracts"}.get(st, "Contract"), {jubilee = "Contract 01", free = "Day %d, %s" % [Game.s.day, Town.clock(Game.s.hour)]}.get(st, "")); v.add_child(Ui.text("sub", main.story.obj(), true)); var gap := Control.new(); gap.custom_minimum_size.y = 4; v.add_child(gap)
 	if st == "nine": for q: Array in [["chair", "Mint door", "The folding chair receipt"], ["postcard", "Violet door", "The postcards"], ["parcel", "Orange door", "The undeliverable parcel"]]: _line(v, q[1], q[2], Game.has(q[0]))
 	elif st == "jubilee": var C: Dictionary = Contracts.D.jubilee; var n := Game.count("transfers"); for i in 3: _line(v, C.ways[i][0], C.ways[i][1] + (" Bus transfers found: %d of 3." % n if i == 2 else (" Signed in with the scorekeeper." if i == 1 and Game.flag("signed") else "")), Game.flag("j_done") and Game.s.ending == ["fight", "perform", "returned"][i])
-	elif st in ["dawn", "free"]: _line(v, "Contract 01", "Jubilee Lanes. " + Contracts.D.jubilee.ends.get(Game.s.ending, ""), true)
+	elif st in ["dawn", "free"]:
+		if Game.flag("supper_on") or Game.s.closed.has("supper"):
+			var C: Dictionary = Contracts.D.supper; var e: String = Game.s.closed.get("supper", ""); if e == "": for i in 4: _line(v, C.ways[i][0], C.ways[i][1] + ([" You have a card." if Game.has("invitation") else "", " Mr Fenn has explained it." if Game.flag("fenn_honest") else "", "", " You know who to ring. " + ("Inez will hold the line." if Game.flag("inez_line") else "Nobody can hold the line yet.") if Game.flag("knows_dolly") else ""][i]), false)
+			else: _line(v, "Contract 02", "The Ellery Supper. " + C.ends[e], true)
+		_line(v, "Contract 01", "Jubilee Lanes. " + Contracts.D.jubilee.ends.get(Game.s.ending, ""), true)
+		if not Game.flag("supper_on") and not Game.s.closed.has("supper"): v.add_child(Ui.text("body", "The Receiver has more work. Pick up any phone and ask.", true, Ui.ASH))
 	if Game.rehearsal: var b := Ui.button("End the rehearsal", func() -> void: close(); main.story.end_rehearsal(), 200); b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(b)
 func _line(v: Control, a: String, b: String, done: bool) -> void: var h := Ui.hb(14); v.add_child(h); var n := Ui.text("heading", a, false, Ui.BONE if not done else Ui.ASH, 24); n.custom_minimum_size.x = 150; h.add_child(n); var d := Ui.text("body", b, true, Ui.BONE if not done else Ui.ASH); d.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(Ui.grow(d)); if done: h.add_child(Ui.Mark.new("Done", Ui.STAMP, 14))
-func _f_map(v: VBoxContainer) -> void: _head(v, "Alder Street"); var m := MapView.new(); m.level = main.level; m.story = main.story; m.size_flags_vertical = Control.SIZE_EXPAND_FILL; m.clip_contents = true; v.add_child(m)
+func _f_map(v: VBoxContainer) -> void: _head(v, "Alder Street and Orchard Street"); var m := MapView.new(); m.level = main.level; m.story = main.story; m.size_flags_vertical = Control.SIZE_EXPAND_FILL; m.clip_contents = true; v.add_child(m)
 func _f_people(v: VBoxContainer) -> void:
 	_head(v, "People"); var known := People.D.keys().filter(func(k: String) -> bool: return People.met(k)); if known.is_empty(): v.add_child(Ui.text("body", "You haven't met anyone yet. There's a clerk at the counter.", true, Ui.ASH)); return
 	var h := Ui.hb(18); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var l := Ui.vb(1); var sc := Ui.scroll(l); sc.size_flags_horizontal = 0; sc.custom_minimum_size.x = 178; h.add_child(sc); var side := Ui.vb(5); h.add_child(Ui.grow(side)); var cur: String = last_i.get("people", known[0]); if not known.has(cur): cur = known[0]
@@ -165,37 +170,46 @@ func _f_people(v: VBoxContainer) -> void:
 		if P.rec != "": top.add_child(portrait(Cast.get_(P.rec), Vector2(118, 148), Color(P.col).darkened(.72)))
 		else: var ph := PanelContainer.new(); ph.add_child(Ui.icon("receiver", 118)); top.add_child(ph)
 		var nv := Ui.vb(0); nv.alignment = BoxContainer.ALIGNMENT_END; top.add_child(Ui.grow(nv)); var nm := Ui.text("wire" if P.get("face", "") == "dots" else "name", P.n, true, Color(P.col), 33); nv.add_child(nm); nv.add_child(Ui.text("sub", P.t, true)); nv.add_child(Ui.text("tiny", P.at, true, Ui.ASH, 14)); side.add_child(Ui.rule(Color(P.col, .5)))
+		if Folk.RIVALS.has(k): side.add_child(_rival_row(k))
 		var fl := Ui.vb(7); side.add_child(Ui.scroll(fl)); for x: String in People.facts(k): fl.add_child(Ui.text("body", x, true, Color.TRANSPARENT, 16))
 		var more: int = (P.facts as Array).size() - People.facts(k).size(); if more > 0: fl.add_child(Ui.text("small", "There is more to know.", false, Ui.ASH))
-	for k: String in known: var b := Ui.entry(People.D[k].n, func() -> void: fill.call(k), 18); b.focus_entered.connect(func() -> void: fill.call(k)); b.mouse_entered.connect(func() -> void: fill.call(k)); l.add_child(b)
+	known.sort_custom(func(a: String, b: String) -> bool: return Folk.RIVALS.has(a) and not Folk.RIVALS.has(b)); for k: String in known: var b := Ui.entry(People.D[k].n, func() -> void: fill.call(k), 18); b.focus_entered.connect(func() -> void: fill.call(k)); b.mouse_entered.connect(func() -> void: fill.call(k)); l.add_child(b)
 	fill.call(cur)
 func _f_journal(v: VBoxContainer) -> void:
 	_head(v, "Journal"); var l := Ui.vb(12); v.add_child(Ui.scroll(l)); var J: Array = Game.s.journal.duplicate(); J.reverse(); if J.is_empty(): l.add_child(Ui.text("body", "Nothing written down yet.", false, Ui.ASH))
 	for i in J.size(): var h := Ui.hb(14); l.add_child(h); var n := Ui.tag(Ui.text("stat", "%02d" % (J.size() - i), false, Ui.STAMP)); h.add_child(n); h.add_child(Ui.grow(Ui.text("body", J[i], true)))
 func _f_things(v: VBoxContainer) -> void:
 	_head(v, "Belongings"); var h := Ui.hb(18); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var g := Ui.vb(4); h.add_child(Ui.scroll(g)); var side := Ui.vb(6); side.custom_minimum_size.x = 232; h.add_child(side); var first := true; var cur: String = last_i.get("things", "")
-	for grp: Array in [["In hand", ["weapon"]], ["Carried", ["tool", "disguise"]], ["Kept", ["key", "trophy"]]]:
+	for grp: Array in [["In hand", ["weapon"]], ["Instruments", ["ranged"]], ["Keepsakes, two at a time", ["keep"]], ["Carried", ["tool", "disguise"]], ["Kept", ["key", "trophy"]]]:
 		var K := Game.ITEMS.keys().filter(func(k: String) -> bool: return Game.has(k) and Game.ITEMS[k].t in grp[1]); if K.is_empty(): continue
 		g.add_child(Ui.text("label", grp[0])); var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 5); f.add_theme_constant_override("v_separation", 5); g.add_child(f)
 		for k: String in K:
 			var b := Button.new(); b.custom_minimum_size = Vector2(58, 58); b.tooltip_text = Game.ITEMS[k].n; var ic := _item_icon(k, 52); ic.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(Ui.at(ic, 3, 3, 3, 3)); f.add_child(b); if Game.count(k) > 1: var q := Ui.tag(Ui.text("stat", str(Game.count(k)))); q.add_theme_constant_override("outline_size", 5); q.add_theme_color_override("font_outline_color", Ui.INK); q.position = Vector2(40, 36); b.add_child(q)
-			b.add_theme_stylebox_override("hover", Ui.flat(Color(Ui.BONE, .2))); if Game.s.weapon == k or Game.s.equip == k: b.add_theme_stylebox_override("normal", Ui.edge(Color(Ui.SODIUM, .2), "bottom", Ui.SODIUM, 3))
+			b.add_theme_stylebox_override("hover", Ui.flat(Color(Ui.BONE, .2))); if Game.s.weapon == k or Game.s.equip == k or Game.s.ranged == k or Game.kept(k): b.add_theme_stylebox_override("normal", Ui.edge(Color(Ui.SODIUM, .2), "bottom", Ui.SODIUM, 3))
 			b.focus_entered.connect(func() -> void: _inspect(k, side)); b.pressed.connect(func() -> void: _inspect(k, side)); b.mouse_entered.connect(func() -> void: _inspect(k, side)); if first and (cur == "" or cur == k): first = false; _inspect(k, side)
 func _inspect(k: String, side: VBoxContainer) -> void:
 	last_i["things"] = k; Ui.clear(side); var it: Dictionary = Game.ITEMS[k]; var foot := side; side = Ui.vb(6); foot.add_child(Ui.scroll(side)); side.add_child(_item_icon(k, roundi(96 / Cfg.v.text))); side.add_child(Ui.text("heading", it.n, true, Color.TRANSPARENT, 25)); side.add_child(Ui.text("body", it.d, true, Color.TRANSPARENT, 16))
 	if it.t == "weapon": var w: Dictionary = Game.WEAPONS[k]; for q: Array in [["Harm", w.dmg / 1.4], ["Weight", w.post / 1.7], ["Reach", w.rng / 2.7], ["Speed", w.spd / 1.3], ["Quiet", 1.15 - w.noise / 12.0]]: var h := Ui.hb(6); side.add_child(h); var l := Ui.text("small", q[0]); l.custom_minimum_size.x = 64; h.add_child(l); h.add_child(Ui.Pips.new(clampi(roundi(q[1] * 5), 1, 5)))
-	if not (it.t in ["weapon", "disguise"] or k == "mints"): return
-	var use := Ui.button({weapon = "In hand" if Game.s.weapon == k else "Hold this", disguise = "Take it off" if Game.s.equip == k else "Wear it", tool = "Have one"}.get(it.t, ""), func() -> void: _use(k)); use.disabled = (it.t == "weapon" and Game.s.weapon == k) or (k == "mints" and main.player.hp >= main.player.max_hp); foot.add_child(use)
+	if not (it.t in ["weapon", "disguise", "ranged", "keep"] or k in ["mints", "newspaper"]): return
+	var use := Ui.button({weapon = "In hand" if Game.s.weapon == k else "Hold this", disguise = "Take it off" if Game.s.equip == k else "Wear it", tool = "Have one", key = "Read it", ranged = "Carried" if Game.s.ranged == k else "Carry this", keep = "Put it away" if Game.kept(k) else "Keep it on you"}.get(it.t, ""), func() -> void: _use(k)); use.disabled = (it.t == "weapon" and Game.s.weapon == k) or (it.t == "ranged" and Game.s.ranged == k) or (k == "mints" and main.player.hp >= main.player.max_hp); foot.add_child(use)
 func _item_icon(k: String, z := 60) -> Control:
 	if Lib.icon_names.has(k): return Ui.icon(k, z)
 	return Ui.pic(main.item_pics.get(Game.WEAPONS[k].mesh if Game.WEAPONS.has(k) else ""), Vector2(z, z))
 func _use(k: String) -> void:
 	var it: Dictionary = Game.ITEMS[k]; var p: Player = main.player; if it.t == "weapon": p.set_weapon(k)
 	elif it.t == "disguise": main.story.wear()
+	elif it.t == "ranged": Game.s.ranged = k; p.set_weapon(Game.s.weapon); Sfx.play("cloth"); Game.changed.emit()
+	elif it.t == "keep":
+		if Game.s.keep.has(k): Game.s.keep.erase(k)
+		else:
+			if Game.s.keep.size() >= 2: Game.s.keep.pop_front()
+			Game.s.keep.append(k)
+		Sfx.play("ui_ok")
+	elif k == "newspaper": paper(main.story.town.paper()); return
 	elif k == "mints" and p.hp < p.max_hp and Game.take("mints"): p.hp = minf(p.hp + 45, p.max_hp); Sfx.play("mint")
 	folder("things")
 func _f_skills(v: VBoxContainer) -> void:
-	_head(v, "Skills", "%d to spend. Points come from closing contracts and settling altered tenants." % Game.s.points); for k: String in Game.SKILLS:
+	_head(v, "Skills and borrowed laws", "%d to spend. Points come from contracts, tenants, rivals, and the sky." % Game.s.points); var vv := Ui.vb(5); v.add_child(Ui.scroll(vv)); v = vv; _laws(v); v.add_child(Ui.text("label", "Skills")); for k: String in Game.SKILLS:
 		var h := Ui.hb(16); v.add_child(h); var n := Ui.text("title", Game.SKILLS[k].n, false, Color.TRANSPARENT, 32); n.custom_minimum_size.x = 120; h.add_child(n); var r := Game.skill(k); var m := Ui.vb(3); m.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_child(Ui.grow(m)); m.add_child(Ui.Pips.new(r)); m.add_child(Ui.text("body", Game.SKILLS[k].d, true, Color.TRANSPARENT, 16)); var b := Ui.button("Learn", func() -> void: _learn(k), 90); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; b.disabled = Game.s.points < 1 or r >= 5; h.add_child(b); v.add_child(Ui.rule())
 func _learn(k: String) -> void: Game.s.points -= 1; Game.s.skills[k] = Game.skill(k) + 1; main.player.refresh(); Sfx.play("skill"); folder("skills")
 func _f_legacy(v: VBoxContainer) -> void:
@@ -203,7 +217,71 @@ func _f_legacy(v: VBoxContainer) -> void:
 	for k: Array in [["Harmless", "Feared", "fear"], ["Avoided", "Trusted", "trust"], ["Off the books", "In good standing", "office"]]: a.add_child(Ui.Balance.new(k[0], k[1], Game.s.rep[k[2]]))
 	var l := Ui.vb(8); h.add_child(Ui.scroll(l)); l.add_child(Ui.text("label", "What they would say if they saw you now")); l.add_child(Ui.text("body", _cap(", ".join(Recipe.traits(Game.s.recipe).slice(0, 5))) + ".", true, Color.TRANSPARENT, 16))
 	_list(l, "Who saw what", Game.s.witnesses.map(func(w: Dictionary) -> String: return "%s remembers %s, %s." % [w.who, w.look, w.act]), "Nobody has seen you do anything."); _list(l, "Done", Game.s.deeds, "Nothing on file."); if Game.s.aliases.size() > 1: _list(l, "Other names", Game.s.aliases, "")
-	if Game.s.media.size(): _list(l, "In the news", Game.s.media, "")
+	_list(l, "Opinions", _opinions(), "Nobody has made up their mind about you."); _list(l, "Seen as", _seen(), "") if Game.s.looks.size() > 1 else null
+	var R: Array = Folk.RIVALS.keys().filter(func(k: String) -> bool: return Game.flag("met_" + k)); if R.size(): l.add_child(Ui.rule()); l.add_child(Ui.text("label", "Rivals")); for k: String in R: l.add_child(Ui.text("name", Folk.RIVALS[k].n, false, Color(Folk.RIVALS[k].col), 22)); l.add_child(_rival_row(k))
+	_list(l, "In the news", Game.s.media, "The Courier has not noticed you yet."); _list(l, "Found out", _found(), "You have not looked very hard.")
+func _rival_row(k: String) -> Control:
+	var T: Dictionary = Game.s.town; var P: Dictionary = Folk.RIVALS[k]; var b := main.story.town.bond(k) as int; return Ui.text("small", "%s.  Won %d, lost %d.  %s.  %s" % [P.rival, int(T.get("wins_" + k, 0)), int(T.get("losses_" + k, 0)), "Will come if you call" if Game.flag("rv_%s_ally" % k) else ("Warm" if b >= 2 else ("Cold" if b < 0 else "Undecided")), P.goal if Game.s.rivals.has(k) else ""], true, Ui.BONE)
+func _opinions() -> Array:
+	var o := []; var G := ["is owed an apology and won't say what for", "says you're no worse than the last one", "would lend you a ladder", "has started setting a place for you"]; for k: String in Folk.D: if Game.flag("met_" + k): var b: int = main.story.town.bond(k); if absi(b) > 1: o.append("%s %s." % [Folk.D[k].n, G[0 if b < 0 else (1 if b < 3 else (2 if b < 5 else 3))]])
+	return o
+func _seen() -> Array: return (Game.s.looks as Array).map(func(q: Variant) -> String: return _cap(str(q)) + ".")
+func _found() -> Array:
+	var o := []; for k: String in Game.s.laws: o.append("%s: %s" % [Laws.D[k].n, Laws.D[k].d])
+	for q: Array in [["sky_moon", "The moon is a telephone."], ["sky_sun", "So is the sun."]]: if Game.s.town.get(q[0], false): o.append(q[1])
+	for k: String in Den.D: if Game.flag(Den.D[k].flag): o.append("Somewhere to sleep: %s." % (Den.D[k].n as String).to_lower())
+	return o
+func _laws(v: VBoxContainer) -> void:
+	v.add_child(Ui.text("label", "Borrowed laws. %s uses one, %s changes it" % [Cfg.label("ability"), Cfg.label("law")])); var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 6); f.add_theme_constant_override("v_separation", 6); v.add_child(f); var d := Ui.text("body", "", true, Color.TRANSPARENT, 16); d.custom_minimum_size.y = 66
+	for k: String in Laws.D:
+		var has: bool = Game.s.laws.has(k); var b := Button.new(); b.custom_minimum_size = Vector2(56, 56); var ic := Ui.icon(Laws.D[k].icon, 48); ic.mouse_filter = Control.MOUSE_FILTER_IGNORE; ic.modulate = Color.WHITE if has else Color(.05, .04, .07, .8); b.add_child(Ui.at(ic, 4, 4, 4, 4)); f.add_child(b); if Game.s.law == k: b.add_theme_stylebox_override("normal", Ui.edge(Color(Ui.VIOLET, .25), "bottom", Ui.VIOLET, 3))
+		var sh := func() -> void: d.text = "%s. %s %s" % [Laws.D[k].n, Laws.D[k].d, Laws.D[k].rule] if has else "Not lent to you yet. Somebody on the street knows how."
+		b.focus_entered.connect(sh); b.mouse_entered.connect(sh); b.pressed.connect(func() -> void: if has: Game.s.law = k; Sfx.play("ui_ok"); Game.changed.emit(); folder("skills")); if Game.s.law == k: sh.call()
+	v.add_child(d); v.add_child(Ui.rule())
+# ---- the Courier
+signal _shut
+func paper(D: Dictionary) -> void:
+	var c := Ui.Sheet.new("", "", null, .9); var pg := Ui.pic(load("res://assets/tex/ui_paper.webp"), Vector2(514, 688)); pg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pg.stretch_mode = TextureRect.STRETCH_SCALE; c.add_child(pg); pg.set_anchors_preset(Control.PRESET_CENTER); pg.offset_left = -257; pg.offset_right = 257; pg.offset_top = -344; pg.offset_bottom = 344; pg.pivot_offset = Vector2(257, 344); pg.scale = Vector2.ONE * minf(1.0, (root.get_viewport_rect().size.y - 14) / 688.0)
+	var ink := Color("#2a2018"); var put := func(q: Control, x: float, y: float, w: float, h: float) -> void: q.mouse_filter = Control.MOUSE_FILTER_IGNORE; q.custom_minimum_size = Vector2(w, h); pg.add_child(q); q.position = Vector2(x, y); q.size = Vector2(w, h)
+	var tx := func(r: String, s: String, z: int, mid := false) -> Label: var l := Ui.text(r, s, true, ink, roundi(z / Cfg.v.text)); l.clip_text = false; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if mid else HORIZONTAL_ALIGNMENT_LEFT; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if mid else VERTICAL_ALIGNMENT_TOP; return l
+	put.call(tx.call("name", "CARBON HILL COURIER", 30, true), 20, 32, 474, 46); put.call(tx.call("tiny", "Day %d.  October 1998.  One coin, or nothing." % D.day, 13, true), 20, 76, 474, 18); put.call(tx.call("heading", D.lead.head, 34 if (D.lead.head as String).length() < 32 else 27, true), 28, 114, 458, 92)
+	var ph := portrait(Game.s.recipe, Vector2(275, 226), Color("#58503f"), .5); ph.modulate = Color(.86, .8, .68); put.call(ph, 15, 221, 275, 226); var T := (D.lead.text as String).split(" "); var h2 := ceili(T.size() * .55); put.call(tx.call("body", " ".join(T.slice(0, h2)), 14), 303, 220, 92, 230); put.call(tx.call("body", " ".join(T.slice(h2)), 14), 406, 220, 92, 230)
+	var x := 17.0; for q: Dictionary in D.rest: # headline and story share a column, whatever length either turns out to be
+		var col := Ui.vb(3); var hd: Label = tx.call("heading", q.head, 16); col.add_child(hd); col.add_child(tx.call("body", q.text, 13)); put.call(col, x, 464, 114, 206); x += 122
+	put.call(tx.call("tiny", "\n\n".join(D.small.slice(0, 2)), 13), 384, 464, 112, 206); var b := Ui.button("Fold it away", func() -> void: close(); _shut.emit(), 150); c.add_child(b); b.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); b.grow_horizontal = 0; b.grow_vertical = 0; b.offset_right = -36; b.offset_bottom = -36; Sfx.play("paper"); show_(c, "paper", func() -> void: close(); _shut.emit()); await _shut
+# ---- a number, dialled by hand
+func dial(town: Town) -> void:
+	var c := Ui.Sheet.new("", "", null, .82); var v := Ui.vb(12); c.add_child(v); v.set_anchors_and_offsets_preset(Control.PRESET_CENTER); v.grow_horizontal = 2; v.grow_vertical = 2; v.custom_minimum_size.x = 330; var n := [""]; var out := Ui.text("wire", "____", false, Ui.PHONE, 54); out.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(out); var msg := Ui.text("sub", "Four figures.", true); msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; msg.custom_minimum_size.y = 74; v.add_child(msg); var g := GridContainer.new(); g.columns = 3; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8); v.add_child(g); g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; var done := func() -> void: close(); _shut.emit()
+	var hit := func(k: String) -> void:
+		if (n[0] as String).length() >= 4: n[0] = ""
+		n[0] += k; out.text = (n[0] as String).rpad(4, "_"); Sfx.play("fork_tap", null, -8, .8 + k.to_int() * .06); if (n[0] as String).length() == 4:
+			var r := town.dialled(n[0]); if r == "exchange": exchange(town); return
+			msg.text = r
+	for k: String in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", ""]: g.add_child(Control.new() if k == "" else Ui.button(k, hit.bind(k), 74))
+	v.add_child(Ui.button("Hang up", done, 120)); c.set_meta("hit", hit); show_(c, "dial", done); await _shut
+## the operator: every number you have found, as a switch
+func exchange(town: Town) -> void:
+	var v := _page("The Exchange", func() -> void: close(); _shut.emit(), "FORM 0000", 720); v.add_child(Ui.text("body", "Numbers you have found. They bend the rules of the place, not the story in it. While any are on, contracts are closed off the record and pay no points.", true, Ui.ASH)); var l := Ui.vb(8); v.add_child(Ui.scroll(l)); var N := 0
+	for k: String in Town.CODES: if Game.s.town.get("code_" + k, false):
+		N += 1; var C: Array = Town.CODES[k]; var h := Ui.hb(16); l.add_child(h); var a := Ui.text("stat", k, false, Ui.PHONE, 20); a.custom_minimum_size.x = 80; h.add_child(a); h.add_child(Ui.grow(Ui.text("sub", C[1]))); h.add_child(Ui.button("On" if Game.s.mods.has(C[0]) else "Off", func() -> void: town.toggle(C[0], C[2]); exchange(town), 90))
+	if N == 0: l.add_child(Ui.text("body", "None yet. People write them on things, print them between adverts, and tape them off the television.", true, Ui.BONE))
+	show_(v.get_meta("c"), "exchange", func() -> void: close(); _shut.emit())
+# ---- somewhere of your own
+func den_page(id: String) -> void:
+	var town: Town = main.story.town; var dn := town.den; var D: Dictionary = Den.D[id]; var v := _page((D.n as String).get_slice(",", 0), close, "FORM 11", 760); v.add_child(Ui.text("sub", D.say, true)); var h := Ui.hb(28); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var a := Ui.vb(4); h.add_child(Ui.scroll(a)); a.add_child(Ui.text("label", "Put something down")); var own := dn.own(); var any := false
+	for k: String in own: if int(own[k]) > 0: any = true; a.add_child(Ui.entry("%s%s" % [Den.DECOR[k].n, "  x%d" % own[k] if int(own[k]) > 1 else ""], func() -> void: close(); dn.begin(id, k), 20))
+	if not any: a.add_child(Ui.text("body", "Everything you own is already somewhere.", true, Ui.ASH))
+	var b := Ui.vb(4); h.add_child(Ui.scroll(b)); b.add_child(Ui.text("label", "Already here")); var L: Array = dn.h(id).items; for q: Dictionary in L: b.add_child(Ui.entry("Pick up: " + Den.DECOR[q.k].n, func() -> void: L.erase(q); own[q.k] = int(own.get(q.k, 0)) + 1; dn.setup(); den_page(id), 18))
+	if L.is_empty(): b.add_child(Ui.text("body", "Bare boards.", true, Ui.ASH))
+	b.add_child(Ui.rule()); b.add_child(Ui.text("small", "Mask stands hold the mask you are wearing. A dressmaker's dummy wears whatever you had on. Trunks keep things out of your pockets.", true, Ui.ASH)); show_(v.get_meta("c"), "den", close)
+func chest_page(id: String) -> void:
+	var dn: Den = main.story.town.den; var C: Dictionary = dn.h(id).chest; var v := _page("The trunk", close, "FORM 12", 760); var h := Ui.hb(28); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var a := Ui.vb(4); h.add_child(Ui.scroll(a)); a.add_child(Ui.text("label", "On you")); var b := Ui.vb(4); h.add_child(Ui.scroll(b)); b.add_child(Ui.text("label", "In the trunk"))
+	for k: String in Game.ITEMS: if Game.has(k) and not Game.ITEMS[k].t in ["key"] and k != Game.s.weapon and k != Game.s.equip and k != Game.s.ranged: a.add_child(Ui.entry("%s%s" % [Game.ITEMS[k].n, "  x%d" % Game.count(k) if Game.count(k) > 1 else ""], func() -> void: C[k] = int(C.get(k, 0)) + Game.count(k); Game.s.items[k] = 0; Sfx.play("cloth"); chest_page(id), 18))
+	for k: String in C: if int(C[k]) > 0: b.add_child(Ui.entry("%s%s" % [Game.ITEMS[k].n, "  x%d" % int(C[k]) if int(C[k]) > 1 else ""], func() -> void: Game.s.items[k] = Game.count(k) + int(C[k]); C[k] = 0; Sfx.play("cloth"); chest_page(id), 18))
+	show_(v.get_meta("c"), "chest", close)
+func report2() -> void:
+	var C: Dictionary = Contracts.D.supper; var e: String = Game.s.closed.get("supper", ""); var W: Array = [["What they saw", ""]]; for w: Dictionary in (Game.s.witnesses as Array).slice(-3): W.append(["", "%s saw %s, %s." % [w.who, w.look, w.act]])
+	await document({form = "FORM 02-Z", side = "Closed file", over = "KNOWN AS", head = Game.s.legend if Game.s.legend != "" else People.you(), size = 70, order = C.ends.get(e, ""), rec = Game.s.recipe, hot = false, name = People.you(), title = "Relief, Address Office", rows = [["Contract", "02, The Ellery Supper"], ["Borrowed", "Loose Things"]], ways = W, stamp = "Filed", button = "Sign it"})
 func _cap(x: String) -> String: return x.substr(0, 1).to_upper() + x.substr(1)
 func _list(l: VBoxContainer, t: String, A: Array, none: String) -> void:
 	l.add_child(Ui.rule()); l.add_child(Ui.text("label", t)); if A.is_empty(): l.add_child(Ui.text("body", none, true, Ui.ASH, 16))
@@ -264,10 +342,11 @@ class Rain extends Control:
 class MapView extends Control:
 	var level: Level; var story: Story
 	func _draw() -> void:
-		var x0 := -56.0; var x1 := 112.0; var k := minf(size.x / (x1 - x0), size.y / 44.0); var oy := size.y * .5; var P := func(x: float, z: float) -> Vector2: return Vector2((x - x0) * k, oy + z * k); draw_rect(Rect2(Vector2.ZERO, size), Color(Ui.INK, .55)); for i in 18: draw_line(Vector2(i * size.x / 17, 0), Vector2(i * size.x / 17, size.y), Color(Ui.PHONE, .08))
+		var x0 := -61.0; var x1 := 112.0; var k := minf(size.x / (x1 - x0), size.y / 126.0); var oy := 30.0 * k + maxf(0, size.y - 126.0 * k) * .5; var P := func(x: float, z: float) -> Vector2: return Vector2((x - x0) * k, oy + z * k); draw_rect(Rect2(Vector2.ZERO, size), Color(Ui.INK, .55)); for i in 18: draw_line(Vector2(i * size.x / 17, 0), Vector2(i * size.x / 17, size.y), Color(Ui.PHONE, .08))
 		for i in 9: draw_line(Vector2(0, i * size.y / 8), Vector2(size.x, i * size.y / 8), Color(Ui.PHONE, .08))
-		draw_rect(Rect2(P.call(x0, -3.6), Vector2(size.x, 7.2 * k)), Color(Ui.BONE, .1)); draw_dashed_line(P.call(x0, 0), P.call(x1, 0), Color(Ui.SODIUM, .5), 1, 9)
+		draw_rect(Rect2(P.call(x0, -3.6), Vector2(size.x, 7.2 * k)), Color(Ui.BONE, .1)); draw_rect(Rect2(P.call(-60, 52.0), Vector2(118 * k, 8 * k)), Color(Ui.BONE, .1)); for cx: float in [-60.0, 51.0]: draw_rect(Rect2(P.call(cx, 3.6), Vector2(7 * k, 48.4 * k)), Color(Ui.BONE, .1))
+		draw_dashed_line(P.call(x0, 0), P.call(x1, 0), Color(Ui.SODIUM, .5), 1, 9)
 		for r: Array in level.rects: var q := Rect2(P.call(r[1], r[3]), Vector2(r[2] - r[1], r[4] - r[3]) * k); draw_rect(q, Color(Ui.BONE, .13)); draw_rect(q, Color(Ui.BONE, .55), false, 1)
-		for n: Array in [["Nine, mint", -17, -23.5], ["Nine, violet", 1, -23.5], ["Nine, orange", 22, -23.5], ["Address Office", -46, -21], ["Jubilee Lanes", 88, -16.5]]: _lab(P.call(n[1], n[2]), n[0], Ui.BONE, 13)
+		for n: Array in [["Mint nine", -19, -21.5], ["Violet", 0, -21.5], ["Orange", 22, -21.5], ["Address Office", -46, -21.5], ["Jubilee Lanes", 88, -16.5], ["Finch", -38, 32], ["Harker", -17, 27], ["Reyes", 26, 30], ["Sycamore Court", -30, 84], ["Ellery", 32, 91], ["Burned nine", 6, 48]]: _lab(P.call(n[1], n[2]), n[0], Ui.BONE, 13)
 		var p = Game.player as Player; var c: Vector2 = P.call(p.global_position.x, p.global_position.z); var f := Vector2(-sin(p.facing), -cos(p.facing)); draw_circle(c, 13, Color(Ui.STAMP, .25)); draw_colored_polygon([c + f * 11, c + f.orthogonal() * 6 - f * 6, c - f.orthogonal() * 6 - f * 6], Ui.STAMP); for t: Array in story.targets(): var q: Vector2 = P.call(t[0].x, t[0].z); draw_circle(q, 6, Ui.INK); draw_circle(q, 4, Ui.SODIUM); _lab(q + Vector2(0, 20), t[1], Ui.SODIUM, 14)
 	func _lab(at: Vector2, s: String, c: Color, z: int) -> void: z = Ui.fs(z); var w := Ui.bold.get_string_size(s, 0, -1, z).x; var o := Vector2(clampf(at.x - w / 2, 4, size.x - w - 4), at.y); draw_string_outline(Ui.bold, o, s, 0, -1, z, 5, Ui.INK); draw_string(Ui.bold, o, s, 0, -1, z, c)

@@ -26,6 +26,7 @@ func set_recipe(r: Dictionary) -> void:
 	if human_shadow.is_empty(): sh.mesh = o.mesh; sh.skin = skin
 	else: var h = BodyBuilder.new(human_shadow).build(); sh.mesh = h.mesh; sh.skin = skin
 	_seat(held_r, false); _seat(held_l, true); _acc = 1.0; animate(0.0)
+func bounds() -> AABB: return mi.mesh.get_aabb() if mi.mesh else AABB()
 func height() -> float: return joints[4].y + .25 * bb.hs if bb else 1.75
 func set_held(id: String, left := false, p := {}) -> void:
 	var a := at_l if left else at_r; for c in a.get_children(): c.queue_free()

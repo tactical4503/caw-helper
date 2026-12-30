@@ -10,5 +10,5 @@ func _ready() -> void:
 			p.global_position = q; p.zone = r[0]
 			for i in 16: for s in [-1.0, 1.0]: for pt in [-.7, -.12, .5]:
 				p.yaw = i * TAU / 16; p.side = s; p._side = s; p.pitch = pt; p._dist = 9; p.camera(.016); n += 1; var h := q + Vector3(0, 1.4, 0); var c := p.cam.global_position; var z: String = main.level.zone_at(c)
-				if not is_finite(main.level.ceiling(c)) and r[0] not in ["out", "b_up", "j_lock"]: bad += 1; worst[r[0]] = [worst.get(r[0], [0])[0] + 1, q, c]
+				if not is_finite(main.level.ceiling(c)) and r[0] not in ["out", "b_up", "j_lock", "t_house"]: bad += 1; worst[r[0]] = [worst.get(r[0], [0])[0] + 1, q, c]
 	ok(bad == 0, "camera never goes outside the building: %d of %d views blocked %s" % [bad, n, worst]); finish()

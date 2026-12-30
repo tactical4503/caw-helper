@@ -46,13 +46,17 @@ static func options(slot: String) -> Array:
 	return Wear.options(slot)
 static func _gear(prefix: String, _x: Array) -> Array: return Lib.mesh_names("gear/" + prefix).map(func(k: String) -> String: return k.trim_prefix("gear/"))
 static func has_mask(r: Dictionary) -> bool: return r.slots.get("m_shell", {}).get("id", "") != ""
+## the mask off a face, for a stand: everything else is left out
+static func just_mask(r: Dictionary) -> Dictionary:
+	var o := blank(); o.slots = {}; o.mask_only = true; for k: String in r.slots: if k.begins_with("m_"): o.slots[k] = r.slots[k]
+	return o
 static func covered(r: Dictionary) -> bool: return has_mask(r) and not r.slots.m_shell.id in OPEN
 static func parked(r: Dictionary, slot: String) -> bool:
 	var sh: String = r.slots.get("m_shell", {}).get("id", "")
 	for b: String in BLOCKS.get(sh, []):
 		if slot == b or slot == b + "_l" or slot == b + "_r": return true
 	return false
-const NICE := {tee = "T-shirt", longsleeve = "Long sleeve", hoodie = "Hooded sweatshirt", sweats = "Sweatpants", mary = "Strap shoe", hightop = "High-top", dish = "Dish glove", denim = "Denim jacket", acc_windkey = "Wind-up key", acc_ticketroll = "Ticket roll", acc_bowtie = "Bow tie", longscarf = "Long scarf", dogcollar = "Studded collar", hat_ballcap = "Ball cap", hat_cap = "Work cap", hat_newsboy = "Flat cap", hat_hardhat = "Hard hat", hat_cyclehelm = "Cycle helmet", eye_cateye = "Cat-eye", eye_halfmoon = "Half-moon", eye_mirror = "Mirrored", pin_watch = "Pocket watch", pin_mic = "Radio mic", back_pack = "Backpack", back_halo = "Umbrella halo", back_wheel = "Flywheel", back_fan = "Paper fan", back_tank = "Twin tanks", shell_bag = "Paper bag", shell_dust = "Dust mask", shell_halfmoon = "Half moon", hip_radio = "Walkie-talkie", tools = "Tool belt", straitlaced = "Strapped coat", longcoat = "Long coat", longskirt = "Long skirt"}
+const NICE := {tee = "T-shirt", longsleeve = "Long sleeve", hoodie = "Hooded sweatshirt", sweats = "Sweatpants", mary = "Strap shoe", hightop = "High-top", dish = "Dish glove", denim = "Denim jacket", acc_windkey = "Wind-up key", acc_ticketroll = "Ticket roll", acc_bowtie = "Bow tie", longscarf = "Long scarf", dogcollar = "Studded collar", hat_ballcap = "Ball cap", hat_cap = "Work cap", hat_newsboy = "Flat cap", hat_hardhat = "Hard hat", hat_cyclehelm = "Cycle helmet", eye_cateye = "Cat-eye", eye_halfmoon = "Half-moon", eye_mirror = "Mirrored", pin_watch = "Pocket watch", pin_mic = "Radio mic", back_pack = "Backpack", back_halo = "Umbrella halo", back_flywheel = "Flywheel", back_fan = "Paper fan", back_tank = "Twin tanks", shell_bag = "Paper bag", shell_dust = "Dust mask", shell_halfmoon = "Half moon", hip_radio = "Walkie-talkie", tools = "Tool belt", straitlaced = "Strapped coat", longcoat = "Long coat", longskirt = "Long skirt"}
 static func pretty(id: String) -> String:
 	if id == "": return "None"
 	var s := id
@@ -182,7 +186,7 @@ static func traits(r: Dictionary) -> Array:
 	if s.get("glasses", {}).get("id", "") != "": o.append({eye_patch = "an eyepatch", eye_monocle = "a monocle", eye_goggles = "goggles", eye_shades = "dark glasses, at night", eye_mirror = "mirrors for eyes"}.get(s.glasses.id, "glasses"))
 	var rings := 0; for k: String in s: if k.begins_with("ring_") and s[k].get("id", "") != "": rings += 1
 	if rings > 3: o.append("rings on nearly every finger")
-	if s.get("back", {}).get("id", "") in ["back_halo", "back_wheel", "back_fan", "back_umbrella", "back_spool"]: o.append({back_halo = "a broken umbrella behind the head like a saint", back_wheel = "an iron wheel on the back", back_fan = "a paper fan like a bird's tail", back_umbrella = "an umbrella slung across the back", back_spool = "a great spool on the back"}[s.back.id])
+	if s.get("back", {}).get("id", "") in ["back_halo", "back_flywheel", "back_fan", "back_umbrella", "back_spool"]: o.append({back_halo = "a broken umbrella behind the head like a saint", back_flywheel = "an iron wheel on the back", back_fan = "a paper fan like a bird's tail", back_umbrella = "an umbrella slung across the back", back_spool = "a great spool on the back"}[s.back.id])
 	for q: String in ["ankle_l", "ankle_r", "hip_l", "waist"]: if s.get(q, {}).get("id", "") in ["bells", "hip_bells"]: o.append("bells when they walked"); break
 	if s.get("m_horn_l", {}).get("id", "") != "" and not parked(r, "m_horn_l"): o.append("horns")
 	if s.get("badge", {}).get("id", "") != "": o.append({badge_star = "a big star on the back", badge_circles = "two circles on the back", badge_pin = "a bowling pin on the back", badge_eye = "an eye on the back", badge_phone = "a telephone on the back"}.get(s.badge.id, "a patch on the back"))

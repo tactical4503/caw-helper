@@ -4,7 +4,7 @@ extends Node3D
 signal baked
 const W := Color.WHITE
 var kits := {}; var rects: Array = []; var doors := {}; var marks := {}; var sky: MeshInstance3D; var sky_mat := ShaderMaterial.new(); var time := "dusk"; var nav := NavigationRegion3D.new(); var _rng := RandomNumberGenerator.new(); var hides: Array = []
-var homes := {}; var terraces: Array = []; var ops := {o = [], a = [], b = [], c = [], j = []}
+var homes := {}; var sets: Array = []; var chatter: Array = []; var terraces: Array = []; var ops := {o = [], a = [], b = [], c = [], j = []}
 static func c(h: String) -> Color: return Color(h)
 func _init() -> void: _rng.seed = 1998
 func build() -> void:
@@ -221,16 +221,25 @@ func _outdoors() -> void:
 func _sky() -> void:
 	var s := SphereMesh.new(); s.radius = 160; s.height = 190; s.radial_segments = 24; s.rings = 10; s.is_hemisphere = false; sky = MeshInstance3D.new(); sky.mesh = s; sky_mat.shader = preload("res://shaders/sky.gdshader"); sky.material_override = sky_mat; sky.custom_aabb = AABB(Vector3.ONE * -400, Vector3.ONE * 800); add_child(sky)
 const TIMES := {
-	dusk = {amb = "#8a7088", sun = "#f09868", dir = Vector3(-.75, .32, .3), fog = "#4a2a44", far = 95.0, inside = "#68586a", street = true}, night = {amb = "#4c5484", sun = "#5a6aa8", dir = Vector3(.4, .8, .3), fog = "#0e0c20", far = 70.0, inside = "#5a5068", street = true}, dawn = {amb = "#a098a4", sun = "#e8c0a8", dir = Vector3(.8, .3, .2), fog = "#8a7480", far = 120.0, inside = "#7a7078", street = false}}
+	dusk = {amb = "#8a7088", sun = "#f09868", dir = Vector3(-.75, .32, .3), fog = "#4a2a44", far = 95.0, inside = "#68586a", street = true}, night = {amb = "#4c5484", sun = "#5a6aa8", dir = Vector3(.4, .8, .3), fog = "#0e0c20", far = 70.0, inside = "#5a5068", street = true}, dawn = {amb = "#a098a4", sun = "#e8c0a8", dir = Vector3(.8, .3, .2), fog = "#8a7480", far = 120.0, inside = "#7a7078", street = false},
+	day = {amb = "#c4c8ce", sun = "#fff0d0", dir = Vector3(.3, .85, .35), fog = "#a8b4c0", far = 150.0, inside = "#8a8684", street = false}}
+## Mid-play the change is spread out: the sky crosses over and rooms catch up one by one, nearest first.
+func drift(t: String) -> void:
+	if t == time: return
+	var old: Texture2D = sky_mat.get_shader_parameter("a"); _slow = true; set_time(t); _slow = false; sky_mat.set_shader_parameter("a", old); sky_mat.set_shader_parameter("k", 0.0); var tw := create_tween(); tw.tween_method(func(x: float) -> void: sky_mat.set_shader_parameter("k", x), 0.0, 1.0, 6.0)
+var _slow := false; var seats: Array = []; var beds: Array = []
 func set_time(t: String) -> void:
-	time = t; var q: Dictionary = TIMES[t]; LightField.ambient.clear(); LightField.ambient["out"] = c(q.amb).srgb_to_linear(); LightField.default_amb = c(q.inside).srgb_to_linear(); LightField.sun_col = c(q.sun).srgb_to_linear() * 1.1; LightField.sun_dir = (q.dir as Vector3).normalized(); LightField.set_group("street", q.street); var f := c(q.fog).srgb_to_linear(); RenderingServer.global_shader_parameter_set("sp_fog", Vector4(f.r, f.g, f.b, q.far)); var tx: Texture2D = load("res://assets/tex/sky_%s.png" % t); sky_mat.set_shader_parameter("a", tx); sky_mat.set_shader_parameter("b", tx); _relight()
+	time = t; var q: Dictionary = TIMES[t]; LightField.ambient.clear(); LightField.ambient["out"] = c(q.amb).srgb_to_linear(); LightField.default_amb = c(q.inside).srgb_to_linear(); LightField.sun_col = c(q.sun).srgb_to_linear() * 1.1; LightField.sun_dir = (q.dir as Vector3).normalized(); LightField.set_group("street", q.street); var f := c(q.fog).srgb_to_linear(); RenderingServer.global_shader_parameter_set("sp_fog", Vector4(f.r, f.g, f.b, q.far)); var tx: Texture2D = load("res://assets/tex/sky_%s.png" % t); sky_mat.set_shader_parameter("a", tx); sky_mat.set_shader_parameter("b", tx); sky_mat.set_shader_parameter("k", 0.0); _relight()
 func _relight() -> void:
 	var now := []
 	for n: String in kits:
 		var h: String = n.get_slice("_", 0)
 		if homes.has(h) and homes[h].kits.has(n) and not homes[h].get("on", false): kits[n].stale = true
 		else: now.append(n)
-	rebake(now)
+	if not _slow: rebake(now); return
+	var p := (Game.player as Player).global_position; for n: String in now: kits[n].stale = true
+	now.sort_custom(func(a: String, b: String) -> bool: return _far(a, p) < _far(b, p)); LightField.in_zone("out"); _q = now
+func _far(n: String, p: Vector3) -> float: var b: AABB = kits[n].mi.get_aabb(); return p.distance_to(p.clamp(b.position, b.end))
 func set_power(on: bool) -> void: LightField.set_group("j_main", on); rebake(kits.keys().filter(func(k: String) -> bool: return k.begins_with("j_")))
 func rebake(names: Array) -> void:
 	LightField.in_zone("out"); var id := WorkerThreadPool.add_group_task(func(i: int) -> void: kits[names[i]].bake(), names.size()); WorkerThreadPool.wait_for_group_task_completion(id)
@@ -240,7 +249,7 @@ func rebake(names: Array) -> void:
 var _q: Array = []
 func _process(_d: float) -> void:
 	if _q.is_empty(): return
-	var n: String = _q.pop_front()
+	var n: String = _q.pop_front(); if _q.is_empty(): baked.emit.call_deferred()
 	if kits[n].stale:
 		kits[n].bake(); kits[n].commit()
 func _cull(p: Vector3) -> void:

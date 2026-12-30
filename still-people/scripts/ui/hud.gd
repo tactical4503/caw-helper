@@ -4,7 +4,7 @@ extends Control
 ##   top left = objective   top right = news   top centre = who is looking   lower centre = speech, then the fight
 ##   bottom left = your body   bottom right = your hands   on the object = the prompt
 var prompt := ""; var prompt2 := ""; var prompt_at := Vector3.INF; var news := Notices.new(); var caps: Array = []; var boss: NPC = null; var goal := ""; var goal_t := 0.0; var muted := false; var t := 0.0; var lid := 0.0; var pursuit := 0.0; var heat := 0.0; var vis := 0.0; var place := ""; var place_t := 0.0; var place_big := false; var _z := ""; var shell: Shell; var _hp := 100.0; var _tool := ""; var tool_t := 0.0; var pr := Vector2.ZERO; var marks := {}; var _top := 390.0; var _low := 84.0
-const PLACES := {out = "Alder Street", o_front = "Address Office", o_back = "Fitting room", a_liv = "Number nine", b_foyer = "Number nine", c_liv = "Number nine", j_lobby = "Jubilee Lanes", j_hall = "Lanes one to six", j_off = "Manager", j_pins = "Pin corridor", j_serv = "Service", j_bar = "The Eleventh Pin", j_lock = "Lockers"}
+const PLACES := {out = "Alder Street", o_front = "Address Office", o_back = "Fitting room", a_liv = "Number nine", b_foyer = "Number nine", c_liv = "Number nine", j_lobby = "Jubilee Lanes", j_hall = "Lanes one to six", j_off = "Manager", j_pins = "Pin corridor", j_serv = "Service", j_bar = "The Eleventh Pin", j_lock = "Lockers", f_liv = "Finch", h_hall = "Harker", r_liv = "Reyes", e_foy = "The Ellery house", e_und = "The picture house", k_c3 = "Number three", t_house = "The treehouse", e_nur = "Nursery", h_attic = "Attic", h_cel = "Cellar", s_in = "Shed"}
 const SUBS := {out = "Carbon Hill, Ohio", o_front = "Registry of residents", a_liv = "The mint door", b_foyer = "The violet door", c_liv = "The orange door", j_lobby = "League night. Always."}
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE; Game.notice.connect(news.push); Game.said.connect(func(w: String, x: String, d: float) -> void: if Cfg.v.captions: caps.append([w, x, d]); if caps.size() > 3: caps.pop_front())
@@ -17,7 +17,7 @@ func _process(d: float) -> void:
 	caps = caps.filter(func(q: Array) -> bool: return q[2] > 0); var p = Game.player as Player; var s := 0.0; var ch := false
 	if p and not muted:
 		for f: Node in get_tree().get_nodes_in_group("foe"): s = maxf(s, f.susp if f.mind != "chase" else 0.0); ch = ch or f.mind == "chase"
-		if p.zone != _z: _z = p.zone; var n: String = PLACES.get(_z, ""); if n != "" and n != place and not fighting(): place = n; place_big = not Game.flag("seen_" + _z) and SUBS.has(_z); place_t = 4.2 if place_big else 2.4; if place_big: Game.s.flags["seen_" + _z] = true; Sfx.play("place", null, -6)
+		if p.zone != _z: _z = p.zone; var n: String = PLACES.get(_z, "") if _z != "out" or p.global_position.z < 24 else "Orchard Street"; if n != "" and n != place and not fighting(): place = n; place_big = not Game.flag("seen_" + _z) and SUBS.has(_z) and n != "Orchard Street"; place_t = 4.2 if place_big else 2.4; if place_big: Game.s.flags["seen_" + _z] = true; Sfx.play("place", null, -6)
 		if p.hp < _hp - .5 or p.aiming or p.lock or ch: heat = 3.5
 		_hp = p.hp; var tl := "%s%s%d%d%d" % [Game.s.weapon, Game.s.tuning, p.charges, Game.count("coin"), Game.count("mints")]; if tl != _tool: _tool = tl; tool_t = 4.0
 	heat = maxf(heat - d, 0); tool_t = maxf(tool_t - d, 0); lid = lerpf(lid, s, minf(d * 8, 1)); pursuit = move_toward(pursuit, 1.0 if ch else 0.0, d * 3); vis = move_toward(vis, 1.0 if heat > 0 else 0.0, d * 4); queue_redraw()
@@ -79,11 +79,12 @@ func _hands(p: Player, W: float, H: float, a: float) -> void:
 	var x := W - 28.0; var y := H - 30; var x1 := x; var col := Color(1, 1, 1, a); var cells: Array = []
 	if Game.count("mints") > 0: cells.append(["mints", str(Game.count("mints")), Ui.BONE])
 	if Game.count("coin") > 0: cells.append(["coin", str(Game.count("coin")), Ui.BONE])
-	if Game.has("fork"): cells.append(["fork", "", Color(Game.TUNE_COL[Game.s.tuning])])
+	var rg: String = Game.s.ranged; if rg != "fork" and Game.has(rg): var am: String = Game.RANGED[rg].ammo; cells.append([rg, str(Game.count(am)) if am != "" else "", Ui.BONE if am == "" or Game.count(am) > 0 else Ui.STAMP])
+	elif Game.has("fork"): cells.append(["fork", "", Color(Game.TUNE_COL[Game.s.tuning])])
 	for q: Array in cells:
 		x -= 40; draw_texture_rect(Lib.icon(q[0]), Rect2(x + 2, y - 36, 32, 32), false, col if q[0] != "fork" else Color(q[2].lerp(Color.WHITE, .35), a)); if q[1] != "": _txt(Vector2(x + 24, y - 4), q[1], "stat", q[2], 0, -1, 15, a)
 		if q[0] == "fork": for i in 3: draw_rect(Rect2(x + 4 + i * 10, y - 4, 7, 4), Color(Ui.INK, .8 * a)); draw_rect(Rect2(x + 4 + i * 10, y - 4, 7, 3), Color(q[2] if p.charges > i else Ui.ASH.darkened(.5), a))
-	if Game.flag("replay"): x -= 40; var r = 1.0 - p.echo_cd / 7.0; draw_arc(Vector2(x + 18, y - 20), 11, 0, TAU, 24, Color(Ui.INK, .8 * a), 5); draw_arc(Vector2(x + 18, y - 20), 11, -PI / 2, -PI / 2 + TAU * r, 24, Color(Ui.VIOLET if r < 1 else Ui.PHONE, a), 3); _txt(Vector2(x + 18 - _w(Cfg.label("ability"), "tiny") / 2, y - 15), Cfg.label("ability"), "tiny", Ui.BONE, 0, -1, 12, a)
+	var lw: String = Game.s.law; if Game.s.laws.has(lw): x -= 42; draw_texture_rect(Lib.icon(Laws.D[lw].icon), Rect2(x + 3, y - 38, 32, 32), false, Color(1, 1, 1, a * (1.0 if p.laws.ready_in(lw) <= 0 else .35))); var r = 1.0 - (p.laws.ready_in(lw) if lw != "replay" else p.echo_cd) / float(Laws.D[lw].cd); draw_rect(Rect2(x + 3, y - 4, 32, 3), Color(Ui.INK, .8 * a)); draw_rect(Rect2(x + 3, y - 4, 32 * clampf(r, 0, 1), 3), Color(Ui.VIOLET if r < 1 else Ui.PHONE, a))
 	x -= 46; var wp: String = Game.s.weapon; var tx: Texture2D = shell.main.item_pics.get(Game.WEAPONS[wp].mesh) if shell and not Lib.icon_names.has(wp) else Lib.icon(wp); if tx: draw_texture_rect(tx, Rect2(x, y - 40, 40, 40), false, col)
 	draw_line(Vector2(x, y + 4), Vector2(x1, y + 4), Color(Ui.BONE, .4 * a)); _txt(Vector2(x1 - 220, y + 4 + Ui.fs(13) + 2), Game.ITEMS[wp].n, "small", Color.TRANSPARENT, HORIZONTAL_ALIGNMENT_RIGHT, 220, 13, a); _mark("hands", Rect2(x, y - 40, x1 - x, 62))
 # ---- lower centre: subtitles, no box
@@ -119,7 +120,7 @@ func _threats(p: Player, W: float, H: float) -> void:
 		var loc: Vector3 = p.cam.global_transform.affine_inverse() * f.chest(); var on: bool = loc.z < 0 and absf(loc.x) < -loc.z * .95; if on: continue
 		var hot: bool = f.state == "attack"; var ang := atan2(loc.x, -loc.z) - PI / 2; var c := Vector2(W, H) / 2; var R := Vector2(W * .4, H * .38); var o := c + Vector2.from_angle(ang) * R; var n := (o - c).normalized(); var s := 13.0 if hot else 8.0; draw_colored_polygon(PackedVector2Array([o + n * s, o + n.orthogonal() * s * .8 - n * s * .3, o - n.orthogonal() * s * .8 - n * s * .3]), Color(Ui.STAMP, 1.0 if hot else .5)); if hot: _txt(o - n * 30 - Vector2(4, -6), "!", "warn", Ui.STAMP, 0, -1, 24)
 func _boss(W: float, H: float) -> void:
-	var w := 430.0; var o := Vector2(W / 2 - w / 2, H - 40); var P := People.get_("alma"); var z := 44; _burn(Rect2(o - Vector2(60, 46), Vector2(w + 120, 80)), .55); _txt(o + Vector2(-2, -8), P.n, "boss", Color.TRANSPARENT, 0, -1, z); _txt(o + Vector2(0, -10), P.t, "tiny", Ui.SODIUM, HORIZONTAL_ALIGNMENT_RIGHT, w, 14)
+	var w := 430.0; var o := Vector2(W / 2 - w / 2, H - 40); var P := People.get_(boss.get_meta("id", "alma")); var z := 44; _burn(Rect2(o - Vector2(60, 46), Vector2(w + 120, 80)), .55); _txt(o + Vector2(-2, -8), P.n, "boss", Color.TRANSPARENT, 0, -1, z); _txt(o + Vector2(0, -10), P.t, "tiny", Ui.SODIUM, HORIZONTAL_ALIGNMENT_RIGHT, w, 14)
 	draw_rect(Rect2(o, Vector2(w, 7)), Color(Ui.INK, .9)); draw_rect(Rect2(o, Vector2(w * clampf(boss.hp / boss.max_hp, 0, 1), 7)), Ui.STAMP); for i in range(1, 10): draw_rect(Rect2(o.x + i * w / 10, o.y, 1, 7), Color(Ui.INK, .7))
 	if boss.shell > 0: for i in 10: var v := clampf(boss.shell / 10.0 - i, 0, 1); draw_rect(Rect2(o.x + i * w / 10, o.y + 10, w / 10 - 2, 4), Color(Ui.INK, .8)); draw_rect(Rect2(o.x + i * w / 10, o.y + 10, (w / 10 - 2) * v, 4), Color("#d8a040"))
 	var ps := w * clampf(boss.posture / boss.max_posture, 0, 1); draw_rect(Rect2(W / 2 - ps / 2, o.y + 17, ps, 3), Ui.BONE); _mark("boss", Rect2(o - Vector2(0, 40), Vector2(w, 62)))

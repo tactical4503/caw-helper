@@ -4,7 +4,7 @@ extends CharacterBody3D
 signal died(who: Fighter)
 signal struck(result: String, h: Dictionary)
 var model := CharacterModel.new(); var hp := 100.0; var max_hp := 100.0; var stam := 100.0; var max_stam := 100.0; var posture := 0.0; var max_posture := 60.0; var zone := "out"; var yaw := 0.0; var facing := 0.0
-var blocking := false; var guard_time := 0.0; var iframe := 0.0; var state := "move"; var st := 0.0; var dead := false; var guard_hit := 9.0; var team := "foe"; var radius := .3; var tall := 1.75; var atk := {}; var hit_set: Array = []; var shape := CapsuleShape3D.new(); var cs := CollisionShape3D.new(); var stam_wait := 0.0; var post_wait := 0.0
+var blocking := false; var guard_time := 0.0; var iframe := 0.0; var state := "move"; var st := 0.0; var dead := false; var guard_hit := 9.0; var parry_win := .17; var guard_cost := 1.0; var team := "foe"; var radius := .3; var tall := 1.75; var atk := {}; var hit_set: Array = []; var shape := CapsuleShape3D.new(); var cs := CollisionShape3D.new(); var stam_wait := 0.0; var post_wait := 0.0
 const GRAV := 16.0
 func _init() -> void: shape.radius = .27; shape.height = 1.65; cs.shape = shape; cs.position.y = .84; add_child(cs); add_child(model); collision_mask = 1 | 2; floor_snap_length = .35; floor_max_angle = deg_to_rad(50); safe_margin = .02
 func eye() -> Vector3: return global_position + Vector3(0, 1.0 if model.crouch > .5 else 1.55, 0)
@@ -29,7 +29,7 @@ func run_attack() -> void:
 			if f in hit_set or f.dead: continue
 			var v := f.global_position - global_position; var dy := absf(v.y); v.y = 0; var q := v.length()
 			if q < atk.rng + f.radius and dy < 1.6 and (q < .6 or rad_to_deg(fwd().angle_to(v)) < atk.arc) and clear_to(f.chest(), chest()):
-				hit_set.append(f); var res := f.receive({dmg = atk.dmg, post = atk.post, from = self, heavy = atk.get("heavy", false), unblock = atk.get("unblock", false), kind = "melee"}); on_land(f, res)
+				hit_set.append(f); var res := f.receive({dmg = atk.dmg, post = atk.post, from = self, heavy = atk.get("heavy", false), unblock = atk.get("unblock", false), arm = atk.get("arm", {}), kind = "melee"}); on_land(f, res); if state != "attack": return # parried: the swing is over
 func targets() -> Array: return []
 func on_swing() -> void: pass
 func on_land(_f: Fighter, _r: String) -> void: pass
@@ -39,9 +39,9 @@ func receive(h: Dictionary) -> String:
 	var src: Vector3 = h.from.global_position if h.from else global_position; var ang := rad_to_deg(fwd().angle_to(Vector3(src.x - global_position.x, 0, src.z - global_position.z)))
 	if blocking and ang < 80 and not h.get("unblock", false):
 		guard_hit = 0.0
-		if guard_time < .17 and h.kind == "melee":
+		if guard_time < parry_win and h.kind == "melee":
 			model.play("parry"); Sfx.play("parry", chest()); set_state("parry"); h.from.posture_hit(38.0, true); struck.emit("parry", h); return "parry"
-		spend(minf(h.dmg * .9, 30.0)); Sfx.play("block", chest())
+		spend(minf(h.dmg * .9 * guard_cost, 30.0)); Sfx.play("block", chest())
 		if stam <= 0: _stagger(1.0); struck.emit("break", h); return "break"
 		model.play("blockhit"); set_state("blockhit"); struck.emit("block", h); return "block"
 	hp -= h.dmg; Sfx.play(h.get("sfx", "hit_heavy" if h.get("heavy", false) else "hit"), chest())
@@ -56,4 +56,4 @@ func posture_hit(x: float, _parry: bool) -> bool:
 func _stagger(t: float) -> void: model.play("stagger", 1.4 / t); atk = {}; set_state("stagger"); atk = {dur = t}; Sfx.play("stagger", chest())
 func can_flinch(_h: Dictionary) -> bool: return true
 func on_death(_h: Dictionary) -> void: model.play("down")
-func gravity(d: float) -> void: velocity.y = -.5 if is_on_floor() else velocity.y - GRAV * d
+func gravity(d: float) -> void: velocity.y = -.5 if is_on_floor() else velocity.y - GRAV * Game.mod("grav") * d

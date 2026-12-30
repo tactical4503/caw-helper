@@ -1,6 +1,6 @@
 // Upscales the low-resolution world. Interface is drawn separately at full resolution.
 shader_type canvas_item;
-uniform float dither = 1.0; uniform float vignette = 0.5; uniform vec4 tint = vec4(0.0); uniform float static_amt = 0.0; uniform float gain = 1.0;
+uniform float dither = 1.0; uniform float vignette = 0.5; uniform vec4 tint = vec4(0.0); uniform float static_amt = 0.0; uniform float gain = 1.0; uniform float channel = 0.0;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + floor(TIME * 18.0)) * 43758.5453); }
 void fragment() {
 	vec2 sz = 1.0 / TEXTURE_PIXEL_SIZE; vec2 p = floor(UV * sz); vec3 c = texture(TEXTURE, UV).rgb * gain; c = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 0.86); c = pow(c, vec3(0.9)) * 1.04;

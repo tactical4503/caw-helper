@@ -2,7 +2,9 @@ class_name People
 extends RefCounted
 ## Everyone with a name: how they are introduced, how their speech is set, and what the file on them says as you learn it.
 ## face = display type for the introduction. rate = letters per second. facts = [condition, text]; see know().
-const D := {
+static var D := _all()
+static func _all() -> Dictionary: var d := FIRST.duplicate(); d.merge(Folk.all()); return d
+const FIRST := {
 	june = {n = "June Pike", t = "The Night Clerk", rec = "june", col = "#8fc9ae", face = "mincho", rate = 58.0, cue = "intro_june", at = "Address Office, Alder Street", line = "Irons her cuffs. Files the dead under change of address.", facts = [["met_june", "Keeps the ledger at the Address Office. What she writes down tends to become the case."], ["kin", "Knew you grew up at number nine before you told her."], ["receiver", "Will not discuss the payphone. Will tell you it is punctual."], ["filed", "Took down every witness's account of you and filed the one she liked."]]},
 	receiver = {n = "The Receiver", t = "Someone Has to Answer", rec = "", col = "#74c8b4", face = "dots", rate = 34.0, cue = "intro_receiver", at = "Any telephone", line = "Hears every promise made on a telephone. Cannot see whether anyone kept one.", facts = [["receiver", "Lives on a line disconnected in 1986. Asked who lives at number nine."], ["knows_receiver", "Lester says: whoever you say lives there, does."], ["j_done", "It heard the bell stop. It did not ask whether anyone was hurt."]]},
 	alma = {n = "Alma Voss", t = "The Last Bowler", rec = "bell", col = "#e8a05a", face = "caps", rate = 44.0, cue = "intro_alma", at = "Jubilee Lanes", line = "Ten frames a night, seven years. She is keeping score for a bus.", facts = [["met_alma", "The bell at Jubilee Lanes. She resets the same frame, over and over."], ["knows_brass", "Lester says brass cracks her shell and white says her name."], ["tape_heard", "Nobody vanished. The league had no tickets home. She told her daughter it was all right."], ["ending:fight", "Broken on her own lanes. Her shadow never had a bell for a head."], ["ending:perform", "Turned the scoreboard off herself."], ["ending:returned", "Got on the nine-forty with her daughter."]]},
@@ -23,6 +25,7 @@ static func know(c: String) -> bool:
 	var q := c.split(":"); match q[0]:
 		"item": return Game.has(q[1])
 		"ending": return Game.s.ending == q[1]
+		"ending2": return Game.s.closed.get("supper", "") == q[1]
 		"said": return Game.s.flags.get("said", "") == q[1]
 	return bool(Game.s.flags.get(c, false))
 static func facts(id: String) -> Array: return D[id].facts.filter(func(f: Array) -> bool: return know(f[0])).map(func(f: Array) -> String: return f[1])

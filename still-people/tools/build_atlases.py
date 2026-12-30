@@ -95,7 +95,14 @@ def icons2():
         a = np.asarray(im).astype(float).copy(); r, g, b = a[..., 0], a[..., 1], a[..., 2]; key = np.clip((np.minimum(r, b) - g - 40) / 90, 0, 1); key = np.where(np.abs(r - b) > 70, 0, key); a[..., 0] = np.where(key > .1, np.minimum(r, g + 30), r); a[..., 2] = np.where(key > .1, np.minimum(b, g + 30), b); a[..., 3] = np.where(key > .5, 0, 255)
         k = Image.fromarray(a.astype(np.uint8)); m = np.asarray(k)[..., 3:4] / 255.; pm = np.dstack([a[..., :3] * m, a[..., 3]]); s = np.asarray(Image.fromarray(pm.astype(np.uint8)).resize((64, 64), Image.BOX)).astype(float); al = s[..., 3:4] / 255.; s[..., :3] = np.where(al > .01, s[..., :3] / np.maximum(al, .01), 0); s[..., 3] = np.where(s[..., 3] > 110, 255, 0); out.paste(Image.fromarray(np.clip(s, 0, 255).astype(np.uint8)), ((len(had) + i) * 64, 0))
     out.save(f'{OUT}/icons.png', optimize=True); json.dump(had + names, open(f'{OUT}/icons.json', 'w'))
+def icons3():
+    """the borrowed laws, painted with a soft glow around them: keep only what is solid"""
+    names = 'tilt replay standin swap loose dark mirrored shadow sleep door moth watchstop'.split(); names = ['law_' + n for n in names]; old = Image.open(f'{OUT}/icons.png'); had = json.load(open(f'{OUT}/icons.json')); out = Image.new('RGBA', (64 * (len(had) + 12), 64)); out.paste(old, (0, 0)); im = sheet('hf_laws'); c = im.width / 4; r = im.height / 3
+    for i in range(12):
+        x, y = i % 4, i // 3 * 0 + i // 4; q = im.crop((round(x * c + 6), round(y * r + 6), round((x + 1) * c - 6), round((y + 1) * r - 6))); a = np.asarray(q).copy(); a[..., 3] = np.where(a[..., 3] > 243, 255, 0); q = Image.fromarray(a); q = q.crop(Image.fromarray(np.asarray(Image.fromarray(a[..., 3]).resize((q.width // 4, q.height // 4), Image.BOX)) // 200 * 255).resize(q.size).getbbox()); n = max(q.size); sq = Image.new('RGBA', (n, n)); sq.paste(q, ((n - q.width) // 2, (n - q.height) // 2)); f = np.asarray(sq).astype(float); m = f[..., 3:] / 255; s = np.asarray(Image.fromarray(np.dstack([f[..., :3] * m, f[..., 3]]).astype(np.uint8)).resize((60, 60), Image.BOX)).astype(float); al = s[..., 3:] / 255; s[..., :3] = np.where(al > .01, s[..., :3] / np.maximum(al, .01), 0); s[..., 3] = np.where(s[..., 3] > 110, 255, 0); out.paste(Image.fromarray(np.clip(s, 0, 255).astype(np.uint8)), ((len(had) + i) * 64 + 2, 2))
+    out.save(f'{OUT}/icons.png', optimize=True); json.dump(had + names, open(f'{OUT}/icons.json', 'w'))
 def interface():
+    sheet('hf_ui_paper').convert('RGB').resize((654, 876), Image.LANCZOS).save(f'{OUT}/ui_paper.webp', quality=92)
     a = np.asarray(sheet('hf_ui_carbon').resize((512, 512), Image.LANCZOS), float)[..., :3]; g = a.mean(2, keepdims=True); a = np.clip((a * .45 + g * .55) * np.array([.62, .5, .74]), 0, 255); Image.fromarray(a.astype(np.uint8)[56:456]).resize((960, 750), Image.LANCZOS).save(f'{OUT}/ui_carbon.webp', quality=92)
     for n in ('vacant', 'desk'): sheet(f'hf_ui_{n}').convert('RGB').resize((960, 540), Image.LANCZOS).save(f'{OUT}/ui_{n}.webp', quality=90)
     im = np.asarray(sheet('hf_ui_form').convert('RGB')).copy(); k = im.shape[1] / 768  # lift the ruled lines out: the game sets its own
@@ -104,10 +111,10 @@ def interface():
     for y in (107, 144, 190, 737, 788): c, w = int(y * k), 6; im[c - w:c + w, int(108 * k) + 1:int(726 * k)] = im[c + w:c + 3 * w, int(108 * k) + 1:int(726 * k)]
     Image.fromarray(im).resize((im.shape[1] * 3 // 4, im.shape[0] * 3 // 4), Image.LANCZOS).save(f'{OUT}/ui_form.webp', quality=92)
 def skies():
-    for n in ('dusk', 'night', 'dawn'):
+    for n in ('dusk', 'night', 'dawn', 'day'):
         im = sheet(f'hf_sky_{n}').convert('RGB').resize((1024, 384), Image.BOX); a = np.asarray(im, float); w = np.linspace(0, 1, 96)[None, :, None]; body = a[:, :928].copy(); body[:, :96] = a[:, :96] * w + a[:, 928:] * (1 - w); Image.fromarray(body.astype(np.uint8)).resize((1024, 384), Image.BOX).save(f'{OUT}/sky_{n}.png', optimize=True)
 def save(kind, d):
     names = list(d); rows = -(-len(names) // 8); s = np.zeros((rows * N, 8 * N, 4), np.uint8)
     for i, n in enumerate(names): s[i // 8 * N:i // 8 * N + N, i % 8 * N:i % 8 * N + N] = d[n]
     Image.fromarray(s).save(f'{OUT}/{kind}.png', optimize=True); json.dump(names, open(f'{OUT}/{kind}.json', 'w')); print(kind, len(names), 'layers')
-world(); world2(); actor(); actor2(); save('world', W); save('actor', A); icons(); icons2(); interface(); skies()
+world(); world2(); actor(); actor2(); save('world', W); save('actor', A); icons(); icons2(); icons3(); interface(); skies()

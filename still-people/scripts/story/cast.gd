@@ -5,7 +5,7 @@ static func P(id: String, c1 := "", c2 := "", mat := "", e := {}) -> Dictionary:
 static func mk(n: String, body: Dictionary, skin: String, hair: Array, eye: String, mouth: String, sl: Dictionary, move := "plain", face := {}) -> Dictionary:
 	var r = Recipe.blank(); r.name = n; r.body = body; r.skin = skin; r.hair_c = hair[1]; r.face.eye_l = eye; r.face.eye_r = eye; r.face.mouth = mouth; r.face.merge(face, true); r.slots = {hair = P(hair[0], hair[1], hair[2] if hair.size() > 2 else "")}
 	for k: String in sl:
-		if k in ["shoe", "glove", "m_lens", "m_socket", "m_brow", "m_ear", "m_horn", "m_cheek"]: Recipe.both(r.slots, k, sl[k])
+		if k in ["shoe", "glove", "m_lens", "m_socket", "m_brow", "m_ear", "m_horn", "m_cheek", "lobe"]: Recipe.both(r.slots, k, sl[k])
 		else: r.slots[k] = sl[k]
 	r.persona.move = move; return r
 static func get_(id: String) -> Dictionary:
@@ -22,7 +22,7 @@ static func get_(id: String) -> Dictionary:
 		"pin": return mk("Pinsetter", {height = -.8, fat = .5, belly = .5, leg_len = -.7, arm_len = -.5, hips = .4, shoulders = -.5}, "#e0b08c", ["", "#000000"], "eye_wide", "mouth_open", {top = P("tee", "#e8dcc8", "#a02018", "enamel"), outer = P("apron", "#8a1f2b", "#e8dcc8", "cloth"), bottom = P("shorts", "#e8dcc8", "#a02018", "stripe_h"), shoe = P("sneaker", "#a02018", "#e8dcc8", "patent"), m_shell = P("shell_pin", "#efe4d0", "#a02018", "enamel", {wear = .4, scl = [1.3, 1.3, 1.3]}), glove = P("mitten", "#e8dcc8")}, "rigid")
 		"pin_h": return mk("League bowler", {fat = .2}, "#c98f68", ["short", "#2a2024"], "eye_tired", "mouth_flat", {top = P("bowling", "#8a1f2b"), bottom = P("trousers", "#4a4450")})
 		"watch": return mk("The Watcher", {height = .6, fat = -.6, shoulders = -.4, neck_len = .9, arm_len = .4}, "#9aa89a", ["", "#000000"], "eye_wide", "mouth_flat", {outer = P("housecoat", "#a598b9", "#5e4678", "stripe_v"), top = P("turtleneck", "#2a2830"), bottom = P("tights", "#5e4678"), shoe = P("slipper", "#a598b9", "", "quilt"), m_shell = P("shell_slats", "#c8bcd8", "#7a6a90", "enamel", {scl = [1.2, 1.25, 1.2]}), m_lens = P("lens_glass", "", "#e8f0c0", "", {scl = [1.2, 1.2, 1]})}, "rigid")
-	return Recipe.presets()["Relief"]
+	var f := Folk.rec(id); return f if f.size() else Recipe.presets()["Relief"]
 const SHADOW := {coat = "coat_h", pin = "pin_h", watch = "vale", bell = "alma"}
 static func npc(kind: String, id: String, rec: String, p: Vector3, y: float, l: Level) -> NPC:
 	var n := NPC.new(); if SHADOW.has(rec): n.model.human_shadow = get_(SHADOW[rec])

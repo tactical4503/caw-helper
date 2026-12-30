@@ -1,6 +1,6 @@
 extends Node
 ## Boot, the low-resolution world, interaction, and the way in and out of a file.
-var vp := SubViewport.new(); var view := TextureRect.new(); var mat := ShaderMaterial.new(); var level: Level; var player: Player; var story: Story; var ui = Shell.new(); var running := false; var item_pics := {}; var focus: Object = null; var hold := 0.0; var eased := false; var use_down := false
+var vp := SubViewport.new(); var view := TextureRect.new(); var mat := ShaderMaterial.new(); var level: Level; var player: Player; var story: Story; var ui = Shell.new(); var running := false; var item_pics := {}; var focus: Object = null; var hold := 0.0; var eased := false; var use_down := false; var zoomed := 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; add_child(vp); vp.process_mode = Node.PROCESS_MODE_PAUSABLE; vp.audio_listener_enable_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; vp.handle_input_locally = false; vp.own_world_3d = true; vp.positional_shadow_atlas_size = 0
 	var cl := CanvasLayer.new(); cl.layer = 0; add_child(cl); cl.add_child(view); view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; view.stretch_mode = TextureRect.STRETCH_SCALE; view.texture = vp.get_texture(); view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; view.mouse_filter = Control.MOUSE_FILTER_IGNORE; mat.shader = preload("res://shaders/screen.gdshader"); view.material = mat; view.visible = false
@@ -34,7 +34,9 @@ func to_title() -> void:
 	if player: player.queue_free(); player = null; Game.player = null
 	Sfx.ear = null; view.visible = false; vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; ui.hud.muted = true; ui.end_talk(); ui.rain(false); ui.title(); await ui.fade_to(0, .4)
 func _dead() -> void: player.control = false; Game.s.deaths += 1; await get_tree().create_timer(1.6).timeout; if running and player and player.dead: ui.death()
-func _unhandled_input(e: InputEvent) -> void: if running and e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and ui.playing(): player.mouse(e.relative)
+func _unhandled_input(e: InputEvent) -> void:
+	if running and e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and ui.playing(): player.mouse(e.relative)
+	elif running and ui.playing() and e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: Cfg.v.cam_dist = clampf(Cfg.v.cam_dist + (.1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -.1), .7, 1.7); zoomed = 1.0
 # ---- using things
 func _physics_process(d: float) -> void:
 	if not running or player == null or get_tree().paused: return
@@ -66,9 +68,9 @@ func _find() -> Object:
 		var v = p - o; var dy := absf(v.y); v.y = 0; var q = v.length(); if q > r or dy > 2.1: return 99.0
 		return q + (0.0 if q < .5 else (1 - f.dot(v / q)) * 1.3)
 	for u: Usable in get_tree().get_nodes_in_group("usable"):
-		var s: float = sc.call(u.global_position, u.radius); if s < bs - .15 and u.ok() and (level.zone_at(u.global_position) == player.zone or s < 1.3): bs = s - .15; best = u
+		var s: float = sc.call(u.global_position, u.radius) + (.7 if u.minor else (-1.0 if u.major else 0.0)); if s < bs - .15 and u.ok() and (level.zone_at(u.global_position) == player.zone or s < 1.3): bs = s - .15; best = u
 	for n: Node in get_tree().get_nodes_in_group("res") + get_tree().get_nodes_in_group("foe"):
 		if n.dead or (n.hostile and not n.quietable()) or (not n.hostile and n.talk_label == "") or n.mind == "flee": continue
-		var s: float = sc.call(n.global_position, 1.35 if n.hostile else 2.2); if s < bs and (n.zone == player.zone or s < 1.6 and player.clear_to(n.chest())): bs = s; best = n
+		var s: float = sc.call(n.global_position, 1.35 if n.hostile else 2.2) - .4; if s < bs and (n.zone == player.zone or s < 1.6 and player.clear_to(n.chest())): bs = s; best = n
 	for q: Door in level.doors.values(): var s: float = sc.call(q.center() - Vector3.UP, 1.7); if s < bs: bs = s; best = q
 	return best

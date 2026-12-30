@@ -30,13 +30,17 @@ func door(n: String, ax: String, p: float, mid: float, w: float, y: float, zs: A
 	op(ax, p, mid, w, y); if zs.has("out"): # a doorstep, so the floor carries on through the wall
 		var c := Vector3(X(p), by + y - .1, Z(mid)) if ax == "u" else Vector3(X(mid), by + y - .1, Z(p)); var k = l.out(c.x, c.z); k.block(c, Vector3(.5, .204, w) if ax == "u" else Vector3(w, .204, .5), "wood_dark", Color("#a09080"))
 	l.door(id + "_" + n, "x" if ax == "u" else "z", X(p) if ax == "u" else Z(p), Z(mid) if ax == "u" else X(mid), w, by + y, 2.1, zs.map(func(q: String) -> String: return q if q == "out" else id + "_" + q), layer, tint, o)
-func P(r: String, prop: String, u: float, w: float, f := "f", o := {}) -> void: o = o.duplicate(); var y: float = o.get("y", 0.0); l.kit(id + "_" + r).prop(prop, at(u, w, float(rooms[r][4]) + y), yaw(f) + float(o.get("turn", 0.0)), o)
+func P(r: String, prop: String, u: float, w: float, f := "f", o := {}) -> void:
+	o = o.duplicate(); var y: float = o.get("y", 0.0)
+	if prop in ["chair", "armchair", "armchair_green", "sofa", "rocker", "stool"]: l.seats.append([at(u, w, float(rooms[r][4])), deg_to_rad(yaw(f) + float(o.get("turn", 0.0))) + PI, id + "_" + r, {stool = .5}.get(prop, .42)])
+	elif prop in ["bed", "bunk"]: l.beds.append([at(u, w, float(rooms[r][4])), deg_to_rad(yaw(f)), id + "_" + r, prop == "bunk"])
+	l.kit(id + "_" + r).prop(prop, at(u, w, float(rooms[r][4]) + y), yaw(f) + float(o.get("turn", 0.0)), o)
 func light(r: String, u: float, w: float, hex: String, rad: float, pw: float, y := 1.6, g := "") -> void: l.lamp(at(u, w, float(rooms[r][4]) + y), hex, rad, pw, id + "_" + r, g)
 func bulb(r: String, u: float, w: float, hex := "#ffd098", rad := 6.5, pw := 1.3, prop := "ceiling_lamp") -> void: var h: float = rooms[r][5]; P(r, prop, u, w, "f", {y = h, col = false}); light(r, u, w, hex, rad, pw, h - .6)
 func table_lamp(r: String, u: float, w: float, y := .56, hex := "#ff9a58", pw := 1.3) -> void: P(r, "table_lamp", u, w, "f", {y = y, col = false}); light(r, u, w, hex, 5.2, pw, y + .7)
 func mark(n: String, u: float, w: float, r: String) -> void: l.marks[id + "_" + n] = [at(u, w, float(rooms[r][4]) if r != "out" else -by), id + "_" + r if r != "out" else "out"]
 func tv(r: String, u: float, w: float, f: String, show: String, prop := "tv_set", o := {}) -> void: # the set, and whatever it is showing
-	P(r, prop, u, w, f, o); var d: Vector3 = {f = Vector3(0, 0, s), b = Vector3(0, 0, -s), l = Vector3(-s, 0, 0), r = Vector3(s, 0, 0)}[f]; var side := d.cross(Vector3.UP); var big := prop == "organ_tv"; var c := at(u, w, float(rooms[r][4]) + (.49 if big else .5)) + d * .27 - side * (.0 if not big else -.18); l.kit(id + "_" + r).panel(c, .56 if big else .5, .42 if big else .38, yaw(f), show, Color.WHITE, 1)
+	P(r, prop, u, w, f, o); var d: Vector3 = {f = Vector3(0, 0, s), b = Vector3(0, 0, -s), l = Vector3(-s, 0, 0), r = Vector3(s, 0, 0)}[f]; var side := d.cross(Vector3.UP); var big := prop == "organ_tv"; var c := at(u, w, float(rooms[r][4]) + (.49 if big else .5)) + d * .27 - side * (.0 if not big else -.18); l.kit(id + "_" + r).panel(c, .56 if big else .5, .42 if big else .38, yaw(f), show, Color.WHITE, 1); l.sets.append([c, id + "_" + r])
 ## a picture, rug or sign. On a wall: side of the room, distance along it, height. Rugs lie on the floor.
 func hang(r: String, side: String, p: float, y: float, w: float, h: float, layer: String, tint := "#ffffff", glow := 0) -> void:
 	var q: Array = rooms[r]; var u := p; var v := p
