@@ -1,0 +1,4 @@
+{
+  "permissions": { "allow": ["Bash(python3 tools/fixinfer.py:*)", "Bash(python3 tools/lint_else.py:*)", "Bash(tools/par.sh:*)", "Bash(tools/run_tests.sh:*)", "Bash(tools/fly.sh:*)"] },
+  "hooks": { "PostToolUse": [{ "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/lint.sh\"" }] }] }
+}
