@@ -18,6 +18,8 @@
 
 What people see goes through `Game.witness`, `Game.deed`, `Game.rep` and `Town.news`. The paper, radio, television, gossip and Legacy page all read those same lists.
 
+`Locals`, `Days`, `Crowd` and `Walks` are the 86 neighbours: who they are, what today holds, who has a body, and the pavements. `Errands` is shops and searchable things; `Happenings` is the town's own events, booked into people's days. `Plan` is where everything stands. See `town/TOWN.md`.
+
 ## Saves
 One JSON file per slot, written by `Game.save()` through a temporary file. `Game.fresh()` holds every default, so an old file opens with new fields filled in. Settings live apart in `settings.cfg`.
 

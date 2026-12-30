@@ -14,3 +14,7 @@
 - **Kinds, not classes.** Sixteen, each one power and one standing rule. An evolution changes what the power does; none is a damage or colour copy.
 - **Garments are built, not painted.** `Cuts` holds the geometry; `tests/cat` hashes the meshes and names any two that come out the same.
 - **Looks are one line each** in `looks.gd`, so the catalogue can grow without new systems.
+- **One plan for the town.** Roads, plots, map screen, footways, street names and sounds are all read from `plan.gd`.
+- **Timetables became journeys.** A line in a table was cheap but nobody was ever seen arriving. Now everyone walks, and only the near ones pay for a body.
+- **Rooms before crowds.** Families were first given one room and stood in its corner facing the wall. Kitchens and bedrooms fixed what more animation would not have.
+- **Old files never said which room.** The outlines of the 0.3.0 rooms ship with the game (`assets/rooms_030.json`) so those files open in the right place.

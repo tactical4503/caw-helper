@@ -382,8 +382,15 @@ class MapView extends Control:
 			var q := PackedVector2Array(); for c: Vector3 in [Vector3(f[0], 0, f[2]), Vector3(f[1], 0, f[2]), Vector3(f[1], 0, f[3]), Vector3(f[0], 0, f[3])]: var w := (f[4] as Transform3D) * c; q.append(P.call(w.x, w.z))
 			if f[1] - f[0] < 1: continue
 			draw_colored_polygon(q, Color(Ui.BONE, .16)); q.append(q[0]); draw_polyline(q, Color(Ui.BONE, .5), 1)
-		for n: String in ["alder", "birch", "orchard", "mill", "jubilee", "channel", "commons", "quarry", "pin", "court"]: var a := Plan.line(n); var v: Vector2 = a[a.size() / 2 if n not in ["alder", "orchard"] else a.size() / 3]; _lab(P.call(v.x, v.y) + Vector2(0, 4), Plan.ROADS[n].n, Color(Ui.SODIUM, .75), 11)
-		for n: Array in [["a", "Mint nine"], ["b", "Violet"], ["c", "Orange"], ["o", "Address Office"], ["f", "Finch"], ["h", "Harker"], ["r", "Reyes"], ["k", "Sycamore Court"], ["e", "Ellery"], ["first", "Burned nine"], ["diner", "Diner"], ["mart", "Sav-Mor"], ["suds", "Suds"], ["tv", "Channel Nine"], ["hall", "Union Hall"], ["mill", "The mill"]]: var v := Plan.house(n[0]) * Vector3(0, 0, -float(Plan.LOTS[n[0]].d) / 2); _lab(P.call(v.x, v.z) + Vector2(0, 5), n[1], Ui.BONE, 12)
-		_lab(P.call(96, 1), "Jubilee Lanes", Ui.BONE, 13)
+		put.clear() # who you are looking for is named first, then places, then roads; a name with no room is left off
 		var p = Game.player as Player; var c: Vector2 = P.call(p.global_position.x, p.global_position.z); var f := Vector2(-sin(p.facing), -cos(p.facing)); draw_circle(c, 13, Color(Ui.STAMP, .25)); draw_colored_polygon([c + f * 11, c + f.orthogonal() * 6 - f * 6, c - f.orthogonal() * 6 - f * 6], Ui.STAMP); for t: Array in story.targets(): var q: Vector2 = P.call(t[0].x, t[0].z); draw_circle(q, 6, Ui.INK); draw_circle(q, 4, Ui.SODIUM); _lab(q + Vector2(0, 20), t[1], Ui.SODIUM, 14)
-	func _lab(at: Vector2, s: String, c: Color, z: int) -> void: z = Ui.fs(z); var w := Ui.bold.get_string_size(s, 0, -1, z).x; var o := Vector2(clampf(at.x - w / 2, 4, size.x - w - 4), at.y); draw_string_outline(Ui.bold, o, s, 0, -1, z, 5, Ui.INK); draw_string(Ui.bold, o, s, 0, -1, z, c)
+		_lab(P.call(96, 1), "Jubilee Lanes", Ui.BONE, 13)
+		for n: Array in [["o", "Address Office"], ["a", "Mint nine"], ["b", "Violet"], ["c", "Orange"], ["f", "Finch"], ["h", "Harker"], ["r", "Reyes"], ["k", "Sycamore Court"], ["e", "Ellery"], ["first", "Burned nine"], ["diner", "Diner"], ["mart", "Sav-Mor"], ["suds", "Suds"], ["tv", "Channel Nine"], ["hall", "Union Hall"], ["mill", "The mill"]]: var v := Plan.house(n[0]) * Vector3(0, 0, -float(Plan.LOTS[n[0]].d) / 2); _lab(P.call(v.x, v.z) + Vector2(0, 5), n[1], Ui.BONE, 12)
+		for n: String in ["alder", "birch", "orchard", "mill", "jubilee", "channel", "commons", "quarry", "pin", "court"]: var a := Plan.line(n); var v: Vector2 = a[a.size() / 2 if n not in ["alder", "orchard"] else a.size() / 3]; _lab(P.call(v.x, v.y) + Vector2(0, 4), Plan.ROADS[n].n, Color(Ui.SODIUM, .75), 11)
+	var put: Array[Rect2] = []
+	func _lab(at: Vector2, s: String, c: Color, z: int) -> void:
+		z = Ui.fs(z); var w := Ui.bold.get_string_size(s, 0, -1, z).x; var h := z * .95
+		for dy: float in [0.0, -.75, .75, -1.5, 1.5, -2.2, 2.2]:
+			var o := Vector2(clampf(at.x - w / 2, 4, size.x - w - 4), at.y + dy * h); var r := Rect2(o.x - 3, o.y - h * .85, w + 6, h)
+			if put.any(func(q: Rect2) -> bool: return q.intersects(r)): continue
+			put.append(r); draw_string_outline(Ui.bold, o, s, 0, -1, z, 5, Ui.INK); draw_string(Ui.bold, o, s, 0, -1, z, c); return

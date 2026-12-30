@@ -11,8 +11,11 @@
 
 **Known**
 - The Windows file is unsigned, so SmartScreen will ask before the first run.
-- Residents do not talk to each other; they share places, not conversations.
+- Neighbours swap single lines when they stand together. They do not hold long conversations.
+- A neighbour sometimes catches on a porch step for about three seconds (4 times in a simulated day) and then frees themself.
+- The flats' lobbies and stairwells can be seen; the flats upstairs cannot be entered.
+- Neighbours' doors are locked. You see their rooms through the front window unless a power or an event lets you in.
+- Families in the back rooms are drawn whenever the house is near, seen or not.
 - Rivals have one favour and one ally moment each, not full questlines.
-- Four of the six neighbourhoods in the design do not exist yet.
-- A person you watched walk away past 62 m is folded back into their timetable and may be further on than walking would explain.
+- People keep walking at any distance, but beyond 48 m they fade in and out of the haze.
 - Which faces were meant by "the central row" was ambiguous, so every original face is kept untouched.

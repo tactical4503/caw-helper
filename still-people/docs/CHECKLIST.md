@@ -1,6 +1,6 @@
 # Verified checklist
 
-Version 0.3.0. All runs were on Linux with a software renderer, simulated input and no sound device. "Driven" means a scripted player did it in the real game; "seen" means a person-sized look at the screenshots.
+Version 0.4.0. All runs were on Linux with a software renderer, simulated input and no sound device. "Driven" means a scripted player did it in the real game; "seen" means a person-sized look at the screenshots.
 
 | What | Test | Result |
 |---|---|---|
@@ -30,3 +30,10 @@ Version 0.3.0. All runs were on Linux with a software renderer, simulated input 
 | Packed game data started outside the project, new game, street, folder, save | by hand | seen |
 
 Not verified: see KNOWN_ISSUES.md. The creator test prints one JSON error on purpose; it feeds in a broken file.
+| Every building to every other: 78 places, 3,003 pairs, plus 600 routes by pavement | `routes` | none cut off |
+| A full day in nine parts: visible appearances, disappearances, failed routes, stuck people | `daylong` | 0, 0, 0, and 4 that freed themselves |
+| Shops, bank, honesty tins, cupboards, arcade | `errand shops` | 27/27 (25 when a keeper is on a break) |
+| Ten kinds of town event, joined and missed | `errand events`, `errand missed` | 31/31, 8/8 |
+| Three files saved by the real 0.3.0 build: same room, same furniture | `oldsave` | 17/17 |
+| Families eating, resting, dressing and sleeping in their own houses | `inside` | seen |
+| Eleven fixed cameras at morning, noon, dusk and night | `views` | seen |
