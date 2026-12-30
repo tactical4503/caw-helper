@@ -64,9 +64,10 @@ func laws() -> void:
 	p.place(m("pool") + Vector3(0, .1, 0), 0); await secs(.5); var foe := func(o: Vector3) -> NPC:
 		var n = st.who("dummy%d" % randi(), "coat", p.global_position + o, 0.0, "coat"); n.scripted = true; return n
 	for k: String in Laws.LENT:
-		p.stam = 100; p.laws.cd = {}; p.echo_cd = 0; p.set_state("move"); p.place(m("orchard_n") + Vector3(0, .1, 0), 0); p.pitch = -.25; await secs(.75)
+		p.stam = 100; p.laws.cd = {}; p.echo_cd = 0; p.set_state("move"); p.place(m("orchard_n") + Vector3(0, .1, 0), PI / 2); p.pitch = -.25; await secs(.75)
 		var n: NPC = foe.call(p.fwd() * 3.0) if k in ["tilt", "loose", "watchstop", "mirrored"] else null; await secs(.15); var was = p.global_position; var np = n.global_position if n else Vector3.ZERO; if k == "door": p.place(main.level.doors.f_front.center() - Vector3(0, .9, 1.0), 0); await secs(.1)
-		if k == "shadow": Game.s.hour = 22.0; await secs(8.0); p.place(m("k_back") + Vector3(0, .1, 0), 0); await secs(.3)
+		if k in ["shadow", "dark"] and main.level.time != "night": Game.s.hour = 22.0; await secs(8.0)
+		if k in ["shadow", "dark"]: p.place(m("k_back" if k == "dark" else "b3_yard") + Vector3(0, .1, 0), 0); await secs(.3)
 		if k == "shadow": print("  exposure ", LightField.exposure(p.global_position + Vector3.UP, p.zone))
 		var good = p.laws.cast(k); await secs(.25); await shot("law_" + k); await secs(1.6)
 		match k:
@@ -103,7 +104,7 @@ func race() -> void:
 	await at_hour(9.5); var L := tw.place_of("penny"); p.place(m(L[0][0]) + Vector3(0, .1, 0), 0); tw._people(true); await secs(.3); var n: NPC = tw.here["penny"]; tw.start_race(n); ok(tw.race == n, "Penny is off, to %s" % tw.race_to); await secs(.5); ok(n.global_position.distance_to(m(tw.race_to)) > 5, "and it is a real distance"); var t := 0.0; var d0 = n.global_position.distance_to(m(tw.race_to)); await secs(2.0); ok(n.global_position.distance_to(m(tw.race_to)) < d0 - 2, "she really runs"); await shot("race")
 	while tw.race != null and t < 40:
 		var path := NavigationServer3D.map_get_path(p.get_world_3d().navigation_map, p.global_position, m(tw.race_to), true); var v = path[mini(1, path.size() - 1)] - p.global_position; if v.length() < .5 and path.size() > 2: v = path[2] - p.global_position
-		p.yaw = atan2(-v.x, -v.z); p.stam = 100; p.bot = {stick = Vector2(0, -1), sprint = 1}; if main.focus is Door and not main.focus.is_open(): main.focus.use(p.global_position)
+		p.yaw = atan2(-v.x, -v.z); p.stam = 100; p.bot = {stick = Vector2(0 if t < 1 or p.velocity.length() > .8 or fmod(t, 2.0) < 1 else .9, -1), sprint = 1}; if main.focus is Door and not main.focus.is_open(): main.focus.use(p.global_position)
 		await get_tree().physics_frame; t += 1.0 / 60
 	p.bot = {stick = Vector2.ZERO}; await secs(.5); await idle(); print("race over after %.0f s, laws %s" % [t, Game.s.laws]); ok(t < 40, "the race ends")
 	# losing a duel costs pride, not the file

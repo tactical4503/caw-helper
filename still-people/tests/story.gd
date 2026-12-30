@@ -47,7 +47,11 @@ func duel(f: NPC, limit: float) -> void:
 		if not shotd and t > 1.5: shotd = true; await shot(args[1] + "_duel_" + f.id)
 		if p.hp < 40 and Game.count("mints") > 0 and p.state == "move": p.bot = {mint = 2}
 		elif at > -.3 and at < .1: p.bot = {jump = 2, stick = Vector2(1, .4)} if f.atk.get("unblock", false) or p.stam > 60 else {block = 1, stick = Vector2.ZERO}
-		elif q > f.radius + 1.7: p.bot = {stick = Vector2(0, -1)}
+		elif q > f.radius + 1.7:
+			if f.mind == "routine": f._alert(p) # it lost us; so go and find it
+			var w := NavigationServer3D.map_get_path(p.get_world_3d().navigation_map, p.global_position, f.global_position, true); var k := 1; while k < w.size() - 1 and Vector2(w[k].x - p.global_position.x, w[k].z - p.global_position.z).length() < .35: k += 1
+			var v: Vector3 = (w[k] if k < w.size() else f.global_position) - p.global_position; v.y = 0; v = v.normalized().rotated(Vector3.UP, -p.yaw); p.bot = {stick = Vector2(v.x, v.z)}
+			if main.focus is Door and not main.focus.is_open(): main.focus.use(p.global_position)
 		elif p.state == "move" and p.stam > 25: p.bot = {light = 2, stick = Vector2.ZERO}
 		else: p.bot = {stick = Vector2.ZERO}
 		if OS.has_environment("TRACE") and fmod(t, 1.0) < .034: print("    %.0f %s %s hp %.0f guard %s q %.1f me %s %s" % [t, f.mind, f.state, f.hp, f.blocking, q, p.state, p.global_position.snappedf(.1)])

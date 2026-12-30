@@ -110,7 +110,7 @@ func _drive(d: float) -> void:
 			target = mant.dir * lerpf(7.4, 2.2, clampf(st / .7, 0, 1)); acc = 60; if st > .7 or get_real_velocity().length() < .6 and st > .15: set_state("move"); model.stop()
 		"limp":
 			target = wish * .7 if Kinds.has("marionette") else Vector3.ZERO; if st > .5 and ((mag > .4 and not Kinds.has("marionette")) or pressed("jump") or pressed("light") or pressed("interact")): set_state("move"); model.stop(); buf = ""
-	velocity.x = move_toward(velocity.x, target.x, acc * d); velocity.z = move_toward(velocity.z, target.z, acc * d); gravity(d); move_and_slide()
+	velocity.x = move_toward(velocity.x, target.x, acc * d); velocity.z = move_toward(velocity.z, target.z, acc * d); gravity(d); move_and_slide(); step_up(target, d)
 	var hv := Vector2(velocity.x, velocity.z); model.speed = hv.length() if get_real_velocity().length() > .15 else 0.0; model.crouch = 1.0 if crouching else 0.0; var lv := velocity.rotated(Vector3.UP, -facing); model.move = Vector2(lv.x, -lv.z); model.look = Vector2(rad_to_deg(pitch) * (.8 if aiming else .35), clampf(rad_to_deg(wrapf(yaw - facing, -PI, PI)), -60, 60) if not aiming else 0.0)
 	if global_position.y < -12: place(Vector3(global_position.x, .5, -8), yaw)
 func _crouch(on: bool) -> void:

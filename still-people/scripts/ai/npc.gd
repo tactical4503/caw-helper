@@ -57,7 +57,7 @@ func _physics_process(d: float) -> void:
 		"parry", "blockhit": set_state("move")
 		"move": want = _mind(d) * slow * (.5 if has_meta("wet") else 1.0)
 	velocity.x = move_toward(velocity.x, want.x, 18 * d); velocity.z = move_toward(velocity.z, want.z, 18 * d); gravity(d)
-	if want.length() > .05 or velocity.length() > .6 or not is_on_floor(): move_and_slide(); _doors()
+	if want.length() > .05 or velocity.length() > .6 or not is_on_floor(): move_and_slide(); step_up(want, d); _doors()
 	if hostile and pl() and seat.is_empty(): # elbow room: two bodies never share a spot
 		var gap := global_position - pl().global_position; if absf(gap.y) < 1.2: gap.y = 0; if gap.length() < .68: move_and_collide((gap.normalized() if gap.length() > .01 else -fwd()) * minf(.68 - gap.length(), 2.5 * d))
 	var hv := Vector2(velocity.x, velocity.z).length(); model.speed = hv if want.length() > .05 or state != "move" else 0.0; var lv := velocity.rotated(Vector3.UP, -facing); model.move = Vector2(lv.x, -lv.z)
