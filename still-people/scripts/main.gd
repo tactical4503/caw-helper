@@ -23,11 +23,22 @@ func _world() -> void:
 	story = Story.new(); story.level = level; story.p = player; story.ui = ui; vp.add_child(story); running = true; view.visible = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; Sfx.ear = player.cam; ui.hud.muted = false
 func new_game() -> void: await ui.fade_to(1, .35); await _world(); ui.close(); player.place(level.mark("spawn"), 0.0); player.yaw = 0.0; story.go("office"); player.place(level.mark("spawn"), _spawn_yaw()); Game.save(); await ui.fade_to(0, .8)
 func _spawn_yaw() -> float: return player.look_yaw(level.doors.o_back.center())
+## A file saved when the town was one straight street: wake up in the same room, and find the furniture where it was left.
+func _rehouse() -> void:
+	Game.s.map = 2; var where := func(z: String) -> Variant: var h := z.get_slice("_", 0); return level.moved.get("k" if h == "t" else h)
+	for id: String in Game.s.home:
+		var T: Variant = where.call(Den.D[id].zone) if Den.D.has(id) else null; if T == null: continue
+		for q: Dictionary in Game.s.home[id].items: var v := (T as Transform3D) * Vector3(q.p[0], q.p[1], q.p[2]); q.p = [v.x, v.y, v.z, float(q.p[3]) + (T as Transform3D).basis.get_euler().y]
+	if (Game.s.pos as Array).size() != 4 or (Game.s.zone as String).begins_with("j_"): return
+	var Z: String = Game.s.zone; var T: Variant = where.call(Z) if Z != "out" else null; var q: Array = Game.s.pos; var v: Vector3 = (T as Transform3D) * Vector3(q[0], q[1], q[2]) if T != null else Vector3.INF
+	if T == null or level.zone_at(v + Vector3.UP * .2) != Z: v = level.mark("alder_m" if q[2] < 24 else "orchard_s")
+	Game.s.pos = [v.x, v.y, v.z, float(q[3]) + ((T as Transform3D).basis.get_euler().y if T != null else 0.0)]
 func load_game(n: int) -> void:
 	await ui.fade_to(1, .25); if Game.rehearsal: Game.end_rehearsal()
 	if not Game.load_slot(n): await ui.fade_to(0, .2); ui.title(); return
 	if Game.s.hp <= 0: Game.s.hp = 100.0
-	await _world(); ui.close(); var q: Array = Game.s.pos; player.place(Vector3(q[0], q[1] + .02, q[2]) if q.size() == 4 else level.mark("spawn"), q[3] if q.size() == 4 else 0.0); story.setup(); await ui.fade_to(0, .5)
+	await _world(); ui.close(); if int(Game.s.map) < 2: _rehouse()
+	var q: Array = Game.s.pos; player.place(Vector3(q[0], q[1] + .02, q[2]) if q.size() == 4 else level.mark("spawn"), q[3] if q.size() == 4 else 0.0); story.setup(); await ui.fade_to(0, .5)
 func to_title() -> void:
 	await ui.fade_to(1, .3); if Game.rehearsal: Game.end_rehearsal()
 	running = false; get_tree().paused = false; if story: story.clear(); story.queue_free(); story = null

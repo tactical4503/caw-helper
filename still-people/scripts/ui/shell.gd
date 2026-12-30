@@ -162,7 +162,7 @@ func _f_contract(v: VBoxContainer) -> void:
 		if not Game.flag("supper_on") and not Game.s.closed.has("supper"): v.add_child(Ui.text("body", "The Receiver has more work. Pick up any phone and ask.", true, Ui.ASH))
 	if Game.rehearsal: var b := Ui.button("End the rehearsal", func() -> void: close(); main.story.end_rehearsal(), 200); b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(b)
 func _line(v: Control, a: String, b: String, done: bool) -> void: var h := Ui.hb(14); v.add_child(h); var n := Ui.text("heading", a, false, Ui.BONE if not done else Ui.ASH, 24); n.custom_minimum_size.x = 150; h.add_child(n); var d := Ui.text("body", b, true, Ui.BONE if not done else Ui.ASH); d.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(Ui.grow(d)); if done: h.add_child(Ui.Mark.new("Done", Ui.STAMP, 14))
-func _f_map(v: VBoxContainer) -> void: _head(v, "Alder Street and Orchard Street"); var m := MapView.new(); m.level = main.level; m.story = main.story; m.size_flags_vertical = Control.SIZE_EXPAND_FILL; m.clip_contents = true; v.add_child(m)
+func _f_map(v: VBoxContainer) -> void: _head(v, "Carbon Hill"); var m := MapView.new(); m.level = main.level; m.story = main.story; m.size_flags_vertical = Control.SIZE_EXPAND_FILL; m.clip_contents = true; v.add_child(m)
 func _f_people(v: VBoxContainer) -> void:
 	_head(v, "People"); var known := People.D.keys().filter(func(k: String) -> bool: return People.met(k)); if known.is_empty(): v.add_child(Ui.text("body", "You haven't met anyone yet. There's a clerk at the counter.", true, Ui.ASH)); return
 	var h := Ui.hb(18); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var l := Ui.vb(1); var sc := Ui.scroll(l); sc.size_flags_horizontal = 0; sc.custom_minimum_size.x = 178; h.add_child(sc); var side := Ui.vb(5); h.add_child(Ui.grow(side)); var cur: String = last_i.get("people", known[0]); if not known.has(cur): cur = known[0]
@@ -372,11 +372,18 @@ class Rain extends Control:
 class MapView extends Control:
 	var level: Level; var story: Story
 	func _draw() -> void:
-		var x0 := -61.0; var x1 := 112.0; var k := minf(size.x / (x1 - x0), size.y / 126.0); var oy := 30.0 * k + maxf(0, size.y - 126.0 * k) * .5; var P := func(x: float, z: float) -> Vector2: return Vector2((x - x0) * k, oy + z * k); draw_rect(Rect2(Vector2.ZERO, size), Color(Ui.INK, .55)); for i in 18: draw_line(Vector2(i * size.x / 17, 0), Vector2(i * size.x / 17, size.y), Color(Ui.PHONE, .08))
+		var B := Plan.BOUNDS.grow(-4); var k := minf(size.x / B.size.x, size.y / B.size.y); var o := (size - B.size * k) / 2; var P := func(x: float, z: float) -> Vector2: return o + (Vector2(x, z) - B.position) * k; draw_rect(Rect2(Vector2.ZERO, size), Color(Ui.INK, .55)); for i in 18: draw_line(Vector2(i * size.x / 17, 0), Vector2(i * size.x / 17, size.y), Color(Ui.PHONE, .08))
 		for i in 9: draw_line(Vector2(0, i * size.y / 8), Vector2(size.x, i * size.y / 8), Color(Ui.PHONE, .08))
-		draw_rect(Rect2(P.call(x0, -3.6), Vector2(size.x, 7.2 * k)), Color(Ui.BONE, .1)); draw_rect(Rect2(P.call(-60, 52.0), Vector2(118 * k, 8 * k)), Color(Ui.BONE, .1)); for cx: float in [-60.0, 51.0]: draw_rect(Rect2(P.call(cx, 3.6), Vector2(7 * k, 48.4 * k)), Color(Ui.BONE, .1))
-		draw_dashed_line(P.call(x0, 0), P.call(x1, 0), Color(Ui.SODIUM, .5), 1, 9)
-		for r: Array in level.rects: var q := Rect2(P.call(r[1], r[3]), Vector2(r[2] - r[1], r[4] - r[3]) * k); draw_rect(q, Color(Ui.BONE, .13)); draw_rect(q, Color(Ui.BONE, .55), false, 1)
-		for n: Array in [["Mint nine", -19, -21.5], ["Violet", 0, -21.5], ["Orange", 22, -21.5], ["Address Office", -46, -21.5], ["Jubilee Lanes", 88, -16.5], ["Finch", -38, 32], ["Harker", -17, 27], ["Reyes", 26, 30], ["Sycamore Court", -30, 84], ["Ellery", 32, 91], ["Burned nine", 6, 48]]: _lab(P.call(n[1], n[2]), n[0], Ui.BONE, 13)
+		var line := func(id: String) -> PackedVector2Array: return PackedVector2Array(Array(Plan.line(id)).map(func(v: Vector2) -> Vector2: return P.call(v.x, v.y)))
+		for id: String in Plan.PATHS: draw_polyline(line.call(id), Color(Ui.BONE, .28), 1)
+		for id: String in Plan.ROADS: draw_polyline(line.call(id), Color("#4c464e"), float(Plan.ROADS[id].h) * 2 * k + 2); if Plan.ROADS[id].has("bulb"): draw_circle(P.call(Plan.line(id)[-1].x, Plan.line(id)[-1].y), float(Plan.ROADS[id].bulb) * k, Color("#4c464e"))
+		for id: String in Plan.ROADS: if id != "back": draw_polyline(line.call(id), Color(Ui.SODIUM, .35), 1)
+		for f: Array in level.FOOT:
+			var q := PackedVector2Array(); for c: Vector3 in [Vector3(f[0], 0, f[2]), Vector3(f[1], 0, f[2]), Vector3(f[1], 0, f[3]), Vector3(f[0], 0, f[3])]: var w := (f[4] as Transform3D) * c; q.append(P.call(w.x, w.z))
+			if f[1] - f[0] < 1: continue
+			draw_colored_polygon(q, Color(Ui.BONE, .16)); q.append(q[0]); draw_polyline(q, Color(Ui.BONE, .5), 1)
+		for n: String in ["alder", "birch", "orchard", "mill", "jubilee", "channel", "commons", "quarry", "pin", "court"]: var a := Plan.line(n); var v: Vector2 = a[a.size() / 2 if n not in ["alder", "orchard"] else a.size() / 3]; _lab(P.call(v.x, v.y) + Vector2(0, 4), Plan.ROADS[n].n, Color(Ui.SODIUM, .75), 11)
+		for n: Array in [["a", "Mint nine"], ["b", "Violet"], ["c", "Orange"], ["o", "Address Office"], ["f", "Finch"], ["h", "Harker"], ["r", "Reyes"], ["k", "Sycamore Court"], ["e", "Ellery"], ["first", "Burned nine"], ["diner", "Diner"], ["mart", "Sav-Mor"], ["suds", "Suds"], ["tv", "Channel Nine"], ["hall", "Union Hall"], ["mill", "The mill"]]: var v := Plan.house(n[0]) * Vector3(0, 0, -float(Plan.LOTS[n[0]].d) / 2); _lab(P.call(v.x, v.z) + Vector2(0, 5), n[1], Ui.BONE, 12)
+		_lab(P.call(96, 1), "Jubilee Lanes", Ui.BONE, 13)
 		var p = Game.player as Player; var c: Vector2 = P.call(p.global_position.x, p.global_position.z); var f := Vector2(-sin(p.facing), -cos(p.facing)); draw_circle(c, 13, Color(Ui.STAMP, .25)); draw_colored_polygon([c + f * 11, c + f.orthogonal() * 6 - f * 6, c - f.orthogonal() * 6 - f * 6], Ui.STAMP); for t: Array in story.targets(): var q: Vector2 = P.call(t[0].x, t[0].z); draw_circle(q, 6, Ui.INK); draw_circle(q, 4, Ui.SODIUM); _lab(q + Vector2(0, 20), t[1], Ui.SODIUM, 14)
 	func _lab(at: Vector2, s: String, c: Color, z: int) -> void: z = Ui.fs(z); var w := Ui.bold.get_string_size(s, 0, -1, z).x; var o := Vector2(clampf(at.x - w / 2, 4, size.x - w - 4), at.y); draw_string_outline(Ui.bold, o, s, 0, -1, z, 5, Ui.INK); draw_string(Ui.bold, o, s, 0, -1, z, c)

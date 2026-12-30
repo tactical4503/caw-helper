@@ -32,7 +32,7 @@ const TUNE_COL := {blue = "#6a8cff", brass = "#e0a040", white = "#efe8e0"}
 const SKILLS := {force = {n = "Force", d = "+5% posture damage per rank"}, nerve = {n = "Nerve", d = "+4 stamina per rank"}, recall = {n = "Recall", d = "+0.3 s of Replay per rank"}}
 var s := {}; var slot := 1; var rehearsal := false; var _real := {}; var world: Node = null; var player: Node = null; var ui: Node = null; var played := 0.0; var hitstop := 0.0
 func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; s = fresh(); DirAccess.make_dir_recursive_absolute(DIR)
-static func fresh() -> Dictionary: return {v = 1, recipe = {}, outfits = [], pieces = [], palettes = [], stage = "new", flags = {}, items = {ruler = 1, mints = 3, coin = 4}, weapon = "ruler", tuning = "blue", equip = "", hp = 100.0, charges = 3, skills = {force = 0, nerve = 0, recall = 0}, points = 0, time = "dusk", pos = [], zone = "o_back", rep = {fear = 0, trust = 0, office = 0}, witnesses = [], deeds = [], aliases = [], media = [], looks = [], sightings = {}, rumours = [], legend = "", journal = [], beats = [], tapes = [], replay = {}, played = 0.0, date = "", deaths = 0, ending = "", day = 1, hour = 7.0, folk = {}, town = {}, news = [], home = {}, rivals = {}, laws = [], law = "", ranged = "fork", keep = [], mods = {}, closed = {}, log = [], fav = {}, lately = {}}
+static func fresh() -> Dictionary: return {v = 1, map = 2, recipe = {}, outfits = [], pieces = [], palettes = [], stage = "new", flags = {}, items = {ruler = 1, mints = 3, coin = 4}, weapon = "ruler", tuning = "blue", equip = "", hp = 100.0, charges = 3, skills = {force = 0, nerve = 0, recall = 0}, points = 0, time = "dusk", pos = [], zone = "o_back", rep = {fear = 0, trust = 0, office = 0}, witnesses = [], deeds = [], aliases = [], media = [], looks = [], sightings = {}, rumours = [], legend = "", journal = [], beats = [], tapes = [], replay = {}, played = 0.0, date = "", deaths = 0, ending = "", day = 1, hour = 7.0, folk = {}, town = {}, news = [], home = {}, rivals = {}, laws = [], law = "", ranged = "fork", keep = [], mods = {}, closed = {}, log = [], fav = {}, lately = {}}
 func _process(d: float) -> void:
 	played += d
 	if hitstop > 0: hitstop -= d / maxf(Engine.time_scale, .01); if hitstop <= 0: Engine.time_scale = 1.0
@@ -97,7 +97,7 @@ func load_slot(n: int) -> bool:
 	slot = n; s = fresh(); s.merge(d, true); s.recipe = Recipe.sanitize(s.recipe); for k in ["outfits", "pieces", "palettes"]: if not s[k] is Array: s[k] = []
 	for k: String in s.items: s.items[k] = int(s.items[k])
 	if flag("replay") and not s.laws.has("replay"): s.laws.append("replay"); s.law = "replay"
-	s.day = int(s.day)
+	s.day = int(s.day); s.map = int(d.get("map", 1)) # files from before the streets were laid out again are moved over by Main
 	played = 0; return true
 func erase(n: int) -> void: for p: String in [path(n), path(n) + ".bak"]: if FileAccess.file_exists(p): DirAccess.remove_absolute(p)
 ## Rehearsal: a copy of your life. Nothing in it is ever written back.

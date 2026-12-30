@@ -40,13 +40,13 @@ func front(du: float, wu: float, o := {}) -> void:
 	for yy: float in [.8, 2.1]: K.block(h.at(wu, -.14, yy), Vector3(ww + .26, .09, .12), "wood", h.trim, .5, false)
 	K.block(h.at(wu, -.02, 1.5), Vector3(ww, .035, .035), "wood", h.trim, .5, false)
 	# what they keep in it
-	var a := (u0 + u1) / 2; var far := u1 if wu < du else u0; var near := u0 if wu < du else u1; var kind: int = rng.randi() % 4; var tv := lerpf(near, wu, .5)
+	var a := (u0 + u1) / 2; var far := u1 if wu < du else u0; var near := u0 if wu < du else u1; var kind: int = rng.randi() % 4
 	h.hang("in", "b", wu, 1.35, .9, .65, pick(["portraits", "postcards", "map", "mirror_cab", "poster_league"])); h.bulb("in", a, 1.9, pick(["#ffd098", "#ffc080", "#ffe0b0"]), 6.5, 1.5)
 	match kind:
 		0, 1: h.P("in", "sofa", wu, dp - .55, "f"); h.tv("in", near + (.5 if near < wu else -.5), 1.0, "r" if near < wu else "l", pick(SHOW)); h.P("in", "coffee_table", wu, dp - 1.7); h.P("in", "floor_lamp", far + (.35 if far < du else -.35), dp - .4, "f", {inset = .2}) if absf(far - wu) > 1.2 else null; h.light("in", near + (.9 if near < wu else -.9), 1.2, "#88b0e0", 3.6, .9, .9); h.mark("sit", wu - .45, dp - 1.1, "in")
 		2: h.P("in", "table", wu, 1.75); h.P("in", "chair", wu, dp - 1.15, "f", {inset = .1}); h.P("in", "chair", wu, .85, "b", {inset = .1}); h.P("in", "bookshelf", wu, dp - .28, "f"); h.P("in", "radio", wu + .3, 1.75, "f", {y = .76, col = false, s = .7}); h.mark("sit", wu - .6, dp - 1.2, "in")
 		3: h.P("in", "armchair_green" if rng.randf() < .5 else "armchair", wu + .5, dp - .7, "f"); h.P("in", "rocker", wu - .7, dp - .9, "f", {turn = -20}); h.P("in", "side_table", wu + 1.1, dp - .5, "f") if wu + 1.3 < u1 else null; h.tv("in", wu - .3, .5, "b", pick(SHOW)); h.light("in", wu, 1.3, "#88b0e0", 3.6, .8, .9); h.mark("sit", wu + .4, dp - 1.35, "in")
-	h.mark("stand", tv if absf(tv - du) > .7 else a, dp * .52, "in"); h.mark("hall", du, 1.5, "in"); l.homes[id].far = 25.0
+	h.mark("stand", lerpf(du, wu, .5), .95, "in"); h.mark("hall", du, 1.5, "in"); l.homes[id].far = 25.0
 func title() -> String: return "%s %s" % [q.get("no", ""), Plan.ROADS[q.road].n]
 func outs(du: float, porch := 0.0) -> void: # the spots the household uses outdoors
 	h.mark("porch", du + (0.0 if porch < 1 else .9), -(porch - .7 if porch > 1 else .9), "out"); l.marks[id + "_porch"][0].y = h.by if porch > 1 else 0.0; h.mark("step", du, -porch - 1.4, "out"); h.mark("lawn", clampf(w * .5 + (1.8 if du < w / 2 else -1.8), .4, w - .4), -maxf(porch + .9, float(q.set) * .72), "out"); h.mark("yard", w * .5, d + 2.4, "out"); h.mark("yard2", w * .5 + 1.7, d + 3.6, "out"); h.mark("side", -1.1, d * .5, "out")

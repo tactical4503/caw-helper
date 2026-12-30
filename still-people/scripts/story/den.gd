@@ -23,7 +23,7 @@ func setup() -> void:
 	for n: Node in made: if is_instance_valid(n): n.queue_free()
 	made = []; for id: String in D: if Game.flag(D[id].flag): _den(id)
 func _spot(q: Dictionary, k: String, off: Vector3) -> Vector3:
-	var a: Vector3 = town.level.mark(q[k]); return a + (off if q.get("add", false) else Vector3.ZERO)
+	return town.level.off(q[k], off if q.get("add", false) else Vector3.ZERO)
 func _den(id: String) -> void:
 	var q: Dictionary = D[id]; var S := st(); made.append(S.add(_spot(q, "robe", Vector3(1.1, 0, -.9)), "Work on what you carry", func() -> void: S.ui.bench(), "crate", {s = .7})); made.append(S.add(_spot(q, "bed", Vector3(.9, 0, .5)), "Sleep", func() -> void: sleep_menu(id), "trunk" if q.get("add", false) else "", {s = .9})); made.append(S.add(_spot(q, "robe", Vector3(-.9, 0, .6)), "Change your look", func() -> void: S.ui.creator())); made.append(S.add(_spot(q, "book", Vector3(-.2, .0, -.8)) + Vector3.UP * (.0 if q.get("add", false) else .0), "The house book", func() -> void: S.ui.den_page(id), "crate" if q.get("add", false) else "", {s = .6}))
 	for i in (h(id).items as Array).size(): _item(id, h(id).items[i])

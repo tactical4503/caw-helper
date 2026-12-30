@@ -8,7 +8,7 @@ var homes := {}; var sets: Array = []; var chatter: Array = []; var terraces: Ar
 static func c(h: String) -> Color: return Color(h)
 func _init() -> void: _rng.seed = 1998
 func build() -> void:
-	LightField.clear(); Plan._lines = {}; placed(_spot("o", Vector3(-46, 0, -9)), _office); placed(_spot("a", Vector3(-26, 0, -11)), func() -> void: _ranch("a", -26, false, {siding = "siding", st = "#ffffff", roof = "#8a7f86", hall = ["paper_green", "#ffffff"], liv = ["paper_brown", "#fff0dc"], bed = ["paper_rose", "#ffffff"], carpet = "#ffffff"})); placed(_spot("b", Vector3(-6, 0, -11)), _split); placed(_spot("c", Vector3(16, 0, -11)), func() -> void: _ranch("c", 16, true, {siding = "siding_cream", st = "#ffffff", roof = "#a08a78", hall = ["panel", "#e8d8c8"], liv = ["paper_blue", "#ffffff"], bed = ["panel", "#ffffff"], carpet = "#c8b0a0"})); _jubilee(); _late = true; Orchard.build(self); Streets.build(self); _late = false
+	LightField.clear(); Plan._lines = {}; placed(_spot("o", DRAFT.o), _office); placed(_spot("a", DRAFT.a), func() -> void: _ranch("a", -26, false, {siding = "siding", st = "#ffffff", roof = "#8a7f86", hall = ["paper_green", "#ffffff"], liv = ["paper_brown", "#fff0dc"], bed = ["paper_rose", "#ffffff"], carpet = "#ffffff"})); placed(_spot("b", DRAFT.b), _split); placed(_spot("c", DRAFT.c), func() -> void: _ranch("c", 16, true, {siding = "siding_cream", st = "#ffffff", roof = "#a08a78", hall = ["panel", "#e8d8c8"], liv = ["paper_blue", "#ffffff"], bed = ["panel", "#ffffff"], carpet = "#c8b0a0"})); _jubilee(); _late = true; Orchard.build(self); Streets.build(self); _late = false
 	for q: Array in _walls: Kit.M = q[9]; (q[0] as Kit).room(q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8])
 	Kit.M = Transform3D.IDENTITY; Ground.build(self); _doors()
 	for k: Kit in kits.values(): add_child(k); k.attach()
@@ -24,7 +24,9 @@ func placed(T: Transform3D, fn: Callable) -> void:
 			A[j][0] = T * (A[j][0] as Vector3); if i < 2: A[j][1] = float(A[j][1]) + yaw
 	for k: String in homes: if not hh.has(k): homes[k].box = T * (homes[k].box as AABB)
 ## the plan's transform for a building whose front centre was drafted at fc, facing south (or north)
-func _spot(id: String, fc: Vector3, north := false) -> Transform3D: return Plan.house(id) * Transform3D(Basis(Vector3.UP, PI if north else 0.0), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -fc)
+func _spot(id: String, fc: Vector3, north := false) -> Transform3D: moved[id] = _where(id, fc, north); return moved[id]
+var moved := {} # building -> how it got from its drawing to its street
+func _where(id: String, fc: Vector3, north: bool) -> Transform3D: return Plan.house(id) * Transform3D(Basis(Vector3.UP, PI if north else 0.0), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -fc)
 func kit(z: String) -> Kit:
 	if not kits.has(z): kits[z] = Kit.new(z, 34.0 if not z.begins_with("j_hall") else 60.0)
 	return kits[z]
@@ -186,7 +188,7 @@ func ground_y(p: Vector3) -> float: # p as drafted
 func _sky() -> void:
 	var s := SphereMesh.new(); s.radius = 160; s.height = 190; s.radial_segments = 24; s.rings = 10; s.is_hemisphere = false; sky = MeshInstance3D.new(); sky.mesh = s; sky_mat.shader = preload("res://shaders/sky.gdshader"); sky.material_override = sky_mat; sky.custom_aabb = AABB(Vector3.ONE * -400, Vector3.ONE * 800); add_child(sky)
 const TIMES := {
-	dusk = {amb = "#8a7088", sun = "#f09868", dir = Vector3(-.75, .32, .3), fog = "#4a2a44", far = 95.0, inside = "#68586a", street = true}, night = {amb = "#4c5484", sun = "#5a6aa8", dir = Vector3(.4, .8, .3), fog = "#0e0c20", far = 70.0, inside = "#5a5068", street = true}, dawn = {amb = "#a098a4", sun = "#e8c0a8", dir = Vector3(.8, .3, .2), fog = "#8a7480", far = 120.0, inside = "#7a7078", street = false},
+	dusk = {amb = "#8a7088", sun = "#f09868", dir = Vector3(-.75, .32, .3), fog = "#4a2a44", far = 95.0, inside = "#68586a", street = true}, night = {amb = "#4c5484", sun = "#5a6aa8", dir = Vector3(.4, .8, .3), fog = "#0e0c20", far = 70.0, inside = "#5a5068", street = true}, dawn = {amb = "#b4acb4", sun = "#e8c0a8", dir = Vector3(.8, .3, .2), fog = "#8a7480", far = 120.0, inside = "#7a7078", street = false},
 	day = {amb = "#c4c8ce", sun = "#fff0d0", dir = Vector3(.3, .85, .35), fog = "#a8b4c0", far = 125.0, inside = "#8a8684", street = false}}
 ## Mid-play the change is spread out: the sky crosses over and rooms catch up one by one, nearest first.
 func drift(t: String) -> void:
@@ -194,7 +196,7 @@ func drift(t: String) -> void:
 	var old: Texture2D = sky_mat.get_shader_parameter("a"); _slow = true; set_time(t); _slow = false; sky_mat.set_shader_parameter("a", old); sky_mat.set_shader_parameter("k", 0.0); var tw := create_tween(); tw.tween_method(func(x: float) -> void: sky_mat.set_shader_parameter("k", x), 0.0, 1.0, 6.0)
 var _slow := false; var seats: Array = []; var beds: Array = []
 func set_time(t: String) -> void:
-	time = t; var q: Dictionary = TIMES[t]; LightField.ambient.clear(); LightField.ambient["out"] = c(q.amb).srgb_to_linear(); LightField.default_amb = c(q.inside).srgb_to_linear(); LightField.sun_col = c(q.sun).srgb_to_linear() * 1.1; LightField.sun_dir = (q.dir as Vector3).normalized(); LightField.set_group("street", q.street); var f := c(q.fog).srgb_to_linear(); RenderingServer.global_shader_parameter_set("sp_fog", Vector4(f.r, f.g, f.b, q.far)); var tx: Texture2D = load("res://assets/tex/sky_%s.png" % t); sky_mat.set_shader_parameter("a", tx); sky_mat.set_shader_parameter("b", tx); sky_mat.set_shader_parameter("k", 0.0); _relight()
+	time = t; var q: Dictionary = TIMES[t]; LightField.ambient.clear(); LightField.ambient["out"] = c(q.amb).srgb_to_linear(); LightField.default_amb = c(q.inside).srgb_to_linear(); LightField.sun_col = c(q.sun).srgb_to_linear() * 1.1; LightField.sun_dir = (q.dir as Vector3).normalized(); LightField.set_group("street", q.street); LightField.set_group("porch", t != "day"); LightField.set_group("shops", t != "day"); LightField.set_out(t != "day"); var f := c(q.fog).srgb_to_linear(); RenderingServer.global_shader_parameter_set("sp_fog", Vector4(f.r, f.g, f.b, q.far)); var tx: Texture2D = load("res://assets/tex/sky_%s.png" % t); sky_mat.set_shader_parameter("a", tx); sky_mat.set_shader_parameter("b", tx); sky_mat.set_shader_parameter("k", 0.0); _relight()
 func _relight() -> void:
 	var now := []
 	for n: String in kits:
@@ -231,3 +233,7 @@ func lights_on(id: String, on: bool) -> void: # which of the two sets of panes t
 	var g: Array = homes[id].glass; if g.size(): g[0].visible = on; g[1].visible = not on
 func follow(p: Vector3) -> void: sky.global_position = Vector3(p.x, -12, p.z); _cull(p)
 func mark(n: String) -> Vector3: return marks[n][0]
+func off(n: String, v: Vector3) -> Vector3: return mark(n) + v.rotated(Vector3.UP, yaw(n)) # a step from a named place, however its house was turned
+const DRAFT := {o = Vector3(-46, 0, -9), a = Vector3(-26, 0, -11), b = Vector3(-6, 0, -11), c = Vector3(16, 0, -11)}
+func old(id: String, p: Vector3) -> Vector3: return _spot(id, DRAFT[id]) * p # a spot measured on a building's own drawing
+func yaw(n: String) -> float: return marks[n][2] if marks[n].size() > 2 else 0.0

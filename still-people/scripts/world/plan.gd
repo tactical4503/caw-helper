@@ -77,8 +77,8 @@ static var LOTS := {
 	e = {ref = 1, road = "orchard", at = [26.5, 64], set = 11.0, rot = 0, w = 18, d = 15, no = "20", st = "still"},
 	c1 = {k = "manor", road = "court", at = [60, 69], set = 5.0, rot = 5, w = 12.6, d = 9.4, no = "1", st = "neat", wall = "stone", roof = "roof_green", fence = "hedge"},
 	c2 = {k = "four", road = "court", at = [59, 87], set = 6.0, rot = -6, w = 10, d = 9.4, no = "3", st = "neat", wall = "siding_blue", roof = "roof_slate", fence = "hedge", big = 1},
-	c3 = {k = "manor", road = "court", at = [47, 100], set = 5.0, rot = 3, w = 13, d = 9.4, no = "4", st = "still", wall = "stucco", roof = "roof_red", fence = "hedge"},
-	c4 = {k = "two", road = "court", at = [38, 95], set = 6.4, rot = 4, w = 9.4, d = 8.6, no = "2", st = "lived", wall = "siding_ochre", roof = "roof_green", fence = "hedge"},
+	c3 = {k = "manor", road = "court", at = [53, 104], set = 5.0, rot = 3, w = 13, d = 9.4, no = "4", st = "still", wall = "stucco", roof = "roof_red", fence = "hedge"},
+	c4 = {k = "two", road = "court", at = [41.5, 99], set = 6.4, rot = 4, w = 9.4, d = 8.6, no = "2", st = "lived", wall = "siding_ochre", roof = "roof_green", fence = "hedge"},
 	apt1 = {k = "apt", road = "commons", at = [-74, 74], set = 5.0, rot = 0, w = 25, d = 9, fl = 3, no = "1-12", wall = "brick_tan"},
 	apt2 = {k = "apt", road = "commons", at = [-42, 108], set = 4.4, rot = 0, w = 27, d = 9, fl = 3, no = "13-24", wall = "brick_orange"},
 	apt3 = {k = "apt", road = "commons", at = [-43, 96], set = 3.4, rot = 0, w = 17, d = 7.6, fl = 2, no = "25-28", wall = "brick_tan"},
@@ -178,3 +178,7 @@ static func district(p: Vector3) -> String:
 static func street(p: Vector3) -> String: # the nearest name on a sign
 	var best := INF; var o := ""; for id: String in ROADS: if id != "back" and id != "alley": var d: float = near(id, Vector2(p.x, p.z))[2]; if d < best: best = d; o = ROADS[id].n
 	return o
+## the same, but only when you are plainly on it
+static func sign_at(p: Vector3) -> String:
+	for id: String in ROADS: if id != "back" and near(id, Vector2(p.x, p.z))[2] < float(ROADS[id].h) + .5: return ROADS[id].n
+	return ""

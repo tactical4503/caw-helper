@@ -98,8 +98,10 @@ func _stand(id: String, q: Array) -> Vector3:
 	var a := mine * 2.4; var b := at + Vector3(sin(a), 0, cos(a)) * 1.15; var c := NavigationServer3D.map_get_closest_point(p.get_world_3d().navigation_map, b); return Vector3(c.x, at.y, c.z) if c.distance_to(b) < .7 and absf(c.y - at.y) < .5 else at
 func _face(mark: String, id: String) -> float: # toward the wall if there is one to work at, otherwise wherever they like to look
 	var at: Vector3 = level.marks[mark][0]; var z: String = level.marks[mark][1]
-	for r: Array in level.rects: if r[0] == z and at.x > r[1] and at.x < r[2] and at.z > r[3] and at.z < r[4]:
-		var d := [at.z - r[3], at.x - r[1], r[4] - at.z, r[2] - at.x]; var i := d.find(d.min()); if d[i] < 1.7: return [0.0, PI / 2, PI, -PI / 2][i]
+	for r: Array in level.rects:
+		if r[0] != z: continue
+		var T: Transform3D = r[8]; var q := T * at; if q.x <= r[1] or q.x >= r[2] or q.z <= r[3] or q.z >= r[4]: continue
+		var d := [q.z - r[3], q.x - r[1], r[4] - q.z, r[2] - q.x]; var i := d.find(d.min()); if d[i] < 1.7: return [0.0, PI / 2, PI, -PI / 2][i] - T.basis.get_euler().y
 	return float((id + mark).hash() % 628) / 100.0
 func home_awake(h: String) -> bool:
 	for id: String in Folk.D: if Folk.D[id].home == h: var L := place_of(id); if L.size() and L[0][0].begins_with(h + "_") and L[0][1] != "bed": return true
@@ -143,8 +145,8 @@ func _lights() -> void: mem().erase("blackout"); LightField.set_group("porch", t
 func _relight() -> void:
 	p.model.play("use"); Sfx.play("breaker", p.chest(), 4); close_ev("brown", "done"); _lights(); Game.setf("brown_fixed"); like("ray", 2); like("nadine", 1); Game.rep("trust", 1); Game.deed("Put the lights back on, Orchard Street."); Game.learn("dark"); news("Lights restored by passer-by", "An individual described as %s threw the street breaker at %s. Mr R. Harker says they are welcome to his nail gun." % [", ".join(Recipe.traits(s().recipe).slice(0, 2)), clock(hour())], 2); Game.note("I put Orchard Street's lights back on. Ray Harker owes me one. The dark seems to think I owe it one.")
 func _sale() -> void:
-	var at: Vector3 = level.mark("f_yard"); var L := [["potlid", "w_potlid", 2], ["umbrella", "w_umbrella", 3], ["nightlight", "table_lamp", 2], ["decor:rocker", "rocker", 2], ["decor:mannequin", "mannequin", 2]]; for i in L.size():
-		var q: Array = L[i]; var it: String = q[0]; var nm: String = Game.ITEMS[it].n if Game.ITEMS.has(it) else Den.DECOR[it.get_slice(":", 1)].n; st.add(at + Vector3(-2.4 + i * 1.2, .05, .9), "%s, %d coins" % [nm, q[2]], func() -> void: buy(it, q[2]), q[1], {pitch = 90 if (q[1] as String).begins_with("w_") else 0, cond = func() -> bool: return ev == "sale" and not owned(it)})
+	var L := [["potlid", "w_potlid", 2], ["umbrella", "w_umbrella", 3], ["nightlight", "table_lamp", 2], ["decor:rocker", "rocker", 2], ["decor:mannequin", "mannequin", 2]]; for i in L.size():
+		var q: Array = L[i]; var it: String = q[0]; var nm: String = Game.ITEMS[it].n if Game.ITEMS.has(it) else Den.DECOR[it.get_slice(":", 1)].n; st.add(level.off("f_yard", Vector3(-2.4 + i * 1.2, .05, .9)), "%s, %d coins" % [nm, q[2]], func() -> void: buy(it, q[2]), q[1], {pitch = 90 if (q[1] as String).begins_with("w_") else 0, cond = func() -> bool: return ev == "sale" and not owned(it)})
 func owned(it: String) -> bool: return Game.has(it) if not it.begins_with("decor:") else mem().get(it, false)
 func buy(it: String, n: int) -> bool:
 	if not Game.take("coin", n): Game.tell("You need %d coins" % n, "warn"); return false
@@ -241,13 +243,13 @@ func _things() -> void:
 	for q: String in ["f_phone", "h_phone", "k_phone", "e_phone"]: st.add(q, func() -> String: return "Answer" if st.ring_at == q else "Pick up the receiver", func() -> void: st.phone(q))
 	for q: String in ["f_tv", "h_tv", "r_tv", "e_tv", "k_c5_tv", "k_c2_tv", "k_c1_tv"]: st.add(q, "Watch for a minute", tv)
 	for q: String in ["h_radio", "r_sink"]: st.add(q, "Listen", radio, "", {r = 1.5})
-	for q: String in ["orchard_n", "k_lot", "street_phone"]: st.add(level.mark(q) + Vector3(1.6, 0, .9), "Carbon Hill Courier. Take one", read_paper, "ice_machine" if q == "k_lot" else "crate", {s = .55 if q == "k_lot" else .7, r = 1.8})
+	for q: String in ["orchard_n", "k_lot", "street_phone"]: st.add(level.off(q, Vector3(1.6, 0, .9)), "Carbon Hill Courier. Take one", read_paper, "ice_machine" if q == "k_lot" else "crate", {s = .55 if q == "k_lot" else .7, r = 1.8})
 	st.add("k_c6_desk", "", Callable()).on = false; for q: String in ["r_garden", "r_garden2"]: st.add(q, "Water the beds", func() -> void: _water(q), "", {r = 1.6, major = true, cond = func() -> bool: return Game.flag("reyes_ask") and not (mem().get("watered", []) as Array).has(q)})
 	for q: Array in [["f_chair", Vector3.ZERO], ["e_bed", Vector3.ZERO]]: st.add(level.mark(q[0]), "Look at the clock", _twenty, "", {r = 2.0, cond = func() -> bool: return absf(hour() - 21.67) < .25 and not s().laws.has("watchstop")})
 	if roam() and not mem().has("coins"): mem().coins = []
 	var rng := RandomNumberGenerator.new(); rng.seed = int(s().day) * 97 + 5; var M := MARKS_OUT.duplicate(); for i in 7: # small change, every day somewhere else
-		var k: String = M[rng.randi() % M.size()]; M.erase(k); st.add(level.mark(k) + Vector3(rng.randf_range(-1.2, 1.2), .03, rng.randf_range(-1.2, 1.2)), "Pick up the coin", func() -> void: mem().coins.append(k); Game.give("coin"), "sheet_tins", {minor = true, once = true, s = .35, r = 1.4, tint = "#e8c050", cond = func() -> bool: return roam() and not (mem().get("coins", []) as Array).has(k)})
-	for w: Array in LEFT: st.add(level.mark(w[1]) + Vector3(w[2], .05, w[3]), "Take the " + (Game.ITEMS[w[0]].n as String).to_lower(), func() -> void: Game.give(w[0]), "w_" + w[0], {once = true, pitch = 90, cond = func() -> bool: return roam() and not Game.has(w[0])})
+		var k: String = M[rng.randi() % M.size()]; M.erase(k); st.add(level.off(k, Vector3(rng.randf_range(-1.2, 1.2), .03, rng.randf_range(-1.2, 1.2))), "Pick up the coin", func() -> void: mem().coins.append(k); Game.give("coin"), "sheet_tins", {minor = true, once = true, s = .35, r = 1.4, tint = "#e8c050", cond = func() -> bool: return roam() and not (mem().get("coins", []) as Array).has(k)})
+	for w: Array in LEFT: st.add(level.off(w[1], Vector3(w[2], .05, w[3])), "Take the " + (Game.ITEMS[w[0]].n as String).to_lower(), func() -> void: Game.give(w[0]), "w_" + w[0], {once = true, pitch = 90, cond = func() -> bool: return roam() and not Game.has(w[0])})
 	st.add("tree", "Keep still", _still, "", {r = 2.4, cond = func() -> bool: return roam() and not s().laws.has("hush") and (late() >= 23.0)})
 	st.add("k_back", "Take the flash camera", func() -> void: grant("camera"), "w_camera", {once = true, pitch = 90, cond = func() -> bool: return roam() and not Game.has("camera") and hour() > 20}); st.add("pool", "Take the claw hammer", func() -> void: Game.give("hammer"), "w_hammer", {once = true, pitch = 90, cond = func() -> bool: return not Game.has("hammer")}); st.add("grill", "Take the bat", func() -> void: Game.give("bat"), "w_bat", {once = true, pitch = 90, cond = func() -> bool: return not Game.has("bat")})
 	st.add("h_cel", "Take the flare pistol", func() -> void: grant("flare"), "w_flare", {once = true, pitch = 90, cond = func() -> bool: return not Game.has("flare")}); st.add("e_kit", "Take the kitchen knife", func() -> void: Game.give("knife"), "w_knife", {once = true, pitch = 90, cond = func() -> bool: return not Game.has("knife")}); st.add("h_gar", "Take a strip of nails", func() -> void: mem().nails = s().day; Game.give("nails", 10), "sheet_tins", {once = true, cond = func() -> bool: return Game.has("nailer") and int(mem().get("nails", 0)) != int(s().day)})

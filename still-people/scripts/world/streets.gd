@@ -9,6 +9,8 @@ static func build(lv: Level) -> void:
 	for id: String in Plan.LOTS: if Plan.LOTS[id].has("k"): Houses.build(lv, id)
 	lv.placed(Plan.house("diner"), Shops.diner.bind(lv)); lv.placed(Plan.house("mart"), Shops.mart.bind(lv)); lv.placed(Plan.house("suds"), Shops.suds.bind(lv))
 	S.fixtures(); for id: String in Plan.LOTS: S.yard(id)
+	for m: String in lv.marks:
+		var v: Array = lv.marks[m]; if v[1] == "out": var B := Plan.BOUNDS.grow(-7.5); v[0].x = clampf(v[0].x, B.position.x, B.end.x); v[0].z = clampf(v[0].z, B.position.y, B.end.y); if Plan.LOTS.has(m.get_slice("_", 0)) and Plan.LOTS[m.get_slice("_", 0)].has("k") and S.walled(Vector2(v[0].x, v[0].z), .4) and lv.marks.has(m.get_slice("_", 0) + "_step"): v[0] = lv.marks[m.get_slice("_", 0) + "_step"][0]
 	S.poles(); S.lamps(); S.corners(); S.traffic(); S.green(); S.edge()
 # ---- putting things down
 func clear(p: Vector3, r: float, on := ["lawn", "grass"]) -> bool:
@@ -64,8 +66,9 @@ func fixtures() -> void:
 func yard(id: String) -> void:
 	var q: Dictionary = Plan.LOTS[id]; if not q.has("road") or q.get("k", "") in ["shop", "studio", "office", "mill", "shed", "garage", "hall"] or id in ["o", "diner", "mart", "suds", "first", "k", "e"]: return
 	rng.seed = (id + "yard").hash(); var F := Plan.frame(id); var H := Plan.house(id); var hy := rad_to_deg(H.basis.get_euler().y); var w: float = q.w; var d: float = q.d; var st: String = q.get("st", "lived"); var S: float = q.set; var hw := w / 2; var at := func(x: float, z: float) -> Vector3: return H * Vector3(x, 0, z)
-	var pt: Array = l.marks.get(id + "_porch", [H * Vector3(0, 0, 1)]); var pl: Vector3 = H.affine_inverse() * (pt[0] as Vector3); if q.get("k", "") != "apt" and l.doors.is_empty():
+	var pt: Array = l.marks.get(id + "_step", l.marks.get(id + "_porch", [H * Vector3(0, 0, 1)])); var pl: Vector3 = H.affine_inverse() * (pt[0] as Vector3); if q.get("k", "") != "apt" and l.doors.is_empty():
 		var door: float = q.get("du", pl.x); var a := F * Vector3((F.affine_inverse() * (H * Vector3(door, 0, 0))).x, 0, .1); a.y = .016; var b := H * Vector3(door, .016, 1.6); _strip(a, b, 1.15, "sidewalk" if st != "wild" else "gravel")
+	for i in 5: hold(at.call(pl.x, .5 + i * .85), .72) # keep the steps clear
 	if q.get("k", "") == "apt": _strip(F * Vector3(0, .016, .1), H * Vector3(0, .016, 1.5), 2.6, "sidewalk"); _apt(id, at, hy); return
 	# drive: beside the house, or up to its own garage
 	var gx: float = {a = 0.0, b = 4.1, h = 5.15}.get(id, 0.0); if q.has("gar"): gx = float(q.gar) - hw

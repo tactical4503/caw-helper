@@ -19,6 +19,10 @@ static func set_group(g: String, on: bool) -> void:
 	for l in lights:
 		if l.group == g: l.on = on
 	_by = {}
+static func set_out(on: bool) -> void: # lamps nobody would leave burning at noon
+	for l in lights:
+		if l.group == "" and l.zones.size() == 1 and l.zones[0] == "out": l.on = on
+	_by = {}
 static func in_zone(zone: String) -> Array[L]:
 	if _by.is_empty() and lights.size():
 		var d := {}

@@ -4,7 +4,7 @@ extends Control
 ##   top left = objective   top right = news   top centre = who is looking   lower centre = speech, then the fight
 ##   bottom left = your body   bottom right = your hands   on the object = the prompt
 var prompt := ""; var prompt2 := ""; var prompt_at := Vector3.INF; var news := Notices.new(); var caps: Array = []; var boss: NPC = null; var goal := ""; var goal_t := 0.0; var muted := false; var t := 0.0; var lid := 0.0; var pursuit := 0.0; var heat := 0.0; var vis := 0.0; var place := ""; var place_t := 0.0; var place_big := false; var _z := ""; var shell: Shell; var _hp := 100.0; var _tool := ""; var tool_t := 0.0; var pr := Vector2.ZERO; var marks := {}; var _top := 390.0; var _low := 84.0
-const PLACES := {out = "Alder Street", o_front = "Address Office", o_back = "Fitting room", a_liv = "Number nine", b_foyer = "Number nine", c_liv = "Number nine", j_lobby = "Jubilee Lanes", j_hall = "Lanes one to six", j_off = "Manager", j_pins = "Pin corridor", j_serv = "Service", j_bar = "The Eleventh Pin", j_lock = "Lockers", f_liv = "Finch", h_hall = "Harker", r_liv = "Reyes", e_foy = "The Ellery house", e_und = "The picture house", k_c3 = "Number three", t_house = "The treehouse", e_nur = "Nursery", h_attic = "Attic", h_cel = "Cellar", s_in = "Shed"}
+const PLACES := {out = "Alder Street", o_front = "Address Office", o_back = "Fitting room", a_liv = "Number nine", b_foyer = "Number nine", c_liv = "Number nine", j_lobby = "Jubilee Lanes", j_hall = "Lanes one to six", j_off = "Manager", j_pins = "Pin corridor", j_serv = "Service", j_bar = "The Eleventh Pin", j_lock = "Lockers", f_liv = "Finch", h_hall = "Harker", r_liv = "Reyes", e_foy = "The Ellery house", e_und = "The picture house", k_c3 = "Number three", t_house = "The treehouse", e_nur = "Nursery", h_attic = "Attic", h_cel = "Cellar", s_in = "Shed", diner_in = "The Bellflower Diner", mart_in = "Sav-Mor", suds_in = "Suds", hall_in = "Union Hall", tv_in = "Channel Nine", mill_in = "The mill", auto_in = "Hale Auto"}
 const SUBS := {out = "Carbon Hill, Ohio", o_front = "Registry of residents", a_liv = "The mint door", b_foyer = "The violet door", c_liv = "The orange door", j_lobby = "League night. Always."}
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE; Game.notice.connect(news.push); Game.said.connect(func(w: String, x: String, d: float) -> void: if Cfg.v.captions: caps.append([w, x, d]); if caps.size() > 3: caps.pop_front())
@@ -17,10 +17,16 @@ func _process(d: float) -> void:
 	caps = caps.filter(func(q: Array) -> bool: return q[2] > 0); var p = Game.player as Player; var s := 0.0; var ch := false
 	if p and not muted:
 		for f: Node in get_tree().get_nodes_in_group("foe"): s = maxf(s, f.susp if f.mind != "chase" else 0.0); ch = ch or f.mind == "chase"
-		if p.zone != _z: _z = p.zone; var n: String = PLACES.get(_z, "") if _z != "out" or p.global_position.z < 24 else "Orchard Street"; if n != "" and n != place and not fighting(): place = n; place_big = not Game.flag("seen_" + _z) and SUBS.has(_z) and n != "Orchard Street"; place_t = 4.2 if place_big else 2.4; if place_big: Game.s.flags["seen_" + _z] = true; Sfx.play("place", null, -6)
+		st_t -= d; if p.zone != _z or (_z == "out" and st_t <= 0): _sign(p)
 		if p.hp < _hp - .5 or p.aiming or p.lock or ch: heat = 3.5
 		_hp = p.hp; var tl := "%s%s%d%d%d" % [Game.s.weapon, Game.s.tuning, p.charges, Game.count("coin"), Game.count("mints")]; if tl != _tool: _tool = tl; tool_t = 4.0
 	heat = maxf(heat - d, 0); tool_t = maxf(tool_t - d, 0); lid = lerpf(lid, s, minf(d * 8, 1)); pursuit = move_toward(pursuit, 1.0 if ch else 0.0, d * 3); vis = move_toward(vis, 1.0 if heat > 0 else 0.0, d * 4); queue_redraw()
+var st_t := 0.0
+func _sign(p: Player) -> void: # the name of the room, or of the street you have turned into
+	st_t = .8; var was := _z; _z = p.zone; var n: String = PLACES.get(_z, "")
+	if _z == "out": n = Plan.sign_at(p.global_position); n = place if n == "" and was == "out" else n
+	if n == "" or n == place or fighting(): return
+	place = n; place_big = not Game.flag("seen_" + _z) and SUBS.has(_z); place_t = 4.2 if place_big else 2.4; if place_big: Game.s.flags["seen_" + _z] = true; Sfx.play("place", null, -6)
 func talking() -> bool: return shell != null and (shell.talk.visible or shell.intro.visible)
 # ---- drawing helpers
 func _txt(p: Vector2, s: String, role: String, c := Color.TRANSPARENT, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0, sz := 0, a := 1.0) -> void:
