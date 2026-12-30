@@ -46,6 +46,8 @@ func _physics_process(d: float) -> void:
 	if has_meta("bleed"):
 		var bl: float = get_meta("bleed") - d * 2.3; hp = maxf(hp - d * 2.3, 1.0); set_meta("bleed", bl)
 		if bl <= 0: remove_meta("bleed")
+	if has_meta("wet"):
+		set_meta("wet", float(get_meta("wet")) - d); if get_meta("wet") <= 0: remove_meta("wet")
 	var want := Vector3.ZERO
 	match state:
 		"attack": _attacking(d); want = Vector3.ZERO if state != "attack" or st * atk.get("rate", 1.0) < atk.t0 - .06 or st > atk.t1 else fwd() * atk.get("step", 1.2)
@@ -53,7 +55,7 @@ func _physics_process(d: float) -> void:
 		"stagger": if st > float(atk.get("dur", 1.4)): set_state("move"); atk = {}
 		"held": model.lean = sin(st * 40) * .15; if st > held_t: set_state("move"); model.lean = 0; model.stop()
 		"parry", "blockhit": set_state("move")
-		"move": want = _mind(d) * slow
+		"move": want = _mind(d) * slow * (.5 if has_meta("wet") else 1.0)
 	velocity.x = move_toward(velocity.x, want.x, 18 * d); velocity.z = move_toward(velocity.z, want.z, 18 * d); gravity(d)
 	if want.length() > .05 or velocity.length() > .6 or not is_on_floor(): move_and_slide(); _doors()
 	if hostile and pl() and seat.is_empty(): # elbow room: two bodies never share a spot
@@ -201,6 +203,8 @@ func _human(d: float, p: Player, v: Vector3, q: float) -> Vector3:
 func _start(a: Dictionary) -> void:
 	guard_t = 0; blocking = false
 	if a.get("trick", false) and trick == "": return
+	if has_meta("wet"): # one foot goes from under them as they swing
+		remove_meta("wet"); _stagger(1.3); Fx.burst(get_parent(), global_position + Vector3.UP * .1, "#b0c8d8", 12); return
 	var b := a.duplicate(); b.rate = float(a.get("rate", 1.0)) * (1.0 if phase == 1 else 1.18); b.rate *= 1.0 - .18 * Cfg.v.assist; begin_attack(b); cool[a.clip] = a.get("cd", 1.2); Sfx.play("tell_" + (kind if not cfg.get("human", false) else "coat"), chest(), -2 if not cfg.get("human", false) else -8)
 func _attacking(d: float) -> void:
 	var t: float = st * atk.rate; if t < atk.t0 * .72: turn_to(look_yaw(pl().global_position), d, 7)

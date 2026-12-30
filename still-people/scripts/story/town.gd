@@ -247,10 +247,15 @@ func _things() -> void:
 	if roam() and not mem().has("coins"): mem().coins = []
 	var rng := RandomNumberGenerator.new(); rng.seed = int(s().day) * 97 + 5; var M := MARKS_OUT.duplicate(); for i in 7: # small change, every day somewhere else
 		var k: String = M[rng.randi() % M.size()]; M.erase(k); st.add(level.mark(k) + Vector3(rng.randf_range(-1.2, 1.2), .03, rng.randf_range(-1.2, 1.2)), "Pick up the coin", func() -> void: mem().coins.append(k); Game.give("coin"), "sheet_tins", {minor = true, once = true, s = .35, r = 1.4, tint = "#e8c050", cond = func() -> bool: return roam() and not (mem().get("coins", []) as Array).has(k)})
+	for w: Array in LEFT: st.add(level.mark(w[1]) + Vector3(w[2], .05, w[3]), "Take the " + (Game.ITEMS[w[0]].n as String).to_lower(), func() -> void: Game.give(w[0]), "w_" + w[0], {once = true, pitch = 90, cond = func() -> bool: return roam() and not Game.has(w[0])})
+	st.add("tree", "Keep still", _still, "", {r = 2.4, cond = func() -> bool: return roam() and not s().laws.has("hush") and (late() >= 23.0)})
 	st.add("k_back", "Take the flash camera", func() -> void: grant("camera"), "w_camera", {once = true, pitch = 90, cond = func() -> bool: return roam() and not Game.has("camera") and hour() > 20}); st.add("pool", "Take the claw hammer", func() -> void: Game.give("hammer"), "w_hammer", {once = true, pitch = 90, cond = func() -> bool: return not Game.has("hammer")}); st.add("grill", "Take the bat", func() -> void: Game.give("bat"), "w_bat", {once = true, pitch = 90, cond = func() -> bool: return not Game.has("bat")})
 	st.add("h_cel", "Take the flare pistol", func() -> void: grant("flare"), "w_flare", {once = true, pitch = 90, cond = func() -> bool: return not Game.has("flare")}); st.add("e_kit", "Take the kitchen knife", func() -> void: Game.give("knife"), "w_knife", {once = true, pitch = 90, cond = func() -> bool: return not Game.has("knife")}); st.add("h_gar", "Take a strip of nails", func() -> void: mem().nails = s().day; Game.give("nails", 10), "sheet_tins", {once = true, cond = func() -> bool: return Game.has("nailer") and int(mem().get("nails", 0)) != int(s().day)})
 func _water(q: String) -> void:
 	p.model.play("tend"); Sfx.play("hush", p.chest(), -6); mem().watered = (mem().get("watered", []) as Array) + [q]; if mem().watered.size() >= 2 and not Game.flag("reyes_garden"): Game.setf("reyes_garden"); like("reyes", 2); Game.tell("The beds are done. He'll have noticed.")
+## somebody put these down and has not come back for them: item, where, how far from it
+const LEFT := [["pan", "e_kit", .6, .3], ["leash", "h_yard", 1.0, .4], ["bagball", "k_c5_tv", .8, .6], ["mop", "e_screen", 1.2, .5], ["bottle", "corner_e", .9, -.6], ["cane", "f_yard", -1.0, .6]]
+func _still() -> void: await st.words([["", "You sit with your knees up in somebody's childhood and do not move."], ["", "The dog stops. The fridge three houses down stops. Something that was walking on the grass stops too, and waits to hear which of you it was."], ["", "It isn't you. You fold the quiet along its crease and put it in your coat."]]); Game.learn("hush")
 func _twenty() -> void: await st.words([["", "Twenty to ten. You wait for it to be nineteen minutes to. It waits for you."], ["", "Somewhere a bus is due. Everyone in the room is very still, including the ones who aren't here."]]); Game.learn("watchstop")
 # ---------------------------------------------------------------- conversation
 func chat(n: NPC, id: String) -> void:
@@ -344,6 +349,8 @@ func phone(q: String) -> void: # called with the receiver already up
 	var o := ["Just listening.", "Dial a number."]; if st.stage() == "free" and not s().closed.has("supper"): o.append("Is there work?")
 	if Game.flag("inez_line") and supper.on and Game.flag("knows_dolly"): o.append("Inez. I need you to hold a line.")
 	var c := await st.ask(null, "Receiver", ["The line is open. The line is always open.", "You have reached you.", "Nothing has happened yet today."][int(s().day) % 3], o)
+	if not (mem().get("lines", []) as Array).has(q): mem().lines = (mem().get("lines", []) as Array) + [q]
+	if (mem().lines as Array).size() >= 4 and not s().laws.has("call"): await st.words([["Receiver", "That is all four of our telephones in Carbon Hill. Nobody has lifted all four since we put them in."], ["Receiver", "You may ring them yourself, now. Somebody always answers. It is the only rule we have ever got people to keep."]]); Game.learn("call")
 	match o[c]:
 		"Dial a number.": await st.ui.dial(self)
 		"Is there work?": await supper.offer()

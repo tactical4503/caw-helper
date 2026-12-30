@@ -167,6 +167,7 @@ func receive(h: Dictionary) -> String:
 func _fitted(f: Fighter) -> void:
 	var a: Dictionary = atk.get("arm", {}); if a.has("breath"): stam = minf(stam + a.breath, max_stam)
 	if a.has("bleed") and f is NPC: f.set_meta("bleed", a.bleed)
+	if a.has("slip") and f is NPC and f.kind != "alma": f.set_meta("wet", a.slip)
 	if a.has("pull") and atk.get("last", false) and f.get("kind") != "alma": var v := global_position + fwd() * 1.0 - f.global_position; v.y = 0; f.move_and_collide(v); f.posture_hit(14, false)
 	if a.has("ring") and atk.get("last", false): Sfx.play("bell_toll", chest(), -6, 2.2); Fx.ring(get_parent(), global_position, "#e8c878", 6); for n: NPC in laws.foes(6.0): if n != f and n.kind != "alma" and n.state == "move": n.held_t = 1.1; n.set_state("held"); n.model.stop()
 func can_flinch(_h: Dictionary) -> bool: return not (laws.own.on("wound") and Kinds.has("construct"))
