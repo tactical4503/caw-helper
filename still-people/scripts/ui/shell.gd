@@ -168,6 +168,7 @@ func _head(v: VBoxContainer, t: String, sub := "") -> void:
 	v.add_child(Ui.rule(Ui.STAMP, 2))
 func _f_contract(v: VBoxContainer) -> void:
 	var st: String = Game.s.stage; _head(v, {weller = "Ten past two", office = "First evening", call = "First evening", nine = "Three number nines", jubilee = "Jubilee Lanes", dawn = "Morning after", free = "The Ellery Supper" if Game.flag("supper_on") and not Game.s.closed.has("supper") else ("Between contracts" if Game.flag("filed") else "No fixed address")}.get(st, "Contract"), {jubilee = "Contract 01", free = "Day %d, %s" % [Game.s.day, Town.clock(Game.s.hour)]}.get(st, "")); v.add_child(Ui.text("sub", main.story.obj(), true)); var gap := Control.new(); gap.custom_minimum_size.y = 4; v.add_child(gap)
+	var inner := Ui.vb(8); v.add_child(Ui.scroll(inner)); v = inner
 	if st == "nine": for q: Array in [["chair", "Mint door", "The folding chair receipt"], ["postcard", "Violet door", "The postcards"], ["parcel", "Orange door", "The undeliverable parcel"]]: _line(v, q[1], q[2], Game.has(q[0]))
 	elif st == "jubilee": var C: Dictionary = Contracts.D.jubilee; var n := Game.count("transfers"); for i in 3: _line(v, C.ways[i][0], C.ways[i][1] + (" Bus transfers found: %d of 3." % n if i == 2 else (" Signed in with the scorekeeper." if i == 1 and Game.flag("signed") else "")), Game.flag("j_done") and Game.s.ending == ["fight", "perform", "returned"][i])
 	elif st == "weller":
@@ -179,6 +180,7 @@ func _f_contract(v: VBoxContainer) -> void:
 			else: _line(v, "Contract 02", "The Ellery Supper. " + C.ends[e], true)
 		_line(v, "Contract 01", "Jubilee Lanes. " + Contracts.D.jubilee.ends.get(Game.s.ending, ""), true)
 		if not Game.flag("supper_on") and not Game.s.closed.has("supper"): v.add_child(Ui.text("body", "The Receiver has more work. Pick up any phone and ask.", true, Ui.ASH))
+	if st == "free" and not Game.rehearsal: main.story.town.jobs.list(v)
 	if Game.rehearsal: var b := Ui.button("End the rehearsal", func() -> void: close(); main.story.end_rehearsal(), 200); b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(b)
 func _line(v: Control, a: String, b: String, done: bool) -> void: var h := Ui.hb(14); v.add_child(h); var n := Ui.text("heading", a, false, Ui.BONE if not done else Ui.ASH, 24); n.custom_minimum_size.x = 150; h.add_child(n); var d := Ui.text("body", b, true, Ui.BONE if not done else Ui.ASH); d.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(Ui.grow(d)); if done: h.add_child(Ui.Mark.new("Done", Ui.STAMP, 14))
 func _f_map(v: VBoxContainer) -> void: _head(v, "Carbon Hill"); var m := MapView.new(); m.level = main.level; m.story = main.story; m.size_flags_vertical = Control.SIZE_EXPAND_FILL; m.clip_contents = true; v.add_child(m)
@@ -417,7 +419,7 @@ class Rain extends Control:
 class MapView extends Control:
 	var level: Level; var story: Story
 	func _draw() -> void:
-		var B := Plan.BOUNDS.grow(-4); var k := minf(size.x / B.size.x, size.y / B.size.y); var o := (size - B.size * k) / 2; var P := func(x: float, z: float) -> Vector2: return o + (Vector2(x, z) - B.position) * k; draw_rect(Rect2(Vector2.ZERO, size), Color(Ui.INK, .55)); for i in 18: draw_line(Vector2(i * size.x / 17, 0), Vector2(i * size.x / 17, size.y), Color(Ui.PHONE, .08))
+		var B := Plan.BOUNDS.grow(-4); var k := minf(size.x / B.size.x, size.y / B.size.y); var o := (size - B.size * k) / 2; var P := func(x: float, z: float) -> Vector2: return o + (Vector2(x, z) - B.position) * k; draw_rect(Rect2(Vector2.ZERO, size), Color(Ui.INK, .55));  for i in 18: draw_line(Vector2(i * size.x / 17, 0), Vector2(i * size.x / 17, size.y), Color(Ui.PHONE, .08))
 		for i in 9: draw_line(Vector2(0, i * size.y / 8), Vector2(size.x, i * size.y / 8), Color(Ui.PHONE, .08))
 		var line := func(id: String) -> PackedVector2Array: return PackedVector2Array(Array(Plan.line(id)).map(func(v: Vector2) -> Vector2: return P.call(v.x, v.y)))
 		for id: String in Plan.PATHS: draw_polyline(line.call(id), Color(Ui.BONE, .28), 1)
@@ -427,8 +429,11 @@ class MapView extends Control:
 			var q := PackedVector2Array(); for c: Vector3 in [Vector3(f[0], 0, f[2]), Vector3(f[1], 0, f[2]), Vector3(f[1], 0, f[3]), Vector3(f[0], 0, f[3])]: var w := (f[4] as Transform3D) * c; q.append(P.call(w.x, w.z))
 			if f[1] - f[0] < 1: continue
 			draw_colored_polygon(q, Color(Ui.BONE, .16)); q.append(q[0]); draw_polyline(q, Color(Ui.BONE, .5), 1)
+		var off := Jobs.away((Game.player as Player).zone)
 		put.clear() # who you are looking for is named first, then places, then roads; a name with no room is left off
-		var p = Game.player as Player; var c: Vector2 = P.call(p.global_position.x, p.global_position.z); var f := Vector2(-sin(p.facing), -cos(p.facing)); draw_circle(c, 13, Color(Ui.STAMP, .25)); draw_colored_polygon([c + f * 11, c + f.orthogonal() * 6 - f * 6, c - f.orthogonal() * 6 - f * 6], Ui.STAMP); for t: Array in story.targets(): var q: Vector2 = P.call(t[0].x, t[0].z); draw_circle(q, 6, Ui.INK); draw_circle(q, 4, Ui.SODIUM); _lab(q + Vector2(0, 20), t[1], Ui.SODIUM, 14)
+		var p = Game.player as Player; var c: Vector2 = P.call(p.global_position.x, p.global_position.z); var f := Vector2(-sin(p.facing), -cos(p.facing)); if off: _lab(Vector2(size.x / 2, size.y - 14), "You are not on this map just now", Ui.STAMP, 16)
+		else: draw_circle(c, 13, Color(Ui.STAMP, .25)); draw_colored_polygon([c + f * 11, c + f.orthogonal() * 6 - f * 6, c - f.orthogonal() * 6 - f * 6], Ui.STAMP)
+		for t: Array in (story.targets() if not off else []): var q: Vector2 = P.call(t[0].x, t[0].z); draw_circle(q, 6, Ui.INK); draw_circle(q, 4, Ui.SODIUM); _lab(q + Vector2(0, 20), t[1], Ui.SODIUM, 14)
 		_lab(P.call(96, 1), "Jubilee Lanes", Ui.BONE, 13)
 		for n: Array in [["o", "Address Office"], ["a", "Mint nine"], ["b", "Violet"], ["c", "Orange"], ["f", "Finch"], ["h", "Harker"], ["r", "Reyes"], ["k", "Sycamore Court"], ["e", "Ellery"], ["first", "Burned nine"], ["diner", "Diner"], ["mart", "Sav-Mor"], ["suds", "Suds"], ["tv", "Channel Nine"], ["hall", "Union Hall"], ["mill", "The mill"]]: var v := Plan.house(n[0]) * Vector3(0, 0, -float(Plan.LOTS[n[0]].d) / 2); _lab(P.call(v.x, v.z) + Vector2(0, 5), n[1], Ui.BONE, 12)
 		for n: String in ["alder", "birch", "orchard", "mill", "jubilee", "channel", "commons", "quarry", "pin", "court"]: var a := Plan.line(n); var v: Vector2 = a[a.size() / 2 if n not in ["alder", "orchard"] else a.size() / 3]; _lab(P.call(v.x, v.y) + Vector2(0, 4), Plan.ROADS[n].n, Color(Ui.SODIUM, .75), 11)

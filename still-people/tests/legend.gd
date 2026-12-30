@@ -3,7 +3,7 @@ extends "res://tests/doors.gd"
 func see(who: String, act: String) -> void: Game.witness(who, act)
 func dress(k: String) -> void: Game.s.recipe = Recipe.presets()[k].duplicate(true); p.apply_look()
 func _ready() -> void:
-	await start(22.0); var C := st.town.crowd; dress("Second Shift"); ok(Game.s.standing.is_empty() or Legend.v("known") <= 4, "nobody knows you yet"); seed(4)
+	await start(22.0); var C = st.town.crowd; dress("Second Shift"); ok(Game.s.standing.is_empty() or Legend.v("known") <= 4, "nobody knows you yet"); seed(4)
 	var S0 := Legend.S().duplicate(); see("Walter Lindqvist", "climbing in at a window"); ok(Legend.v("notoriety") > S0.notoriety and Legend.v("fear") == int(S0.fear), "a crime is notoriety, not fear"); var S1 := Legend.S().duplicate(); see("Peg Lindqvist", "walking up a wall"); ok(Legend.S().strange > S1.strange and Legend.S().notoriety == S1.notoriety, "the impossible is strangeness, not notoriety"); ok(Game.s.legends.size() == 1, "one coat, one story: %d" % Game.s.legends.size())
 	for w: String in ["Dale Rusk", "Irma Tull", "Opal Baptiste", "Grace Okafor", "Samuel Okafor"]: see(w, "walking up a wall")
 	Legend.night(); ok(Legend.top().name != "", "it has a name: " + str(Legend.top().name)); print("names on offer: ", Legend.names(Legend.top())); print("tv: ", Legend.tv_lines(Legend.top()))

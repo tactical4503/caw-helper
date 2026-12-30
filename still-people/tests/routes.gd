@@ -8,7 +8,7 @@ func _ready() -> void:
 	for i in D.size(): for j in range(i + 1, D.size()):
 		var a := L.mark(D[i]); var b := L.mark(D[j]); var w := full(map, a, b); n += 1; var e := w[-1] if w.size() else Vector3.INF; if Vector2(e.x - b.x, e.z - b.z).length() > 1.3 or absf(e.y - b.y) > 2.2: bad.append("%s-%s" % [D[i], D[j]])
 		longest = maxf(longest, Walks.long(w)); if (i * 7 + j) % 5 != 0: continue
-		var W := C.W.route(a, b, 0.0); if W.size() > 1 and W[-1].distance_to(b) < 1.5: pave += 1
+		var W = C.W.route(a, b, 0.0); if W.size() > 1 and W[-1].distance_to(b) < 1.5: pave += 1
 		else: bad.append("walk %s-%s" % [D[i], D[j]])
 	ok(bad.is_empty(), "%d places, %d pairs, none cut off, longest walk %.0f m (%.0f s): %s" % [D.size(), n, longest, longest / 2.9, bad.slice(0, 8)]); print("pavement routes checked: %d in %d ms" % [pave, Time.get_ticks_msec() - t]); finish()
 ## the ordinary call gives up after 4096 polygons, which is most of the way across town; nobody in the game asks it for that much at once

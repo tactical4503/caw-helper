@@ -76,7 +76,7 @@ func _process(d: float) -> void:
 	if now == "meet": _watching()
 ## close the books on anything that ended while you were elsewhere, however long you were elsewhere
 func _audit() -> void:
-	var T := town.crowd.today() * 24.0 + town.crowd.hour(); var L: float = town.mem().get_or_add("hap_t", T); if T <= L: return
+	var T = town.crowd.today() * 24.0 + town.crowd.hour(); var L: float = town.mem().get_or_add("hap_t", T); if T <= L: return
 	for day in range(int(L / 24.0) - 1, town.crowd.today() + 1): for e: String in E:
 		var b: float = day * 24.0 + E[e].h[1]; if b <= L or b > T or not due(e, day): continue
 		var k := "%s@%d" % [e, day]; var was: String = book().get(k, ""); if was in ["", "seen"]: book()[k] = "missed" if was == "" else "watched"; _after(e, day, was == "seen")
@@ -159,7 +159,7 @@ func _after(e: String, day: int, seen: bool) -> void:
 		"meet": town.mem().slept = day; town.news("Grass flattened at mill", "Four patches of grass at the mill have been stood on. The grass was stood on for some time. The feet were side by side.")
 # ---------------------------------------------------------------- word gets round
 func soon() -> Array: # [event, day, hours away], nearest first
-	var o := []; var T := town.crowd.hour(); for day in [town.crowd.today(), town.crowd.today() + 1]: for e: String in E: if due(e, day) and state(e, day) == "": var q: float = (day - town.crowd.today()) * 24.0 + E[e].h[0] - T; if q > -1.0 and q < 20: o.append([e, day, q])
+	var o := []; var T = town.crowd.hour(); for day in [town.crowd.today(), town.crowd.today() + 1]: for e: String in E: if due(e, day) and state(e, day) == "": var q: float = (day - town.crowd.today()) * 24.0 + E[e].h[0] - T; if q > -1.0 and q < 20: o.append([e, day, q])
 	o.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2]); return o
 func tip() -> String:
 	var L := soon(); if L.is_empty(): return ""

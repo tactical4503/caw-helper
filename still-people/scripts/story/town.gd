@@ -12,7 +12,7 @@ const EV := {
 	last = {h = [23.5, 24.9], n = "Last call", tip = "The motel payphone rings at half eleven some nights. Gus won't touch it. It's never for him."},
 	door = {h = [27.0, 28.0], n = "The standing door", tip = "There's a door on the burned lot with no house. At three it's a door. The rest of the time it's just rude."}}
 const MARKS_OUT := ["orchard_w", "orchard_e", "orchard_n", "corner_w", "corner_e", "pool", "swing", "picnic2", "laundry", "k_lot", "k_back", "f_yard", "r_yard", "h_yard", "e_yard", "first_step", "grill"]
-var step: Doorstep; var hearsay: Hearsay
+var step: Doorstep; var hearsay: Hearsay; var jobs: Jobs
 var st: Story; var level: Level; var p: Player; var here := {}; var slots := {}; var ev := ""; var t := 0.0; var escort: NPC; var duel: NPC; var race: NPC; var race_to := ""; var sky_t := 0.0; var mir_t := 0.0; var told := {}; var wet := 0.0; var tv_t := 0.0; var placing: Dyn; var den: Den; var supper: Supper; var crowd: Crowd; var errands: Errands; var happen: Happenings; var _phase := ""
 func s() -> Dictionary: return Game.s
 func mem() -> Dictionary: return Game.s.town
@@ -31,13 +31,13 @@ func close_ev(e: String, how: String) -> void: mem()["ev_" + e] = how; if ev == 
 func setup(story: Story) -> void:
 	st = story; level = st.level; p = st.p; here = {}; slots = {}; ev = ""; escort = null; duel = null; race = null; _phase = level.time
 	if den == null: den = Den.new(); den.town = self; add_child(den)
-	if crowd == null: crowd = Crowd.new(); add_child(crowd); errands = Errands.new(); add_child(errands); happen = Happenings.new(); add_child(happen); step = Doorstep.new(); add_child(step); hearsay = Hearsay.new(); add_child(hearsay)
+	if crowd == null: crowd = Crowd.new(); add_child(crowd); errands = Errands.new(); add_child(errands); happen = Happenings.new(); add_child(happen); step = Doorstep.new(); add_child(step); hearsay = Hearsay.new(); add_child(hearsay); jobs = Jobs.new(); add_child(jobs)
 	if supper == null: supper = Supper.new(); supper.town = self; add_child(supper)
-	level.doors.k_c3.locked = not Game.flag("den_court"); level.doors.k_c3.key = "motelkey"; level.doors.first.locked = true; _things(); den.setup(); supper.setup(); _open_events(); _people(true); crowd.setup(self); errands.setup(self); happen.setup(self); step.setup(self); hearsay.setup(self); _windows()
+	level.doors.k_c3.locked = not Game.flag("den_court"); level.doors.k_c3.key = "motelkey"; level.doors.first.locked = true; _things(); den.setup(); supper.setup(); _open_events(); _people(true); crowd.setup(self); errands.setup(self); happen.setup(self); step.setup(self); hearsay.setup(self); jobs.setup(self); _windows()
 # ---------------------------------------------------------------- the clock
 func _process(d: float) -> void:
 	if st == null or p == null or not is_instance_valid(p) or get_tree().paused: return
-	if roam() and not st.talking and p.control and not supper.on: pass_time(RATE * d * Game.mod("clock"))
+	if roam() and not st.talking and p.control and not supper.on and not p.zone.begins_with("low_"): pass_time(RATE * d * Game.mod("clock"))
 	t -= d; if t <= 0: t = .4; var u := Time.get_ticks_usec(); _tick(.4); if Clockwork.on: Clockwork.add("town", u)
 	_watch(d)
 ## Moves the clock, however far. Anything whose window closes on the way without you is missed, and has its consequence.
@@ -282,7 +282,7 @@ func chat(n: NPC, id: String) -> void:
 	else: await st.ui.say(n.title, _line(id, P, rival), n)
 	if int(mem().get("chat_" + id, 0)) != int(s().day): mem()["chat_" + id] = s().day; like(id, 1)
 	while is_instance_valid(n):
-		var O: Array = _topics(n, id) ; O.append(["Heard anything?", func() -> void: await _gossip(n, id)]); O.append(["Good %s." % {night = "night", dusk = "evening"}.get(level.time, "day"), Callable()]); var c := await st.ask(n, n.title, _lead(id), O.map(func(q: Array) -> String: return q[0])); if not O[c][1].is_valid(): break
+		var O: Array = _topics(n, id); O.append_array(jobs.asks(id)); O.append(["Heard anything?", func() -> void: await _gossip(n, id)]); O.append(["Good %s." % {night = "night", dusk = "evening"}.get(level.time, "day"), Callable()]); var c := await st.ask(n, n.title, _lead(id), O.map(func(q: Array) -> String: return q[0])); if not O[c][1].is_valid(): break
 		await O[c][1].call(); if O[c].size() > 2 or not is_instance_valid(n) or not st.talking: break
 	if is_instance_valid(n) and st.talking: st._free(n)
 func _lead(id: String) -> String: var b := bond(id); return "They are waiting to see if you'll go." if b < 0 else (["Well?", "Was there something?", "Go on, then."][(int(s().day) + absi(id.hash())) % 3] if b < 4 else "They've made room for you to lean on something.")
@@ -364,9 +364,11 @@ func phone(q: String) -> void: # called with the receiver already up
 	var o := ["Just listening.", "Dial a number."]; if st.stage() == "free" and not s().closed.has("supper"): o.append("Is there work?")
 	if st.stage() == "free" and not Game.flag("filed"): o.erase("Is there work?"); await st.ui.say("Receiver", "You are not on our books. June Pike, at the Address Office, will put you on them.")
 	if Game.flag("inez_line") and supper.on and Game.flag("knows_dolly"): o.append("Inez. I need you to hold a line.")
+	var C := jobs.calls(); for x: Array in C: o.append(x[0])
 	var c := await st.ask(null, "Receiver", ["The line is open. The line is always open.", "You have reached you.", "Nothing has happened yet today."][int(s().day) % 3], o)
 	if not (mem().get("lines", []) as Array).has(q): mem().lines = (mem().get("lines", []) as Array) + [q]
 	if (mem().lines as Array).size() >= 4 and not s().laws.has("call"): await st.words([["Receiver", "That is all four of our telephones in Carbon Hill. Nobody has lifted all four since we put them in."], ["Receiver", "You may ring them yourself, now. Somebody always answers. It is the only rule we have ever got people to keep."]]); Game.learn("call")
+	for x: Array in C: if x[0] == o[c]: await (x[1] as Callable).call(); return
 	match o[c]:
 		"Dial a number.": await st.ui.dial(self)
 		"Is there work?": await supper.offer()

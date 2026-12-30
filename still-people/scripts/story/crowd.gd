@@ -30,6 +30,7 @@ func _start() -> bool:
 func draw_up() -> void: # this morning, for everybody
 	day = today(); recast(); for id: String in R: R[id].plan = Days.plan(id, day, level.marks, R[id].d)
 	if town.roam() and town.happen: town.happen.bookings(day)
+	for id: String in Game.s.town.get("absent", []): if R.has(id): detour(id, 0.0, 99.0, "orchard_w:away") # not in town, or not any more
 func recast() -> void: if town.mem().get("frank_still", false): R.frank.d = R.frank.d.duplicate(); R.frank.d.job = "still" # he came back like that
 ## something has come up: between two hours these people are doing this instead
 func detour(id: String, a: float, b: float, text: String) -> void:
@@ -246,7 +247,11 @@ func chat(n: NPC, id: String) -> void:
 	var r: Dictionary = R[id]; if id == "frank" and town.happen.on("lost"): await town.happen.frank(n); return
 	st._hold(n); var T: Array = r.d.talk; var k := int(town.mem().get("l_" + id, 0)); town.mem()["l_" + id] = k + 1; Game.setf("met_l_" + id); var seen_ := Legend.greet(id); await st.ui.say(r.d.n, T[k % T.size()] if seen_ == "" else seen_, n)
 	while is_instance_valid(n):
-		var c: int = await st.ask(n, r.d.n, "", ["Where are you off to?", "Heard anything?", "What do they say about me?", "I'll let you get on."]); if c == 0: await st.ui.say(r.d.n, plans(r), n)
+		var X := town.jobs.asks(id); var c: int = await st.ask(n, r.d.n, "", X.map(func(q: Array) -> String: return q[0]) + ["Where are you off to?", "Heard anything?", "What do they say about me?", "I'll let you get on."]); 
+		if c < X.size():
+			await (X[c][1] as Callable).call(); if st.talking and is_instance_valid(n): continue
+			return
+		c -= X.size(); if c == 0: await st.ui.say(r.d.n, plans(r), n)
 		elif c == 1: await st.ui.say(r.d.n, tale(r), n)
 		elif c == 2: await Legend.ask(st, n, id)
 		else: break

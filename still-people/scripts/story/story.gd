@@ -29,6 +29,7 @@ func obj() -> String:
 			if Game.count("transfers") >= 3: return "Three bundles of transfers. The mechanical board in the pin corridor wants names."
 			return "Contract 01, Jubilee Lanes. The tenant will not answer the bell. Get in, and decide what answering means."
 		"dawn": return "Morning. Hear what the street thinks it saw. June keeps the file."
+		"free" when town and town.jobs and town.jobs.now() and not town.supper.on: return town.jobs.now().obj()
 		"free": return town.supper.obj() if town and town.supper and town.supper.obj() != "" else ("June Pike, at the Address Office, has work for people without an address. There is no hurry." if not f("filed") else "" if Game.s.closed.size() else "Contract closed. The street is yours, and so is the one behind it. Any phone will know if there is work.")
 	return ""
 func proofs() -> int: return int(Game.has("chair")) + int(Game.has("postcard")) + int(Game.has("parcel"))
@@ -120,7 +121,8 @@ func june(n: NPC) -> void:
 	_hold(n); var st := stage()
 	if st == "free" and not f("filed"):
 		if not f("met_june"): await ui.say("June Pike", "You'll be from Weller. It's the shoes. We had it on the set this morning: nobody missing. So you're nobody, and I've a vacancy for that.", n)
-		if await ask(n, "June Pike", "There's a night's work. It starts at dusk and it goes on until it's finished.", ["I'll take it.", "Not yet."]) != 0: await ui.say("June Pike", "It'll keep. It's kept since ninety-one.", n); _free(n); return
+		var X := town.jobs.asks("june"); var c := await ask(n, "June Pike", "There's a night's work. It starts at dusk and it goes on until it's finished.", ["I'll take it."] + X.map(func(q: Array) -> String: return q[0]) + ["Not yet."]); if c > 0 and c <= X.size(): await (X[c - 1][1] as Callable).call(); _free(n); return
+		if c != 0: await ui.say("June Pike", "It'll keep. It's kept since ninety-one.", n); _free(n); return
 		ui.end_talk(); await ui.fade_to(1, .6); talking = false; go("office"); await ui.fade_to(0, .6); n = npcs.june; _hold(n); st = "office"
 	if st == "office":
 		Game.setf("met_june"); await ui.introduce("june"); await ui.say("June Pike", "You're the relief. You look exactly like the relief. That's meant kindly.", n); await ui.say("June Pike", "Address Office rules. We don't decide who lives where. We just write it down and then it's true.", n)
@@ -302,7 +304,8 @@ func quieted(n: NPC) -> void:
 	elif n.id == "meter": Game.s.points += 1; Game.tell("Skill point earned", "skill")
 func targets() -> Array:
 	if stage() == "weller": return out_.targets()
-	var o := []; if stage() == "free" and not f("filed"): o.append([m("june"), "June Pike"])
+	var o := []; if town and town.jobs and town.jobs.now(): o.append_array(town.jobs.now().targets())
+	if stage() == "free" and not f("filed"): o.append([m("june"), "June Pike"])
 	match stage():
 		"office", "dawn": o.append([m("june"), "June Pike"])
 		"call": o.append([m("office_phone"), "Dead payphone"])

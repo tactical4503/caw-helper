@@ -140,7 +140,7 @@ func settle(how: String) -> void:
 		"self": Legend.move("trust", 8); Legend.move("strange", 5)
 		"forty": Legend.move("mystery", 12)
 	if how != "dead" and is_instance_valid(count): var at := count.global_position; count.queue_free(); st.npcs.erase("count"); count = null; if how == "self": Game.s.flags.pen_at = [at.x, at.z]; _people_self()
-	_lights(true); Sfx.play("breaker", m("mid")); st.ui.hud.objective(obj()); Game.save()
+	_lights(true); Sfx.play("breaker", m("mid")); st.ui.hud.objective(st.obj()); Game.save()
 func _people_self() -> void: var c := st.who("countd", "count", "pen_mid", PI / 2); c.title = "The Count"; c.talk_label = "the Count"; c.on_talk = func(n: NPC) -> void: await st.talk(n, [["The Count", "Forty. And one to do the counting. It was always the same one. I kept leaving him off."]]); c.routine = [{p = m("mid"), yaw = PI / 2, clip = "", dur = 30.0}]
 func box() -> void:
 	Game.setf("pen_box"); await st.words([["", "A metre stick. Three mints. Four coins for a telephone. A coat that has been folded by somebody who liked you."], ["", "The label says HELD FOR, and then a name that is yours in the way a coat is yours: it fits, and somebody else has had it on."]]); for q: Array in [["ruler", 1], ["mints", 3], ["coin", 4]]: Game.give(q[0], q[1])
