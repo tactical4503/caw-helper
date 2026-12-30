@@ -17,6 +17,7 @@ func _pics() -> void:
 func mouse(capture: bool) -> void: if not get_tree().root.has_meta("test"): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture and running else Input.MOUSE_MODE_VISIBLE
 func _world() -> void:
 	if level == null: level = Level.new(); vp.add_child(level); level.build(); await get_tree().process_frame
+	for i in 40: if NavigationServer3D.map_get_iteration_id(level.get_world_3d().navigation_map) == 0: await get_tree().physics_frame # nobody is stood anywhere until the ground is known
 	if player: vp.remove_child(player); player.queue_free()
 	player = Player.new(); player.level = level; Game.player = player; vp.add_child(player); player.cam.current = true; player.apply_look(); player.died.connect(func(_x: Fighter) -> void: _dead()); player.hp = Game.s.hp; player.charges = int(Game.s.charges); player.refresh()
 	if story: story.clear(); story.queue_free()
@@ -29,8 +30,11 @@ func _rehouse() -> void:
 	for id: String in Game.s.home:
 		var T: Variant = where.call(Den.D[id].zone) if Den.D.has(id) else null; if T == null: continue
 		for q: Dictionary in Game.s.home[id].items: var v := (T as Transform3D) * Vector3(q.p[0], q.p[1], q.p[2]); q.p = [v.x, v.y, v.z, float(q.p[3]) + (T as Transform3D).basis.get_euler().y]
-	if (Game.s.pos as Array).size() != 4 or (Game.s.zone as String).begins_with("j_"): return
-	var Z: String = Game.s.zone; var T: Variant = where.call(Z) if Z != "out" else null; var q: Array = Game.s.pos; var v: Vector3 = (T as Transform3D) * Vector3(q[0], q[1], q[2]) if T != null else Vector3.INF
+	if (Game.s.pos as Array).size() != 4: return
+	var Z := "out"; var at: Array = Game.s.pos; for r: Array in (load("res://assets/rooms_030.json") as JSON).data: # old files never said which room, only where
+		if at[0] >= r[1] and at[0] <= r[2] and at[2] >= r[3] and at[2] <= r[4] and at[1] > r[5] - .4 and at[1] < r[6] - .1: Z = r[0]; break
+	if Z.begins_with("j_"): return
+	var T: Variant = where.call(Z) if Z != "out" else null; var q: Array = Game.s.pos; var v: Vector3 = (T as Transform3D) * Vector3(q[0], q[1], q[2]) if T != null else Vector3.INF
 	if T == null or level.zone_at(v + Vector3.UP * .2) != Z: v = level.mark("alder_m" if q[2] < 24 else "orchard_s")
 	Game.s.pos = [v.x, v.y, v.z, float(q[3]) + ((T as Transform3D).basis.get_euler().y if T != null else 0.0)]
 func load_game(n: int) -> void:

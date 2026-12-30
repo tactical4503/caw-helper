@@ -12,7 +12,7 @@ func _ready() -> void:
 func spot() -> void: # an empty stretch of road, everything reset
 	for f: NPC in get_tree().get_nodes_in_group("foe"): f.queue_free()
 	var W := p.laws.own; for k: String in W.busy: W.busy[k] = 0.0
-	W.pals = []; W.gaze = []; W.stored = 0; W.ghosted = 0; p.laws.cd = {}; p.hp = 100; p.stam = 200; p.max_stam = 200; p.posture = 0; p.iframe = 0; p.set_state("move"); p.model.stop(); p.bot = {stick = Vector2.ZERO}; Game.s.hour = 14.0; p.place(m("orchard_n") + Vector3(0, .1, 0), 0); p.pitch = -.2; await secs(.35)
+	W.pals = []; W.gaze = []; W.stored = 0; W.ghosted = 0; p.laws.cd = {}; p.hp = 100; p.stam = 200; p.max_stam = 200; p.posture = 0; p.iframe = 0; p.set_state("move"); p.model.stop(); p.bot = {stick = Vector2.ZERO}; Game.s.hour = 14.0; p.place(Vector3(-65.4, .1, 26), 0); p.pitch = -.2; await secs(.35)
 func foe(o: Vector3, awake := false) -> NPC:
 	var n := st.who("dummy%d" % randi(), "foot", p.global_position + o, 0.0, "coat"); n.scripted = not awake; n.home_yaw = n.look_yaw(p.global_position); n.facing = n.home_yaw; return n
 func cast(k: String) -> bool: p.laws.cd = {}; p.stam = 200; return p.laws.cast(k)

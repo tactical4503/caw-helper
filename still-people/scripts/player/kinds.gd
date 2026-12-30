@@ -39,7 +39,7 @@ const LAWS := {
 	call = {n = "The Call", cost = 30, cd = 20.0, d = "A telephone starts to ring where you are looking. Somebody always answers. Use it again and it is you, standing there.", rule = "It rings nine times."},
 	hush = {n = "Folded Quiet", cost = 25, cd = 20.0, d = "For ten seconds nothing you do makes a sound.", rule = "You will not hear them either."}}
 const USES := 5
-var p: Player; var L: Laws; var busy := {}; var grav := 1.0; var stored := 0.0; var marked: NPC; var _tag: Label3D; var wires: Array = []; var gaze: Array = []; var room := {}; var spot := {}; var pals: Array = []; var blows := 0; var bell := {}; var face_of := ""; var kicked := false; var ghosted := 0.0; var first := true
+var p: Player; var L: Laws; var busy := {}; var grav := 1.0; var stored := 0.0; var let_go := -999; var marked: NPC; var _tag: Label3D; var wires: Array = []; var gaze: Array = []; var room := {}; var spot := {}; var pals: Array = []; var blows := 0; var bell := {}; var face_of := ""; var kicked := false; var ghosted := 0.0; var first := true
 func _init(pl: Player, l: Laws) -> void: p = pl; L = l; name = "Kinds"
 # ---- who you are
 static func kin() -> Dictionary:
@@ -97,7 +97,8 @@ func on_hit(f: NPC, h: Dictionary) -> void:
 	if on("borrow"):
 		if has("undefined") and first: first = false
 		else: busy.borrow = 0.0; _faceoff()
-	if on("wound") and p.atk.get("heavy", false) and stored > 0:
+	if on("wound") and p.atk.get("heavy", false) and stored > 0 and Time.get_ticks_msec() - let_go > 350: # one swing lets go once, however many it lands on
+		let_go = Time.get_ticks_msec()
 		var x := stored * 1.3 + 12.0; stored = stored * .5 if has("clockwork") else 0.0; if stored < 4: busy.wound = 0.0; p.model.set_flash(Color(0, 0, 0, 0))
 		Fx.ring(L.world(), p.global_position, "#e0a040", 4.0); Sfx.play("bell_toll", p.chest(), -4, 1.6); h.dmg += x; h.post += x; for q: NPC in L.foes(4.0): if q != f: q.receive({dmg = x * .6, post = x, from = p, kind = "law"})
 func _near_foe(r: float, but: NPC = null) -> NPC:
