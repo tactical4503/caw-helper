@@ -70,7 +70,7 @@ func end_talk() -> void: talk.visible = false; waiting = false; if speaker and i
 func introduce(id: String) -> void:
 	if Game.flag("intro_" + id): return
 	Game.s.flags["intro_" + id] = true; talk.visible = false; intro.play(id); await intro.over
-func hint(t: String) -> void: hint_l.text = t; hint_t = 9.0 + t.length() * .03; hint_p.reset_size()
+func hint(t: String) -> void: hint_l.text = t; hint_t = 9.0 + t.length() * .03; hint_p.reset_size(); await get_tree().process_frame; await get_tree().process_frame; hint_p.reset_size() # wrapped text only knows its height once it has a width
 func saved(ok: bool) -> void: Game.tell("File %d saved" % Game.slot if ok else ("Rehearsals are not kept" if Game.rehearsal else "Could not save"), "system")
 func rain(on: bool) -> void: rain_p.on = on
 func fade_to(a: float, t := .5) -> void: var w := create_tween(); w.tween_property(fade, "modulate:a", a, t); await w.finished
@@ -125,7 +125,7 @@ func files(fresh: bool) -> void:
 		var num := Ui.text("place", str(i), false, Ui.STAMP if used else Color(Ui.ASH, .4), roundi(92 / Cfg.v.text / Cfg.v.text)); num.custom_minimum_size.x = 46; num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; h.add_child(num)
 		if used:
 			h.add_child(portrait(q.recipe, Vector2(78, 98))); var x := Ui.vb(0 if Cfg.v.text < 1.1 else -5); x.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_child(Ui.grow(x)); x.add_child(Ui.text("name", q.recipe.get("name", "") if q.recipe.get("name", "") != "" else "Relief", false, Color.TRANSPARENT, roundi(28 / Cfg.v.text))); if str(q.get("legend", "")) != "": x.add_child(Ui.text("small", "Known as " + str(q.legend), false, Ui.SODIUM))
-			x.add_child(Ui.text("small", {office = "Address Office", call = "The dead phone", nine = "Three number nines", jubilee = "Jubilee Lanes", dawn = "The morning after", free = "Contract closed"}.get(q.stage, "Just started"), false, Ui.BONE)); x.add_child(Ui.text("tiny", "%d min played    %s" % [int(q.played / 60.0), q.date])); var er := Ui.button("Erase", func() -> void: confirm("Erase file %d? This cannot be undone." % i, func() -> void: Game.erase(i); files(fresh), func() -> void: files(fresh)), 70); er.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(er)
+			x.add_child(Ui.text("small", {weller = "Weller County Correctional", office = "Address Office", call = "The dead phone", nine = "Three number nines", jubilee = "Jubilee Lanes", dawn = "The morning after", free = "Contract closed"}.get(q.stage, "Just started"), false, Ui.BONE)); x.add_child(Ui.text("tiny", "%d min played    %s" % [int(q.played / 60.0), q.date])); var er := Ui.button("Erase", func() -> void: confirm("Erase file %d? This cannot be undone." % i, func() -> void: Game.erase(i); files(fresh), func() -> void: files(fresh)), 70); er.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(er)
 		else: var e := Ui.tag(Ui.text("sub", "Empty", false, Ui.ASH)); e.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(e)
 		for k: Node in h.find_children("*", "Control", true, false): k.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	show_(v.get_meta("c"), "files", title)
@@ -135,12 +135,19 @@ func _pick_file(i: int, fresh: bool, used: bool) -> void:
 	else: _new(i)
 func confirm(t: String, yes: Callable, no: Callable) -> void:
 	var c := Ui.Sheet.new("FORM 0", "", null, .94); var v := Ui.vb(14); c.add_child(v); v.set_anchors_and_offsets_preset(Control.PRESET_CENTER); v.grow_horizontal = 2; v.grow_vertical = 2; v.custom_minimum_size.x = 460; v.add_child(Ui.text("heading", t, true)); v.add_child(Ui.rule(Ui.STAMP, 2)); var h := Ui.hb(10); v.add_child(h); h.add_child(Ui.button("No", no, 130)); h.add_child(Ui.button("Yes", yes, 130)); show_(c, "confirm", no)
-func _new(i: int) -> void: Game.slot = i; Game.s = Game.fresh(); Game.played = 0; Game.s.recipe = Recipe.presets()["Low Star"]; creator(true)
+func _new(i: int) -> void:
+	Game.slot = i; Game.s = Game.fresh(); Game.played = 0; Game.s.recipe = Recipe.presets()["Low Star"]; short = false
+	if Cfg.v.seen_weller: again()
+	else: main.begin()
+var short := false
+func again() -> void:
+	var c := Ui.Sheet.new("FORM 0", "", null, .94); var v := Ui.vb(12); c.add_child(v); v.set_anchors_and_offsets_preset(Control.PRESET_CENTER); v.grow_horizontal = 2; v.grow_vertical = 2; v.custom_minimum_size.x = 520; v.add_child(Ui.text("heading", "You have been out of Weller before.", true)); v.add_child(Ui.text("body", "The first night can be played again, or taken as read. Either way you choose who you are.", true)); v.add_child(Ui.rule(Ui.STAMP, 2))
+	v.add_child(Ui.button("Play the night at Weller", func() -> void: main.begin())); v.add_child(Ui.button("Start in Carbon Hill, that morning", func() -> void: short = true; main.begin(true))); v.add_child(Ui.button("Back", func() -> void: files(true))); show_(c, "again", func() -> void: files(true))
 func creator(first := false) -> void:
-	var cr = Creator.new().open(Game.s.recipe, first); cr.done.connect(func(ok: bool) -> void: _fitted(cr, ok, first)); show_(cr, "creator", func() -> void: title() if first else _fitted(cr, false, false)); Sfx.loop("music_booth" if first else "music_dusk")
+	var cr = Creator.new().open(Game.s.recipe, first); cr.done.connect(func(ok: bool) -> void: _fitted(cr, ok, first)); show_(cr, "creator", func() -> void: main.to_title() if first else _fitted(cr, false, false)); Sfx.loop("music_booth" if first else "music_dusk")
 func _fitted(cr: Creator, ok: bool, first: bool) -> void:
 	if ok: Game.s.recipe = Recipe.sanitize(cr.r); var lk := "Day %d: %s" % [Game.s.day, ", ".join(Recipe.traits(Game.s.recipe).slice(0, 3))]; if not Game.s.looks.has(lk): Game.s.looks.append(lk)
-	if first: main.new_game(); return
+	if first: main.booked(short); return
 	main.player.apply_look(); close(); main.story.resume_music(); if ok: Game.save()
 func credits() -> void:
 	var v := _page("Credits", title, "FORM 9"); var l := Ui.vb(8); v.add_child(Ui.scroll(l)); for t: Array in [["STILL PEOPLE", "Story, world and original character art by its author."], ["Pictures", "Texture and reference images generated with Higgsfield, then packed by tools written for this project."], ["Everything else", "Meshes built in Blender with Python. All code, sound and music made for this game."], ["Engine", "Godot Engine, MIT licence. Copyright Juan Linietsky, Ariel Manzur and contributors."], ["Type", "Shippori Mincho B1, DotGothic16, Six Caps and Barlow Semi Condensed. SIL Open Font License."]]: l.add_child(Ui.text("sub", t[0], false, Ui.SODIUM)); l.add_child(Ui.text("body", t[1], true))
@@ -160,9 +167,12 @@ func _head(v: VBoxContainer, t: String, sub := "") -> void:
 	v.add_child(Ui.text("title", t, false, Color.TRANSPARENT, mini(38, int(38 * 540.0 / maxf(Ui.font("title").get_string_size(t, 0, -1, Ui.fs(38)).x, 1))))); if sub != "": v.add_child(Ui.text("small", sub, true, Ui.SODIUM, 15))
 	v.add_child(Ui.rule(Ui.STAMP, 2))
 func _f_contract(v: VBoxContainer) -> void:
-	var st: String = Game.s.stage; _head(v, {office = "First evening", call = "First evening", nine = "Three number nines", jubilee = "Jubilee Lanes", dawn = "Morning after", free = "The Ellery Supper" if Game.flag("supper_on") and not Game.s.closed.has("supper") else "Between contracts"}.get(st, "Contract"), {jubilee = "Contract 01", free = "Day %d, %s" % [Game.s.day, Town.clock(Game.s.hour)]}.get(st, "")); v.add_child(Ui.text("sub", main.story.obj(), true)); var gap := Control.new(); gap.custom_minimum_size.y = 4; v.add_child(gap)
+	var st: String = Game.s.stage; _head(v, {weller = "Ten past two", office = "First evening", call = "First evening", nine = "Three number nines", jubilee = "Jubilee Lanes", dawn = "Morning after", free = "The Ellery Supper" if Game.flag("supper_on") and not Game.s.closed.has("supper") else ("Between contracts" if Game.flag("filed") else "No fixed address")}.get(st, "Contract"), {jubilee = "Contract 01", free = "Day %d, %s" % [Game.s.day, Town.clock(Game.s.hour)]}.get(st, "")); v.add_child(Ui.text("sub", main.story.obj(), true)); var gap := Control.new(); gap.custom_minimum_size.y = 4; v.add_child(gap)
 	if st == "nine": for q: Array in [["chair", "Mint door", "The folding chair receipt"], ["postcard", "Violet door", "The postcards"], ["parcel", "Orange door", "The undeliverable parcel"]]: _line(v, q[1], q[2], Game.has(q[0]))
 	elif st == "jubilee": var C: Dictionary = Contracts.D.jubilee; var n := Game.count("transfers"); for i in 3: _line(v, C.ways[i][0], C.ways[i][1] + (" Bus transfers found: %d of 3." % n if i == 2 else (" Signed in with the scorekeeper." if i == 1 and Game.flag("signed") else "")), Game.flag("j_done") and Game.s.ending == ["fight", "perform", "returned"][i])
+	elif st == "weller":
+		for q: Array in [["Unseen", "He counts what is in the light. Bunks and wardrobes are not.", ""], ["A lie", "The block microphone is in the officers' room. He does what it says.", "forty"], ["The register", "Somebody has been left off the count." if not Game.flag("pen_reg") else "The man who does the counting has never been counted.", "self"], ["By hand", "He is made of something. It can be hit.", "dead"]]: _line(v, q[0], q[1], str(Game.s.flags.get("pen_count", "")) == q[2] and q[2] != "")
+	elif st == "free" and not Game.flag("filed"): v.add_child(Ui.text("body", "Nothing is asked of you. The town is open: homes, shops, errands and whatever happens at night. Contract 01 starts when you tell June Pike you will take it.", true))
 	elif st in ["dawn", "free"]:
 		if Game.flag("supper_on") or Game.s.closed.has("supper"):
 			var C: Dictionary = Contracts.D.supper; var e: String = Game.s.closed.get("supper", ""); if e == "": for i in 4: _line(v, C.ways[i][0], C.ways[i][1] + ([" You have a card." if Game.has("invitation") else "", " Mr Fenn has explained it." if Game.flag("fenn_honest") else "", "", " You know who to ring. " + ("Inez will hold the line." if Game.flag("inez_line") else "Nobody can hold the line yet.") if Game.flag("knows_dolly") else ""][i]), false)

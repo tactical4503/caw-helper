@@ -128,6 +128,12 @@ p = P('bicycle', .5); [T(p, lambda q: q.cyl((0, 0, -.015), .32, .03, BK, 12), 0,
 p = P('rake', .3); p.cyl((0, 0, 0), .014, 1.5, WD, 4); [p.tube([(0, 0, .12), (x, .03, 0)], .006, MT, 3) for x in (-.2, -.12, -.04, .04, .12, .2)]
 # --- the street: what people leave outside
 import town_props; town_props.build(P, D, globals())
+# --- Weller County Correctional
+p = P('cell_toilet'); p.box((0, -.16, .55), (.46, .16, 1.1), 'metal|#a8b0b0').box((0, -.06, .92), (.4, .06, .1), 'metal|#889090').loft([(0, .1, .02, .12, .14), (0, .1, .2, .15, .18), (0, .12, .4, .19, .23)], 'metal|#b0b8b8', 9).cyl((0, .12, .405), .13, .01, BK, 9).tube([(0, -.05, 1.1), (0, .04, 1.16), (0, .1, 1.1)], .015, MT, 4)
+p = P('tripod_camera', .5); [p.tube([(math.cos(a) * .38, math.sin(a) * .38, 0), (0, 0, 1.25)], .018, DK, 4) for a in (0.4, 2.5, 4.6)]; p.box((0, 0, 1.4), (.24, .3, .24), BK).cyl((0, 0, 0), .001, .001, BK, 3); T(p, lambda q: q.cyl((0, 0, 0), .075, .16, 'metal|#606068', 9).cyl((0, 0, .15), .06, .02, 'win_lead|#c8d8f0', 9), 0, .15, 1.4, rx=-90); p.cyl((.22, 0, 1.5), .012, .3, MT, 4); T(p, lambda q: q.cyl((0, 0, 0), .13, .05, 'metal|#d8d8c8', 10), .22, .03, 1.85, rx=-90)
+p = P('laundry_cart'); p.box((0, 0, .55), (.95, .6, .62), 'fabric|#b8b098', top='hell_blankets!|#ffffff'); [p.tube([(x, y, .1), (x, y, .9)], .02, MT, 4).ball((x, y, .06), .06, BK, 6, 4) for x in (-.47, .47) for y in (-.3, .3)]
+p = P('grille_hatch', .5); p.box((0, 0, .03), (1.1, 1.1, .06), 'rust|#888078').box((0, 0, .065), (.9, .9, .01), 'pen_bars!|#ffffff')
+p = P('mic_desk', .4); p.cyl((0, 0, 0), .09, .03, BK, 9).tube([(0, 0, .03), (0, -.04, .2), (0, .02, .3)], .01, MT, 4).ball((0, .03, .31), .035, 'metal|#909090', 7, 5)
 import power_props; power_props.build(P, D, globals())
 for q in D.values(): q.build()
 export('props', ROOT)

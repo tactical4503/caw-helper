@@ -51,6 +51,14 @@ def world2(): # added later: appended so every earlier layer keeps its place and
 def world3(): # the town overhaul: shop signs and shop windows
     for s, names in DECAL3.items():
         for n, im in zip(names.split(), cells(s, inset=.018)): W[n] = np.dstack([np.clip(np.round(np.asarray(im)[..., :3] / 6) * 6, 0, 255).astype(np.uint8), np.full((N, N), 255, np.uint8)])
+def world4(): # Weller County Correctional, and what is under it
+    im = sheet('hf_prison'); c = im.width / 4; box = dict(pen_door=(2.2, .0, 2.78, 1), pen_drain=(1.02, 2.01, 1.5, 2.49), pen_grate=(1.28, 2.45, 1.78, 2.95), hell_blankets=(2.02, 3.02, 2.98, 3.98))
+    names = 'pen_wall pen_wall2 pen_door pen_bars pen_height sign_weller sign_intake sign_property pen_lockers pen_drain pen_tally sign_wtv hell_drawers hell_tickets hell_blankets hell_ledger pen_grate'.split()
+    for i, n in enumerate(names):
+        x, y = i % 4, i // 4; e = .02; b = box.get(n, (x + e, y + e, x + 1 - e, y + 1 - e)); a = np.asarray(im.crop([round(v * c) for v in b]).resize((N, N), Image.BOX))[..., :3]
+        if n in ('pen_wall', 'pen_drain', 'pen_tally', 'hell_tickets', 'hell_ledger', 'hell_blankets'): a = seamless(a)
+        if n == 'pen_wall2': a = seamless(a, ax=(1,))
+        W[n] = np.dstack([np.clip(np.round(a / 6) * 6, 0, 255).astype(np.uint8), np.full((N, N), 255, np.uint8)])
 def norm(g, lo=.35, hi=1.0): a, b = np.percentile(g, 2), np.percentile(g, 98); return np.clip(lo + (g - a) / (b - a + 1e-6) * (hi - lo), 0, 1.1)
 def put(n, r, g=None, b=None, a=None):
     z = np.zeros((N, N)); A[n] = np.dstack([np.clip(np.round(q * 40) / 40, 0, 1) * 255 for q in (r, z if g is None else g, z if b is None else b, z + 1 if a is None else a)]).astype(np.uint8)
@@ -185,4 +193,4 @@ def save(kind, d):
 if __name__ == '__main__':
     import sys
     if len(sys.argv) > 1: [globals()[k]() for k in sys.argv[1:]]; sys.exit()
-    world(); world2(); world3(); actor(); actor2(); actor3(); save('world', W); save('actor', A); icons(); icons2(); icons3(); cards(); interface(); skies()
+    world(); world2(); world3(); world4(); actor(); actor2(); actor3(); save('world', W); save('actor', A); icons(); icons2(); icons3(); cards(); interface(); skies()

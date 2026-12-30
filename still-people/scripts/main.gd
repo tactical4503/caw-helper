@@ -25,6 +25,16 @@ func _world() -> void:
 	if story: story.clear(); story.queue_free()
 	story = Story.new(); story.level = level; story.p = player; story.ui = ui; vp.add_child(story); running = true; view.visible = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; Sfx.ear = player.cam; ui.hud.muted = false
 func new_game() -> void: await ui.fade_to(1, .35); await _world(); ui.close(); player.place(level.mark("spawn"), 0.0); player.yaw = 0.0; story.go("office"); player.place(level.mark("spawn"), _spawn_yaw()); Fx.warm(story, player.global_position + player.fwd()); Game.save(); await ui.fade_to(0, .8)
+## A new life. The first time it starts at Weller; anybody who has been out once may walk straight into town.
+func begin(short := false) -> void:
+	await ui.fade_to(1, .35); await _world(); ui.close(); Game.s.stage = "weller"; Game.s.items = {hands = 1}; Game.s.weapon = "hands"; Game.s.hour = 2.2; Game.s.zone = "pen_c41"; player.place(level.mark("pen_g_in") + Vector3.UP * .05, 0.0); story.setup(); Fx.warm(story, player.global_position + player.fwd())
+	if not short: await story.out_.opening()
+	if is_instance_valid(player): ui.creator(true); await ui.fade_to(0, .3)
+func booked(short: bool) -> void: # the picture has been taken
+	await ui.fade_to(1, .2); player.apply_look(); ui.close(); ui.hud.muted = false
+	if not short: await story.out_.begin(); return
+	Game.s.items = {hands = 1, ruler = 1, mints = 3, coin = 4}; player.set_weapon("ruler"); for k: String in ["met_dell", "pen_dell", "met_boyd", "pen_boyd"]: Game.s.flags[k] = true
+	Game.s.flags.pen_count = "forty"; await story.out_.arrive()
 func _spawn_yaw() -> float: return player.look_yaw(level.doors.o_back.center())
 ## A file saved when the town was one straight street: wake up in the same room, and find the furniture where it was left.
 func _rehouse() -> void:
