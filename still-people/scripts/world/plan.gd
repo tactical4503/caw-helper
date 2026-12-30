@@ -175,6 +175,7 @@ static func district(p: Vector3) -> String:
 	if p.z < -30 and p.x > 38: return "channel"
 	if p.x > 34 : return "jubilee"
 	return "birch" if p.z < -33 else "alder"
+static func address(id: String) -> String: return "%s %s" % [LOTS[id].no, ROADS[LOTS[id].road].n]
 static func street(p: Vector3) -> String: # the nearest name on a sign
 	var best := INF; var o := ""; for id: String in ROADS: if id != "back" and id != "alley": var d: float = near(id, Vector2(p.x, p.z))[2]; if d < best: best = d; o = ROADS[id].n
 	return o

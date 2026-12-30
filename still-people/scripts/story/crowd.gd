@@ -5,7 +5,7 @@ extends Node
 ## doors, manners and a seat. They only ever change from one to another where you cannot see it happen.
 const NEAR := 20.0; const SEE := 66.0; const HAZE := 48.0; const MOST := 28
 const SMALL := [["Did you hear them at it last night?", "I heard the first half. Then it was quiet, which was worse."], ["Is it me or is it Tuesday again?", "It's you. It's also Tuesday."], ["They've put a new form out.", "Is it the same form?"], ["You coming to the hall tonight?", "If there's soup."], ["That house. Somebody's in it.", "Nobody's in it. That's the trouble with it."], ["Bus was early.", "Bus was yesterday's."], ["You look tired.", "I look rested. This is what rested looks like."], ["Your phone ring at all?", "Once. I let it."], ["I saw your brother.", "I haven't got a brother."], ["Good growing weather.", "For what, though."], ["Sav-Mor's out of candles.", "Then who's got them all?"], ["Lovely evening.", "It is. Look at it."], ["That new one from the Office.", "Shh. They're right there."], ["Lights went again at ours.", "They'll come back. They like to be asked."], ["How's the leg?", "Which one?"], ["Kids are out late.", "Whose kids?"]]
-var town: Town; var st: Story; var level: Level; var p: Player; var W: Walks; var R := {}; var occ := {}; var t := 0.0; var day := -99; var ready_ := false; var ch_t := 5.0; var hi_t := 0.0; var over := {}; var last_h := -1.0
+var town: Town; var st: Story; var level: Level; var p: Player; var W: Walks; var R := {}; var occ := {}; var t := 0.0; var day := -99; var ready_ := false; var ch_t := 5.0; var hi_t := 0.0; var last_h := -1.0
 var log := {spawn_seen = 0, gone_seen = 0, stuck = 0, late = 0, arrive = 0, legs = 0, nopath = 0, hop = 0} # what the day-long test reads
 static var job: Thread
 static func sew_all() -> void: # called while the title is up; a couple of seconds of somebody else's processor
@@ -25,25 +25,26 @@ func _start() -> bool:
 	if NavigationServer3D.map_get_iteration_id(level.get_world_3d().navigation_map) == 0: return false
 	W = Walks.open(level.get_world_3d()); ready_ = true; settle(); return true
 func draw_up() -> void: # this morning, for everybody
-	day = today(); for id: String in R: R[id].plan = Days.plan(id, day, level.marks)
-	for id: String in over: if R.has(id): _bend(id)
+	day = today(); recast(); for id: String in R: R[id].plan = Days.plan(id, day, level.marks, R[id].d)
+	if town.roam() and town.happen: town.happen.bookings(day)
+func recast() -> void: if town.mem().get("frank_still", false): R.frank.d = R.frank.d.duplicate(); R.frank.d.job = "still" # he came back like that
 ## something has come up: between two hours these people are doing this instead
-func detour(id: String, a: float, b: float, text: String) -> void: over[id] = [a, b, text, today()]; if R.has(id) and R[id].plan.size(): _bend(id)
-func _bend(id: String) -> void:
-	var q: Array = over[id]; if q[3] != day: over.erase(id); return
-	var r: Dictionary = R[id]; var S: Array = Days.stops(r.d, [[q[0], q[2]]], level.marks, Days.district(r.d), Days.rnd(id + "x", day)); var o := []; var after := {}
-	for s: Dictionary in r.plan: if s.h < q[0]: o.append(s)
-	for s: Dictionary in r.plan: if s.h < q[1]: after = s
-	o += S; if after.size(): after = after.duplicate(true); after.h = q[1]; o.append(after)
-	for s: Dictionary in r.plan: if s.h > q[1]: o.append(s)
-	r.plan = o; if ready_: r.i = _index(r, hour()); if r.i >= 0: _begin(r)
+func detour(id: String, a: float, b: float, text: String) -> void:
+	if not R.has(id): return
+	var r: Dictionary = R[id]; var S: Array = Days.stops(r.d, [[a, text]], level.marks, Days.district(r.d), Days.rnd(id + "x%d" % int(a * 10), day)); var o := []; var after := {}
+	for s: Dictionary in r.plan: if s.h < a: o.append(s)
+	for s: Dictionary in r.plan: if s.h < b: after = s
+	o += S; if after.size(): after = after.duplicate(true); after.h = b; o.append(after)
+	for s: Dictionary in r.plan: if s.h > b: o.append(s)
+	r.plan = o; if ready_ and day == today() and last_h >= 0: var i := _index(r, hour()); if i >= 0 and (i != r.i or (hour() >= a and hour() < b)): r.i = i; _begin(r)
 func _index(r: Dictionary, h: float) -> int:
 	var o := -1; for i in r.plan.size(): if r.plan[i].h <= h: o = i
 	return o
 ## Put everybody where the hour says, as if they had been getting on with it: used on loading and when hours are skipped.
 func settle() -> void:
 	for id: String in R: _fold(id)
-	occ = {}; draw_up(); var h := hour(); last_h = h
+	occ = {}; last_h = -1.0; if day != today(): draw_up()
+	var h := hour(); last_h = h
 	for id: String in R:
 		var r: Dictionary = R[id]; r.i = _index(r, h); r.gone = false; r.at = false; r.leg = PackedVector3Array(); r.lk = 0; r.stuck = 0.0
 		if r.i < 0: r.pos = level.mark(_m(r.d.home + "_hall")); r.i = 0; r.k = 0; r.at = true; r.dw = 99.0; r.zone = level.zone_at(r.pos); r.i = -1; continue
@@ -58,7 +59,7 @@ func settle() -> void:
 	_bodies(true)
 ## Five in the morning: a new day, and everybody goes on from wherever they are.
 func _roll(h: float) -> void:
-	draw_up(); for id: String in R:
+	last_h = -1.0; draw_up(); last_h = h; for id: String in R:
 		var r: Dictionary = R[id]; r.i = _index(r, h); if r.i >= 0: _begin(r)
 func _m(n: String) -> String: return n if level.marks.has(n) else n.get_slice("_", 0) + "_step"
 func _pace(r: Dictionary) -> float: return 2.7 if r.i >= 0 and r.plan[r.i].run else r.pace
@@ -205,7 +206,7 @@ func _chatter(dt: float) -> void:
 		ch_t = randf_range(5.5, 10.0); for r: Dictionary in N:
 			if not r.at or r.i < 0 or r.plan[r.i].sp[r.k][1] != "talk": continue
 			var M := N.filter(func(o: Dictionary) -> bool: return o != r and o.at and o.mark == r.mark); if M.is_empty(): continue
-			var q: Array = gossip(r.id, M[0].id); (r.n as NPC).say(q[0], 2.8); var o: NPC = M[0].n; get_tree().create_timer(3.1).timeout.connect(func() -> void: if is_instance_valid(o) and not st.talking: o.bark_cd = 0; o.say(q[1], 2.8)); ch_t += 4; break
+			var q: Array = gossip(r.id, M[0].id); (r.n as NPC).say(q[0], 2.8); var o: String = M[0].id; get_tree().create_timer(3.1).timeout.connect(func() -> void: if R.has(o) and R[o].n and is_instance_valid(R[o].n) and not st.talking: R[o].n.bark_cd = 0; R[o].n.say(q[1], 2.8)); ch_t += 4; break
 	if hi_t <= 0:
 		for r: Dictionary in N:
 			var n: NPC = r.n; if n.seat.size() or r.d.job == "still": continue
@@ -226,7 +227,8 @@ func plans(r: Dictionary) -> String: # honest: it is what they will actually do 
 	return "I'm for %s at %s." % [DOING.get(k, (Plan.street(level.mark(m)))), at]
 func chat(n: NPC, id: String) -> void:
 	if st.talking: return
-	var r: Dictionary = R[id]; st._hold(n); var T: Array = r.d.talk; var k := int(town.mem().get("l_" + id, 0)); town.mem()["l_" + id] = k + 1; Game.setf("met_l_" + id); await st.ui.say(r.d.n, T[k % T.size()], n)
+	var r: Dictionary = R[id]; if id == "frank" and town.happen.on("lost"): await town.happen.frank(n); return
+	st._hold(n); var T: Array = r.d.talk; var k := int(town.mem().get("l_" + id, 0)); town.mem()["l_" + id] = k + 1; Game.setf("met_l_" + id); await st.ui.say(r.d.n, T[k % T.size()], n)
 	while is_instance_valid(n):
 		var c: int = await st.ask(n, r.d.n, "", ["Where are you off to?", "Heard anything?", "I'll let you get on."]); if c == 0: await st.ui.say(r.d.n, plans(r), n)
 		elif c == 1: await st.ui.say(r.d.n, tale(r), n)
@@ -234,6 +236,8 @@ func chat(n: NPC, id: String) -> void:
 	st._free(n); if is_instance_valid(n): n.talk_label = r.d.n; _tell(r); if not r.at: r.leg = W.route(n.global_position, r.goal, r.side); n.leg = r.leg.duplicate(); n.lk = 0
 func tale(r: Dictionary) -> String:
 	var A := []; var e: String = town._next_event(); if e != "": A.append(Town.EV[e].tip)
+	var hp: String = town.happen.tip(); if hp != "": A.append(hp); A.append(hp)
+	if int(town.mem().get("slept", -9)) == today() - 1: A.append("Didn't sleep. Nobody slept. I heard my name said, about one, and I thought, well, that's me done then.")
 	var N: Array = Game.s.news; if N.size(): A.append("It was in the Courier. \"%s.\" I knew somebody'd write it down." % N[-1].head)
 	if Game.s.witnesses.size(): var w: Dictionary = Game.s.witnesses[-1]; A.append("%s saw somebody with %s, %s. I said, that's nobody from here." % [w.who, w.look, w.act])
 	var o: Dictionary = R[R.keys()[absi((r.id + str(int(hour() * 2))).hash()) % R.size()]]; if o != r and o.i >= 0 and not o.plan[o.i].zz: var k: String = (o.plan[o.i].sp[0][0] as String).get_slice("_", 0); A.append("%s? %s, this time of day. You could set a watch." % [o.d.n, "Gone off somewhere on the bus" if o.gone else "Home" if k == o.d.home else "Down at " + DOING[k] if DOING.has(k) and k != "seat" else "Out and about"])

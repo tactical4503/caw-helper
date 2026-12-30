@@ -15,10 +15,10 @@ const HOOPS := ["n2_side", "b3_car", "b7_side", "b15_side", "c4_car"]
 ## from, to, the work itself, and the dinner break
 const WORK := {
 	bank = [8.6, 17.0, "bank_hall:write*70 bank_stand:talk*40 bank_in:peer*12"], till = [7.6, 14.6, "mart_till:tend*80 mart_aisle1:tend*20 mart_till:peer*60"], till2 = [14.2, 21.4, "mart_till:tend*80 mart_aisle3:tend*20 mart_till:peer*50"],
-	press = [8.8, 17.2, "press_hall:write*60 press_stand:peer*20 press_sit:write*40"], press2 = [9.4, 17.6, "press_stand:write*40 diner_counter2:talk*30 alder_m:talk/w_book*30 hall_step:talk/w_book*25 jub_m:talk/w_book*30 com_s:talk/w_book*30"],
+	press = [8.8, 17.2, "press_stand:write*60 press_hall:peer*20 press_sit:write*40"], press2 = [9.4, 17.6, "press_hall:write*40 diner_counter2:talk*30 alder_m:talk/w_book*30 hall_step:talk/w_book*25 jub_m:talk/w_book*30 com_s:talk/w_book*30"],
 	garage = [8.0, 17.4, "auto_hall:hammer*50 auto_lawn:wash/w_cloth*25 auto_stand:tend*40 auto_step:drink/w_mug*18 auto_porch:peer*12"], waitress = [6.4, 14.4, "diner_in:tend*14 diner_t1:talk*12 diner_counter:tend*20 diner_t3:talk*12 diner_till:write*20 diner_porch:sweep/w_broom*18"], cook = [6.2, 14.8, "diner_grill:tend/w_spat*90 diner_back:peer*16"],
-	pizza = [10.8, 21.6, "pizza_hall:tend*60 pizza_stand:tend*40 pizza_in:talk*14 pizza_step:peer*14"], arcade = [11.6, 22.2, "arcade_hall:tend*40 arcade_stand:hammer*30 arcade_in:peer*14 arcade_porch:peer*16"], suds = [7.4, 14.2, "suds_in:peer*20 suds_fold:tend*50 suds_lint:tend*20 suds_porch:sweep/w_broom*20"], suds2 = [14.0, 21.0, "suds_fold:tend*60 suds_wash2:tend*30 suds_porch:peer*20"],
-	tv = [9.0, 18.6, "tv_hall:talk*30 tv_stand:write*50 tv_porch:drink/w_mug*20 tv_sit:peer*30"], thrift = [9.6, 17.6, "flats_hall:tend*50 flats_stand:tend*30 flats_porch:sweep/w_broom*20 flats_in:peer*12"], video = [10.6, 20.4, "video_hall:write*50 video_stand:tend*40 video_porch:peer*16"], wire = [8.6, 17.0, "wire_hall:phone*50 wire_stand:write*50 wire_porch:drink/w_mug*18"],
+	pizza = [10.8, 21.6, "pizza_stand:tend*60 pizza_hall:tend*40 pizza_in:talk*14 pizza_step:peer*14"], arcade = [11.6, 22.2, "arcade_stand:tend*40 arcade_hall:hammer*30 arcade_in:peer*14 arcade_porch:peer*16"], suds = [7.4, 14.2, "suds_in:peer*20 suds_fold:tend*50 suds_lint:tend*20 suds_porch:sweep/w_broom*20"], suds2 = [14.0, 21.0, "suds_fold:tend*60 suds_wash2:tend*30 suds_porch:peer*20"],
+	tv = [9.0, 18.6, "tv_hall:talk*30 tv_stand:write*50 tv_porch:drink/w_mug*20 tv_sit:peer*30"], thrift = [9.6, 17.6, "flats_stand:tend*50 flats_hall:tend*30 flats_porch:sweep/w_broom*20 flats_in:peer*12"], video = [10.6, 20.4, "video_stand:write*50 video_hall:tend*40 video_porch:peer*16"], wire = [8.6, 17.0, "wire_stand:phone*50 wire_hall:write*50 wire_porch:drink/w_mug*18"],
 	council = [9.0, 16.4, "hall_t0:write*60 hall_stand:phone*40 hall_porch:peer*14"], hallkeeper = [14.0, 21.8, "hall_t1:tend*20 hall_t3:tend*20 hall_t5:tend*20 hall_porch:sweep/w_broom*24 hall_stand:peer*20"], loader = [8.2, 16.0, "~move_truck:tend*5 b10_step:peer*4 move_truck:tend*5 b10_step:drink/w_mug*10"],
 	janitor = [7.8, 15.6, "apt1_porch:sweep/w_broom*40 apt2_step:sweep/w_broom*40 apt3_porch:sweep/w_broom*30 com_s:sweep/w_rake*30 apt1_side:hammer*30"], sweeper = [6.6, 13.0, "jub_s:sweep/w_broom*24 jub_m:sweep/w_broom*24 jub_n:sweep/w_broom*24 chan_w:sweep/w_broom*24 pin_w:sweep/w_broom*24 pin_e:sweep/w_broom*24"], papers = [6.2, 13.4, "jub_m:cheer/w_news*14 jub_m:peer/w_news*50"],
 	substation = [8.0, 14.0, "sub_gate:hammer*50 sub_gate:write*30 chan_n:peer*20"], scrap = [8.4, 16.0, "scrap:tend*40 hut_step:hammer*40 quarry_n:peer*14 mill_side:tend*30 w1_yard:tend*30"], scrap2 = [10.0, 23.4, "hut_porch:peer*40 scrap:tend*40 mill_yard:peer*30 depot_side:tend*30 quarry_w:peer*20"], woods = [6.6, 14.0, "quarry_n:garden*40 quarry_w:garden*40 mill_yard2:peer*30 gone_lawn:garden*30 w3_yard2:garden*40"],
@@ -28,12 +28,17 @@ const LOVE := {car = [".car:wash/w_cloth*90 .lawn:peer*15", ".car:wash/w_cloth*6
 ## supper is not all eaten indoors; the hour before dark belongs to the front step
 const EVE := [IN, ".porch:drink/w_mug*90 .step:peer*30", ".step:peer*50 .lawn:sweep/w_rake*50", ".porch:read/w_news*90", ".mail:read/w_post*20 .lawn:water/w_can*50 .porch:peer*40"]
 static func rnd(id: String, day: int) -> RandomNumberGenerator: var r := RandomNumberGenerator.new(); r.seed = ("%s/%d" % [id, day]).hash(); return r
-static func off(d: Dictionary, day: int) -> bool: # the weekend moves about: somebody has to mind the shop
+const PAIRS := ["pizza", "video", "arcade", "suds", "garage"] # somebody has to open up
+static func off(d: Dictionary, day: int) -> bool:
+	if not _off(d, day): return false
+	if d.job in PAIRS: for id: String in Locals.all(): var o: Dictionary = Locals.all()[id]; if o.job == d.job: return o.id != d.id or Locals.all().values().any(func(x: Dictionary) -> bool: return x.job == d.job and not _off(x, day))
+	return true
+static func _off(d: Dictionary, day: int) -> bool: # the weekend moves about: somebody has to mind the shop
 	var wk := posmod(day, 7); if d.job in ["bank", "press", "council", "wire", "clinic", "loader", "mail", "kid", "teen"]: return wk >= 5
 	var k: int = absi((d.id as String).hash()) % 7; return wk == k or wk == (k + 3) % 7
 static func district(d: Dictionary) -> String: return Plan.district(Plan.frame(d.home).origin) if Plan.LOTS.has(d.home) else "out"
-static func plan(id: String, day: int, marks: Dictionary) -> Array:
-	var d: Dictionary = Locals.all()[id]; var r := rnd(id, day); var free := off(d, day); var dis := district(d); var o: Array = [] # [hour, text]
+static func plan(id: String, day: int, marks: Dictionary, d: Dictionary = Locals.all()[id]) -> Array:
+	var r := rnd(id, day); var free := off(d, day); var dis := district(d); var o: Array = [] # [hour, text]
 	var love: String = d.get("love", ""); if love == "car" and not marks.has(d.home + "_car"): love = "fix"
 	var fond := func() -> String: return LOVE[love][r.randi() % LOVE[love].size()] if love != "" else (LOVE[["garden", "porch", "garden", "fix"][r.randi() % 4]][0] if not (d.home as String).begins_with("apt") else ["$bench:sit*80", "com_wash:tend*50 .porch:peer*40", ".step:peer*50 com_picnic:talk*50"][r.randi() % 3])
 	var spot := func() -> String: return SPOT[dis][r.randi() % SPOT[dis].size()] + ":talk*80"
@@ -72,7 +77,9 @@ static func plan(id: String, day: int, marks: Dictionary) -> Array:
 			o = [[wake, IN], [wake + 1.2, [".mail:read/w_news*20 .porch:drink/w_mug*70", ".step:sweep/w_broom*40 .mail:read/w_post*20", ".porch:read/w_news*80"][r.randi() % 3]], [9.0 + r.randf() * .6, fond.call()], [10.9 + r.randf() * .7, shop.call() if r.randf() < .55 else spot.call() if d.job != "leisure" else "jub_m:talk*40 flats_in:peer*40 diner_t1:sit*120"], [12.7 + r.randf() * .4, IN if r.randf() < .6 else "diner_t%d:sit*200" % (1 + r.randi() % 4)], [13.9 + r.randf() * .6, visit.call() if r.randf() < .6 else fond.call()], [15.7 + r.randf() * .5, fond.call() if r.randf() < .7 else spot.call()], [16.9 + r.randf() * .4, EVE[r.randi() % EVE.size()]], [18.1 + r.randf() * .4, IN], [19.0 + r.randf() * .7, [".porch:drink/w_mug*90", ".porch:peer*60 .step:peer*30", "@porch:talk*150" if d.friend != "" else ".porch:peer*60", fun.call()][r.randi() % 4]], [21.0 + r.randf() * .6, IN]]
 			if d.job == "idle": o[2] = [8.6, ".porch:drink/w_mug*90 .step:peer*40"]; o[5] = [13.6, ".porch:peer*90 .lawn:peer*30"]
 		_:
-			var W: Array = WORK.get(d.job, []); var N: Array = NIGHT.get(d.job, [])
+			var W: Array = WORK.get(d.job, []); if d.job in ["till", "till2"]: # one of the two is always on; if the other has the day off it is a long one
+				var mate: Dictionary = Locals.all().renee if d.job == "till2" else Locals.all().luz; if off(mate, day) and (not free or d.job == "till"): free = false; W = [WORK.till[0], WORK.till2[1], W[2]]
+			var N: Array = NIGHT.get(d.job, [])
 			if N.size() and not free: bed = 8.0 if N[1] < 12 else 23.9; o = [[0.0, ""], [15.2, IN], [16.0 + r.randf() * .5, shop.call() if r.randf() < .5 else ".porch:drink/w_mug*90 .step:peer*30"], [17.6, IN], [N[0], N[2]]]
 			elif N.size() or free: o = [[wake + .8, IN], [9.4 + r.randf(), fond.call()], [11.2 + r.randf() * .5, shop.call()], [13.0, IN], [14.2 + r.randf() * .5, visit.call() if r.randf() < .6 else fun.call()], [16.4, fond.call()], [17.3, EVE[r.randi() % EVE.size()]], [18.4, IN], [19.4, fun.call()], [21.2, IN]]
 			else:

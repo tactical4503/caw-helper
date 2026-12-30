@@ -12,7 +12,7 @@ const EV := {
 	last = {h = [23.5, 24.9], n = "Last call", tip = "The motel payphone rings at half eleven some nights. Gus won't touch it. It's never for him."},
 	door = {h = [27.0, 28.0], n = "The standing door", tip = "There's a door on the burned lot with no house. At three it's a door. The rest of the time it's just rude."}}
 const MARKS_OUT := ["orchard_w", "orchard_e", "orchard_n", "corner_w", "corner_e", "pool", "swing", "picnic2", "laundry", "k_lot", "k_back", "f_yard", "r_yard", "h_yard", "e_yard", "first_step", "grill"]
-var st: Story; var level: Level; var p: Player; var here := {}; var slots := {}; var ev := ""; var t := 0.0; var escort: NPC; var duel: NPC; var race: NPC; var race_to := ""; var sky_t := 0.0; var mir_t := 0.0; var told := {}; var wet := 0.0; var tv_t := 0.0; var placing: Dyn; var den: Den; var supper: Supper; var crowd: Crowd; var _phase := ""
+var st: Story; var level: Level; var p: Player; var here := {}; var slots := {}; var ev := ""; var t := 0.0; var escort: NPC; var duel: NPC; var race: NPC; var race_to := ""; var sky_t := 0.0; var mir_t := 0.0; var told := {}; var wet := 0.0; var tv_t := 0.0; var placing: Dyn; var den: Den; var supper: Supper; var crowd: Crowd; var errands: Errands; var happen: Happenings; var _phase := ""
 func s() -> Dictionary: return Game.s
 func mem() -> Dictionary: return Game.s.town
 func roam() -> bool: return st.stage() == "free" and not Game.rehearsal
@@ -27,9 +27,9 @@ func close_ev(e: String, how: String) -> void: mem()["ev_" + e] = how; if ev == 
 func setup(story: Story) -> void:
 	st = story; level = st.level; p = st.p; here = {}; slots = {}; ev = ""; escort = null; duel = null; race = null; _phase = level.time
 	if den == null: den = Den.new(); den.town = self; add_child(den)
-	if crowd == null: crowd = Crowd.new(); add_child(crowd)
+	if crowd == null: crowd = Crowd.new(); add_child(crowd); errands = Errands.new(); add_child(errands); happen = Happenings.new(); add_child(happen)
 	if supper == null: supper = Supper.new(); supper.town = self; add_child(supper)
-	level.doors.k_c3.locked = not Game.flag("den_court"); level.doors.k_c3.key = "motelkey"; level.doors.first.locked = true; _things(); den.setup(); supper.setup(); _open_events(); _people(true); crowd.setup(self); _windows()
+	level.doors.k_c3.locked = not Game.flag("den_court"); level.doors.k_c3.key = "motelkey"; level.doors.first.locked = true; _things(); den.setup(); supper.setup(); _open_events(); _people(true); crowd.setup(self); errands.setup(self); happen.setup(self); _windows()
 # ---------------------------------------------------------------- the clock
 func _process(d: float) -> void:
 	if st == null or p == null or not is_instance_valid(p) or get_tree().paused: return
@@ -105,6 +105,7 @@ func _face(mark: String, id: String) -> float: # toward the wall if there is one
 		var d := [q.z - r[3], q.x - r[1], r[4] - q.z, r[2] - q.x]; var i := d.find(d.min()); if d[i] < 1.7: return [0.0, PI / 2, PI, -PI / 2][i] - T.basis.get_euler().y
 	return float((id + mark).hash() % 628) / 100.0
 func home_awake(h: String) -> bool:
+	if h == "b10": return happen.state("move", crowd.today()) != "" or s().day > happen.start() # they are always up
 	if Plan.LOTS.has(h) and Plan.LOTS[h].has("k"): return crowd.awake(h) or crowd.open(h) or h in ["apt1", "apt2", "apt3"]
 	for id: String in Folk.D: if Folk.D[id].home == h: var L := place_of(id); if L.size() and L[0][0].begins_with(h + "_") and L[0][1] != "bed": return true
 	return false
@@ -345,6 +346,7 @@ func _rival(n: NPC, id: String, S: Callable) -> Array:
 	return O
 # ---------------------------------------------------------------- telephones, once the first contract is closed
 func phone(q: String) -> void: # called with the receiver already up
+	if await happen.ring(q): return
 	if q == "k_phone" and ev == "last" and not mem().get("danny", false):
 		await st.ui.say("A man, far off", "Is Inez there? It's Danny. I've not got long, love, they're only letting us have the one."); var c := await st.ask(null, "A man, far off", "Is she up?", ["Hold on. I'll fetch her.", "I can take a message.", "You have the wrong number."])
 		if c == 0: mem().danny = true; st.ring_at = ""; await st.ui.say("A man, far off", "I'll be here. I'll be here till they say."); st.ui.hud.objective("Inez is in number six, upstairs. The line will not hold for long."); return
