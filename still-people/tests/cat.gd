@@ -26,6 +26,12 @@ func _ready() -> void:
 			"mouths": zoom = "head"; for m: String in Recipe.MOUTHS: L.append([m, rec("top", "tee", L.size())]); L[-1][1].face.mouth = m
 			"pupils": zoom = "head"; for m: String in Eyes.PUPILS.keys() + Eyes.SURF.keys(): var q := rec("top", "tee", L.size()); q.face.eye_l = "eye_soft"; q.face.eye_r = "eye_wide"; q.eye_l = "#c8a030"; q.eye_r = "#3a9aa8"; for s: String in ["l", "r"]: q["iris_" + s] = {pupil = m if Eyes.PUPILS.has(m) else "round", surf = m if Eyes.SURF.has(m) else ""}; L.append([m, q])
 			"paint": zoom = "head"; for m: String in Paint.SHAPES: L.append([m, rec("top", "tee", 2)]); L[-1][1].paint = [{id = m, c1 = ["#8a1f2b", "#efe8cf", "#1c1a20", "#2f7f8a"][L.size() % 4], x = 0.0, y = .1, scl = 1.2}]
+			"mix":
+				var B := {neck = ["top", "henley"], front = ["outer", "peacoat"], collar = ["outer", "bolero"], sl_l = ["top", "henley"], cuff = ["top", "henley"], sh_l = ["outer", "peacoat"], shape = ["outer", "trench"], hem = ["outer", "trench"], edge = ["top", "tunic"], leg_l = ["bottom", "slim"]}
+				for k: String in B: for v: String in Mix.choices(k): var q := rec(B[k][0], B[k][1], L.size()); q.slots[B[k][0]].mix = {k: v}; L.append([Mix.P[k].n.left(9) + " " + v, Recipe.sanitize(q)])
+			"add": for v: String in Mix.ADD: var q := rec("outer", "boxcoat", L.size()); q.slots.outer.mix = {hem = "hip"}; q.slots.outer.add = [v]; L.append([v, Recipe.sanitize(q)])
+			"addhair": zoom = "head"; for v: String in Mix.ADDHAIR: var q := rec("hair", ["cornrows", "bigafro", "fade"][L.size() % 3], L.size()); q.slots.hair.add = [v]; L.append([v, Recipe.sanitize(q)])
+			"hoods": zoom = "hood"; for v: String in Cuts.ids("hood"): var q := rec("hood", v, L.size()); q.slots.hood.mix = {worn = "down"}; L.append([v, Recipe.sanitize(q)])
 			"presets": for m: String in Recipe.presets(): L.append([m, Recipe.presets()[m]])
 			_:
 				if w in ["hair", "hat", "glasses", "beard", "stache", "hood", "lobe_l", "m_shell"]: zoom = "head"

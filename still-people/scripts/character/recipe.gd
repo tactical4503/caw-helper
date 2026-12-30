@@ -89,7 +89,7 @@ static func sanitize(d: Variant) -> Dictionary:
 		var p: Dictionary = sl[s]; if not options(s).has(p.get("id", "")): continue
 		var q := {id = p.id}
 		for c in ["c1", "c2", "cm"]: if Color.html_is_valid(str(p.get(c, ""))): q[c] = str(p[c])
-		_surface(p, q)
+		_surface(p, q); Mix.sanitize(s, p, q)
 		if p.get("reg") is Dictionary:
 			for rn: String in REGIONS: if p.reg.get(rn) is Dictionary:
 				var g := {}; for c in ["c1", "c2"]: if Color.html_is_valid(str(p.reg[rn].get(c, ""))): g[c] = str(p.reg[rn][c])
@@ -103,6 +103,7 @@ static func sanitize(d: Variant) -> Dictionary:
 	var pe: Dictionary = d.get("persona", {})
 	if pe.get("move") in MOVES: r.persona.move = pe.move
 	r.persona.kind = Kinds.now(str(pe.get("kind", "human")))
+	if Past.D.has(str(pe.get("bg", ""))) and str(pe.get("bg", "")) != "": r.persona.bg = str(pe.bg)
 	if pe.get("nature", "") in NATURES: r.persona.nature = pe.nature
 	if pe.get("voice") in VOICES: r.persona.voice = pe.voice
 	r.persona.pitch = clampf(float(pe.get("pitch", 1.0)), .6, 1.6)

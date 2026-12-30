@@ -20,7 +20,7 @@ func hour() -> float: return PIN.get(st.stage(), s().hour) if not Game.rehearsal
 func late() -> float: var h := hour(); return h + 24.0 if h < 5.0 else h
 static func phase(h: float) -> String: return "dawn" if h >= 5.2 and h < 8.6 else ("day" if h >= 8.6 and h < 16.6 else ("dusk" if h >= 16.6 and h < 20.0 else "night"))
 static func clock(h: float) -> String: h = fposmod(h, 24.0); var m := int(h * 60); return "%d.%02d" % [m / 60, m % 60]
-func bond(id: String) -> int: return int(s().folk.get(id, 0))
+func bond(id: String) -> int: return int(s().folk.get(id, 1 if Past.id() == "local" else 0))
 func like(id: String, n: int) -> void:
 	if n > 0 and Kinds.id() == "human": n *= 2
 	elif n > 1 and Kinds.id() == "mutant": n -= 1
@@ -45,7 +45,7 @@ func pass_time(dh: float) -> void:
 	for e: String in EV:
 		var w: Array = EV[e].h; if done(e) == "" and ((a < w[1] and b >= w[1]) or (a < w[1] + 24.0 and b >= w[1] + 24.0)): _missed(e)
 	if a < 29.0 and b >= 29.0: pass
-	while s().hour >= 24.0: s().hour -= 24.0; s().day += 1; mem().erase("coins"); mem().erase("watered"); mem().erase("trespass")
+	while s().hour >= 24.0: s().hour -= 24.0; s().day += 1; mem().erase("coins"); mem().erase("watered"); mem().erase("trespass"); Past.midnight()
 	var ph := phase(s().hour); if ph != level.time: Game.s.time = ph; level.drift(ph); st.sound(); _windows()
 	if dh > .4 and not supper.on: # hours went by at once: put people where those hours would have taken them
 		for id: String in here.keys(): var n: Variant = here[id]; if is_instance_valid(n) and n != escort and n != duel and n != race and not n.dead: _gone(id)
@@ -156,10 +156,10 @@ func _relight() -> void:
 	p.model.play("use"); Sfx.play("breaker", p.chest(), 4); close_ev("brown", "done"); _lights(); Game.setf("brown_fixed"); like("ray", 2); like("nadine", 1); Game.rep("trust", 1); Game.deed("Put the lights back on, Orchard Street."); Game.learn("dark"); news("Lights restored by passer-by", "An individual described as %s threw the street breaker at %s. Mr R. Harker says they are welcome to his nail gun." % [", ".join(Recipe.traits(s().recipe).slice(0, 2)), clock(hour())], 2); Game.note("I put Orchard Street's lights back on. Ray Harker owes me one. The dark seems to think I owe it one.")
 func _sale() -> void:
 	var L := [["potlid", "w_potlid", 2], ["umbrella", "w_umbrella", 3], ["nightlight", "table_lamp", 2], ["decor:rocker", "rocker", 2], ["decor:mannequin", "mannequin", 2]]; for i in L.size():
-		var q: Array = L[i]; var it: String = q[0]; var nm: String = Game.ITEMS[it].n if Game.ITEMS.has(it) else Den.DECOR[it.get_slice(":", 1)].n; st.add(level.off("f_yard", Vector3(-2.4 + i * 1.2, .05, .9)), "%s, %d coins" % [nm, q[2]], func() -> void: buy(it, q[2]), q[1], {pitch = 90 if (q[1] as String).begins_with("w_") else 0, cond = func() -> bool: return ev == "sale" and not owned(it)})
+		var q: Array = L[i]; var it: String = q[0]; var nm: String = Game.ITEMS[it].n if Game.ITEMS.has(it) else Den.DECOR[it.get_slice(":", 1)].n; st.add(level.off("f_yard", Vector3(-2.4 + i * 1.2, .05, .9)), "%s, %d coins" % [nm, Past.price(q[2])], func() -> void: buy(it, q[2]), q[1], {pitch = 90 if (q[1] as String).begins_with("w_") else 0, cond = func() -> bool: return ev == "sale" and not owned(it)})
 func owned(it: String) -> bool: return Game.has(it) if not it.begins_with("decor:") else mem().get(it, false)
 func buy(it: String, n: int) -> bool:
-	if not Game.take("coin", n): Game.tell("You need %d coins" % n, "warn"); return false
+	n = Past.price(n); if not Game.take("coin", n): Game.tell("You need %d coins" % n, "warn"); return false
 	if it.begins_with("decor:"): mem()[it] = true; den.gain(it.get_slice(":", 1))
 	else: grant(it)
 	Sfx.play("coin", p.chest()); if ev == "sale": Game.setf("sale_done"); like("finch", 1); mem().ev_sale = "done"

@@ -6,9 +6,9 @@ const OLD := ["fit", "sleeve", "len", "flare", "collar", "cuff", "sole", "shaft"
 static var _live := {}
 static func mark(r: Dictionary) -> int: var b := BodyBuilder.new(r); b.build(); return hash([b.V, b.C, b.U, b.U2, b.C0, b.C1, b.C2])
 ## only sliders that really move something on this piece. Found by trying each one, then remembered.
-static func live(slot: String, id: String) -> Array:
-	var key := slot + "/" + id; if _live.has(key): return _live[key]
-	var q := Recipe.blank(); q.slots = {}; q.slots[slot] = {id = id}
+static func live(slot: String, id: String, p := {}) -> Array:
+	var key := slot + "/" + id + (str(p.get("mix", {})) if Mix.used(p) else ""); if _live.has(key): return _live[key]
+	var q := Recipe.blank(); q.slots = {}; q.slots[slot] = {id = id}.merged({mix = p.get("mix", {}).duplicate(), add = p.get("add", []).duplicate()} if Mix.used(p) else {})
 	if slot in ["hood", "cape"]: q.slots.top = {id = "tee"}
 	if slot.begins_with("m_") and slot != "m_shell": _live[key] = []; return []
 	var h0 := mark(q); var L := []
@@ -18,10 +18,56 @@ static func live(slot: String, id: String) -> Array:
 			if ch: L.append(k); break
 	_live[key] = L; return L
 static func shapes(c: Creator, slot: String) -> void:
-	var L := live(slot, c.part(slot).get("id", "")); if L.is_empty(): return
+	var L := live(slot, c.part(slot).get("id", ""), c.part(slot)); if L.is_empty(): return
 	c.section("Cut")
 	for k: String in L: c.opts.add_child(Ui.slider(NAMES.get(k, k.capitalize()), -1, 1, c.part(slot).get(k, 0.0), func(x: float) -> void: c.setp(slot, k, x, slot + k)))
 
+# ---- taking a garment apart ------------------------------------------------------------------------------------
+static func mixer(c: Creator, slot: String, view: String) -> void:
+	var p := c.part(slot); var id: String = p.get("id", ""); var K := Mix.keys_for(slot, id); var A := Mix.adds(slot, id); if K.is_empty() and A.is_empty(): return
+	c.section("Parts"); var twins := {sl_l = "Sleeves", sh_l = "Shoulders", leg_l = "Legs"}; if c.mirror: K = K.filter(func(k: String) -> bool: return not k in ["sl_r", "sh_r", "leg_r"])
+	var tabs: Array = K + (["add"] if A.size() else []); var cur: String = c.sub.get("mix_" + slot, tabs[0]); if not cur in tabs: cur = tabs[0]
+	var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 3); f.add_theme_constant_override("v_separation", 3); c.opts.add_child(f); var m: Dictionary = p.get("mix", {}); var on: Array = p.get("add", [])
+	for k: String in tabs:
+		var n: String = "Sewn on" if k == "add" and slot != "hair" else ("As well" if k == "add" else (twins[k] if c.mirror and twins.has(k) else Mix.P[k].n)); if m.has(k) or (k == "add" and on.size()): n = "• " + n
+		var b: Button = Ui.button(n, func() -> void: c.sub["mix_" + slot] = k; c.refresh(), 0, true); b.button_pressed = k == cur; b.custom_minimum_size.y = 24; f.add_child(b)
+	var g := c.grid_(4)
+	if cur == "add":
+		for a: String in A: c.tile(g, A[a][0], _mixed(c, slot, "add", a), "back" if a in ["bowback", "buttonsback", "key", "spine"] else view, on.has(a), func() -> void: sew(c, slot, a); c.refresh())
+		if on.size() >= Mix.MAX: c.opts.add_child(Ui.label("Five is all it will hold. Take one off first.", 14, Ui.SODIUM, null, true))
+	else:
+		c.tile(g, "As cut", _mixed(c, slot, cur, ""), view, not m.has(cur), func() -> void: swap(c, slot, cur, ""); c.refresh()); var D := Mix.choices(cur)
+		for v: String in D: c.tile(g, D[v][0], _mixed(c, slot, cur, v), view, m.get(cur, "") == v, func() -> void: swap(c, slot, cur, v); c.refresh())
+	var row := HFlowContainer.new(); c.opts.add_child(row)
+	if slot in ["top", "outer", "bottom"]: var s := CheckButton.new(); s.text = "Strip what it came with"; s.button_pressed = p.get("strip", false); s.toggled.connect(func(x: bool) -> void: _strip(c, slot, x)); row.add_child(s)
+	if Mix.used(p): row.add_child(Ui.button("Put it back as cut", func() -> void: _uncut(c, slot)))
+static func _twin(c: Creator, k: String) -> Array: return [k, k.left(-1) + "r"] if c.mirror and k in ["sl_l", "sh_l", "leg_l"] else [k]
+static func swap(c: Creator, slot: String, k: String, v: String) -> void:
+	c.push(); var p: Dictionary = c.r.slots[slot]; var m: Dictionary = p.get("mix", {}).duplicate()
+	for q: String in _twin(c, k): if v == "": m.erase(q)
+	if v != "": for q: String in _twin(c, k): m[q] = v
+	p.mix = m; if m.is_empty(): p.erase("mix")
+	c.apply()
+static func sew(c: Creator, slot: String, a: String) -> void:
+	var p: Dictionary = c.r.slots[slot]; var L: Array = p.get("add", []).duplicate(); if not L.has(a) and L.size() >= Mix.MAX: return
+	c.push(); if L.has(a): L.erase(a)
+	else: L.append(a)
+	p.add = L; if L.is_empty(): p.erase("add")
+	c.apply()
+static func _strip(c: Creator, slot: String, x: bool) -> void:
+	c.push(); c.r.slots[slot].strip = x; if not x: c.r.slots[slot].erase("strip")
+	c.apply()
+static func _uncut(c: Creator, slot: String) -> void:
+	c.push(); for k: String in ["mix", "add", "strip"]: c.r.slots[slot].erase(k)
+	c.apply(); c.refresh()
+static func _mixed(c: Creator, slot: String, k: String, v: String) -> Dictionary:
+	var q := c.r.duplicate(true); var p: Dictionary = q.slots[slot]
+	if k == "add": var L: Array = p.get("add", []); if not L.has(v): p.add = L.slice(0, Mix.MAX - 1) + [v]
+	if k != "add": var m: Dictionary = p.get_or_add("mix", {}); for w: String in _twin(c, k): if v == "": m.erase(w)
+	if k != "add" and v != "": for w: String in _twin(c, k): p.mix[w] = v
+	if slot == "hair": c._bare(q); q.slots.erase("hat"); q.slots.erase("hood")
+	if slot in ["top", "bottom"]: q.slots.erase("outer"); q.slots.erase("cape")
+	return q
 # ---- the catalogue: search, favourites, what you wore lately, order, pages --------------------------------------
 static func key_of(slot: String) -> String: return "ring" if slot.begins_with("ring_") else slot.trim_suffix("_l").trim_suffix("_r")
 static func _list(kind: String, k: String) -> Array:

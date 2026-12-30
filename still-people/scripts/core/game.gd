@@ -66,14 +66,14 @@ func hush() -> void: pass
 func make_noise(p: Vector3, r: float, kind := "step", who: Node = null) -> void:
 	noise.emit(p, r, kind, who)
 func rep(k: String, n: int) -> void: s.rep[k] = int(s.rep[k]) + n; changed.emit()
-func deed(t: String) -> void: if not s.deeds.has(t): s.deeds.append(t); Book.learn(15)
+func deed(t: String) -> void: if not s.deeds.has(t): s.deeds.append(t); Book.learn(28 if Past.id() == "registry" else 15)
 ## What the street says about you, built from your look and what was seen.
 func witness(name: String, act: String) -> void:
 	var tr = Recipe.traits(s.recipe); if s.equip == "leaguecoat": tr = ["a Jubilee league coat", "somebody from the Thursday league"]
 	var t: String = tr[randi() % mini(3, tr.size())] if tr.size() else "nobody I'd know again"
 	if player and is_instance_valid(player) and player.laws.own.passing(): t = "nobody but %s" % player.laws.own.face_of; if Kinds.has("everybody"): tell("%s will have some explaining to do" % player.laws.own.face_of, "witness"); return
 	for w: Dictionary in s.witnesses: if w.who == name and w.act == act: return
-	s.witnesses.append({who = name, act = act, look = t}); s.sightings[t] = int(s.sightings.get(t, 0)) + 1; tell(name + " saw you", "witness"); changed.emit()
+	s.witnesses.append({who = name, act = act, look = t}); s.sightings[t] = int(s.sightings.get(t, 0)) + (2 if Past.id() == "local" else 1); tell(name + " saw you", "witness"); changed.emit()
 func legend() -> String:
 	var tr = Recipe.traits(s.recipe); var a: String = tr[0] if tr.size() else "someone"; var hd := {"a head like a beetle's, swept back": "Beetle", "a long crying clown face": "Weeper", "a square blue toy head": "Boxhead", "a folded paper head": "Paper Relative", "a sack over the head": "Sackcloth", "a bell for a head": "Second Bell", "blinds where a face goes": "Blind Watcher", "a crescent moon head": "Moon Tenant", "a bowling pin head": "Eleventh Pin", "goggles and a muzzle": "Pipe Visitor", "a cage around the face": "Caged Guest"}.get(a, "Bare-Faced Stranger") as String
 	return "The " + ({fight = "Bell-Breaking ", perform = "Bowling ", returned = "Bus-Calling "}.get(s.ending, "") as String) + hd

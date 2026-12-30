@@ -2,7 +2,7 @@ class_name Creator
 extends Control
 ## The fitting booth. Simple and Advanced are two sets of controls over one Recipe, so nothing is lost by switching.
 signal done(ok: bool)
-const SIMPLE := {body = "Body", face = "Face", hair = "Hair", hats = "Hats", masks = "Masks", clothing = "Clothing", shoes = "Shoes", gloves = "Gloves", accessories = "Accessories", colors = "Colors", kind = "Class", personality = "Personality", voice = "Voice", movement = "Movement"}
+const SIMPLE := {body = "Body", face = "Face", hair = "Hair", hats = "Hats", masks = "Masks", clothing = "Clothing", shoes = "Shoes", gloves = "Gloves", accessories = "Accessories", colors = "Colors", kind = "Class", past = "Background", personality = "Personality", voice = "Voice", movement = "Movement"}
 const ADV := {a_body = "Proportions", a_face = "Face shape", a_skin = "Skin and eyes", a_hair = "Hair", a_paint = "Paint and marks", a_garment = "Garments", a_mask = "Mask workshop", a_gear = "Accessories", a_files = "Outfits and files"}
 const SLOTN := {hair = "Hair", top = "Shirt", outer = "Outer layer", hood = "Hood", cape = "Cape", bottom = "Bottoms", badge = "Back badge", hat = "Hat", shoe_l = "Left shoe", shoe_r = "Right shoe", glove_l = "Left glove", glove_r = "Right glove", m_shell = "Shell", m_fore = "Forehead", m_brow_l = "Left brow", m_brow_r = "Right brow", m_socket_l = "Left socket", m_socket_r = "Right socket", m_lens_l = "Left lens", m_lens_r = "Right lens", m_nose = "Nose", m_cheek_l = "Left cheek", m_cheek_r = "Right cheek", m_mouth = "Mouth", m_jaw = "Jaw", m_chin = "Chin", m_ear_l = "Left ear", m_ear_r = "Right ear", m_horn_l = "Left horn", m_horn_r = "Right horn", m_side_l = "Left side", m_side_r = "Right side", m_back = "Back plate", m_hinge = "Hinges", m_strap = "Straps", m_cable = "Cable", m_decor = "Decoration"}
 const GROUPV := {"Face" = "head", "Neck and chest" = "torso", "Arms" = "torso", "Fingers" = "ring_l", "Waist and legs" = "legs", "Back" = "back", "Emblems" = "torso"}
@@ -15,9 +15,9 @@ func open(rec: Dictionary, is_first: bool) -> Creator: r = Recipe.sanitize(rec);
 func _ready() -> void:
 	Ui.full(self); add_child(Ui.Sheet.new("FORM 7", "Fitting booth")); thumbs = Thumbs.new(); thumbs.px = Vector2i(92, 92); add_child(thumbs)
 	var root = Ui.hb(10); add_child(Ui.full(root)); root.offset_left = 14; root.offset_right = -14; root.offset_top = 10; root.offset_bottom = -40
-	var left = Ui.vb(6); left.custom_minimum_size.x = 138; root.add_child(left); left.add_child(Ui.head("Fitting booth", 21, Ui.BONE)); var mb = Ui.hb(4); left.add_child(mb); b_simple = Ui.button("Simple", func() -> void: _mode("simple"), 66, true); b_adv = Ui.button("Advanced", func() -> void: _mode("advanced"), 66, true); mb.add_child(b_simple); mb.add_child(b_adv); left.add_child(Ui.scroll(tabs))
+	var left = Ui.vb(6); left.custom_minimum_size.x = 138; root.add_child(left); left.add_child(Ui.head("Fitting booth", 21, Ui.BONE)); var mb = Ui.hb(4); left.add_child(mb); b_simple = Ui.button("Simple", func() -> void: _mode("simple"), 66, true); b_adv = Ui.button("Advanced", func() -> void: _mode("advanced"), 66, true); mb.add_child(b_simple); mb.add_child(b_adv); finder.placeholder_text = "Find anything"; finder.clear_button_enabled = true; finder.text_changed.connect(_find); left.add_child(finder); left.add_child(Ui.scroll(tabs))
 	var mid = Ui.vb(6); mid.size_flags_horizontal = SIZE_EXPAND_FILL; mid.size_flags_stretch_ratio = 1.05; root.add_child(mid); var nr = Ui.hb(6); mid.add_child(nr); name_e.text = r.name; name_e.placeholder_text = "Name on the file"; name_e.max_length = 24; name_e.size_flags_horizontal = SIZE_EXPAND_FILL; name_e.text_changed.connect(func(t: String) -> void: r.name = t); nr.add_child(name_e); b_undo = Ui.button("Undo", undo); b_redo = Ui.button("Redo", redo); nr.add_child(b_undo); nr.add_child(b_redo)
-	var fr = Ui.panel("ink", 4); fr.size_flags_vertical = SIZE_EXPAND_FILL; mid.add_child(fr); fr.add_child(stage); var br := HFlowContainer.new(); mid.add_child(br); br.add_theme_constant_override("h_separation", 6); br.add_child(_drop("Light", FitStage.LIGHTS.keys(), func(i: int) -> void: stage.set_light(FitStage.LIGHTS.keys()[i]))); br.add_child(_drop("Pose", FitStage.ACTS, func(i: int) -> void: stage.act = FitStage.ACTS[i]; stage._t = 0)); var sil = Ui.button("Outline", func() -> void: pass, 0, true); sil.tooltip_text = "Only your shape, as they will see it down a dark street"; sil.toggled.connect(func(x: bool) -> void: stage.outline(x)); br.add_child(sil); cmpb = Ui.button("Compare", func() -> void: pass, 0, true); cmpb.tooltip_text = "Stand beside what you have on now, then keep changing"; cmpb.toggled.connect(func(x: bool) -> void: stage.beside(r.duplicate(true) if x else {})); br.add_child(cmpb); br.add_child(Ui.button("What will they say?", func() -> void: _street(true)))
+	var fr = Ui.panel("ink", 4); fr.size_flags_vertical = SIZE_EXPAND_FILL; mid.add_child(fr); fr.add_child(stage); var br := HFlowContainer.new(); mid.add_child(br); br.add_theme_constant_override("h_separation", 6); br.add_child(_drop("Light", FitStage.LIGHTS.keys(), func(i: int) -> void: stage.set_light(FitStage.LIGHTS.keys()[i]))); br.add_child(_drop("Distance", FitStage.FAR.keys(), func(i: int) -> void: stage.set_far(FitStage.FAR.values()[i]))); br.add_child(_drop("Pose", FitStage.ACTS, func(i: int) -> void: stage.act = FitStage.ACTS[i]; stage._t = 0)); var sil = Ui.button("Outline", func() -> void: pass, 0, true); sil.tooltip_text = "Only your shape, as they will see it down a dark street"; sil.toggled.connect(func(x: bool) -> void: stage.outline(x)); br.add_child(sil); cmpb = Ui.button("Compare", func() -> void: pass, 0, true); cmpb.tooltip_text = "Stand beside what you have on now, then keep changing"; cmpb.toggled.connect(func(x: bool) -> void: stage.beside(r.duplicate(true) if x else {})); br.add_child(cmpb); br.add_child(Ui.button("What will they say?", func() -> void: _street(true)))
 	var right = Ui.panel("ink", 12); right.custom_minimum_size.x = 356; root.add_child(right); var rv = Ui.vb(6); right.add_child(rv); var hr = Ui.hb(6); rv.add_child(hr); title.size_flags_horizontal = SIZE_EXPAND_FILL; hr.add_child(title); lockb = Ui.button("Lock", _lock, 0, true); lockb.tooltip_text = "Locked categories are left alone by Shuffle"; hr.add_child(lockb); hr.add_child(Ui.button("Shuffle", func() -> void: shuffle(cat))); sc = Ui.scroll(opts); rv.add_child(sc); rv.add_child(msg)
 	var wr = Ui.hb(6); rv.add_child(wr); var ar = Ui.hb(6); rv.add_child(ar); ar.add_child(Ui.button("Shuffle all", func() -> void: shuffle(""))); var ws = Ui.slider("Boldness", .1, 1, wild, func(x: float) -> void: wild = x, .05, 72.0, false); ws.tooltip_text = "How much a shuffle is allowed to change"; wr.add_child(Ui.grow(ws));  var sp := Control.new(); sp.size_flags_horizontal = SIZE_EXPAND_FILL; ar.add_child(sp); if not first: ar.add_child(Ui.button("Leave as I was", func() -> void: r = orig; done.emit(false)))
 	var ok = Ui.button("Sign for it" if first else "Wear this", func() -> void: done.emit(true)); ok.name = "OK"; ar.add_child(ok); var row := ar.get_children().filter(func(c: Node) -> bool: return c is Button)
@@ -50,10 +50,22 @@ func _unhandled_input(e: InputEvent) -> void:
 func shuffle(only: String) -> void:
 	push(); var map := {a_body = "body", a_face = "face", a_skin = "face", a_hair = "hair", a_paint = "face", a_garment = "clothing", a_mask = "masks", a_gear = "accessories", a_files = ""}; var g := RandomNumberGenerator.new(); g.randomize(); only = map.get(only, only)
 	if only == "colors": _recolor(g)
-	else: r = _tame(r, Recipe.randomize(r, g, only), g)
+	elif only == "kind": r.persona.kind = Book.ORDER[g.randi() % Book.ORDER.size()]
+	elif only == "past": r.persona.bg = Past.D.keys()[g.randi() % Past.D.size()]
+	else: r = _tame(r, _cut(Recipe.randomize(r, g, only), g) if only in ["", "clothing"] else Recipe.randomize(r, g, only), g)
 	apply(); refresh(); Sfx.play("cloth")
 ## how much of a shuffle to keep. At full strength everything goes; lower down, most of you stays put
 var wild := 1.0
+## the shuffle takes garments apart as well, now and then
+func _cut(q: Dictionary, g: RandomNumberGenerator) -> Dictionary:
+	if q.locks.has("clothing"): return q
+	for s: String in ["top", "outer", "bottom", "hood"]:
+		var p: Dictionary = q.slots.get(s, {}); if p.get("id", "") == "" or g.randf() > .55 * wild: continue
+		var K := Mix.keys_for(s, p.id); var A := Mix.adds(s, p.id).keys(); if K.is_empty(): continue
+		var m := {}; for i in 1 + g.randi() % 3: var k: String = K[g.randi() % K.size()]; var C := Mix.choices(k).keys(); m[k] = C[g.randi() % C.size()]
+		for w: Array in [["sl_l", "sl_r"], ["sh_l", "sh_r"], ["leg_l", "leg_r"]]: if g.randf() < .75: if m.has(w[0]): m[w[1]] = m[w[0]]
+		p.mix = m; if A.size() and g.randf() < .4: p.add = [A[g.randi() % A.size()]]
+	return Recipe.sanitize(q)
 func _tame(a: Dictionary, b: Dictionary, g: RandomNumberGenerator) -> Dictionary:
 	if wild >= .99: return b
 	for k: String in ["body", "face"]:
@@ -77,7 +89,12 @@ func _mode(m_: String) -> void:
 	mode = m_; b_simple.button_pressed = m_ == "simple"; b_adv.button_pressed = m_ != "simple"; Ui.clear(tabs); _slots_tab = {}; var C: Dictionary = SIMPLE if m_ == "simple" else ADV
 	for k: String in C: var b = Ui.button(C[k], func() -> void: go(k), 0, true); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 27; tabs.add_child(b); _slots_tab[k] = b
 	var twin := {body = "a_body", face = "a_face", hair = "a_hair", hats = "a_gear", masks = "a_mask", clothing = "a_garment", shoes = "a_garment", gloves = "a_garment", accessories = "a_gear", colors = "a_skin", a_body = "body", a_face = "face", a_skin = "colors", a_hair = "hair", a_paint = "face", a_garment = "clothing", a_mask = "masks", a_gear = "accessories", a_files = "body"}; go(cat if C.has(cat) else twin.get(cat, C.keys()[0]))
+var finder := LineEdit.new()
+func _find(t: String) -> void:
+	if t.strip_edges().length() < 2: if title.text == "Found": go(cat)
+	if t.strip_edges().length() >= 2: Finder.show(self, t)
 func go(k: String) -> void:
+	if finder.text != "": finder.text = ""
 	if k != "movement" and stage.act == "Walk": stage.act = "Stand"
 	cat = k; for q: String in _slots_tab: _slots_tab[q].set_pressed_no_signal(q == k)
 	title.text = (SIMPLE if mode == "simple" else ADV)[k]; stage.view = {body = "full", face = "head", hair = "head", hats = "head", masks = "head", clothing = "torso", shoes = "feet", gloves = "hands", a_face = "head", a_skin = "head", a_hair = "head", a_paint = "head", a_mask = "head", a_garment = "full"}.get(k, "full"); lockb.visible = mode == "simple" and k != "colors"; lockb.set_pressed_no_signal(r.locks.has(k)); sc.scroll_vertical = 0; say(""); refresh()
@@ -201,13 +218,18 @@ func _keep_mask() -> void:
 	var p := {}; for s: String in Recipe.MASK_SLOTS: if part(s).get("id", "") != "": p[s] = part(s).duplicate(true)
 	Game.s.pieces.append({slot = "mask", name = Recipe.pretty(part("m_shell").id), part = p}); if Game.s.pieces.size() > 60: Game.s.pieces.pop_front()
 	say("Kept."); refresh()
+## somebody else's clothes, on what you are: your name, class and background are not part of an outfit
+func become(q: Dictionary, named := false) -> void:
+	push(); var n: String = r.name; var L: Array = r.locks; var k: Dictionary = r.persona; r = Recipe.sanitize(q); r.locks = L; r.persona.kind = k.get("kind", "human"); r.persona.erase("bg"); if k.has("bg"): r.persona.bg = k.bg
+	if n != "" and not named: r.name = n
+	name_e.text = r.name; apply(); refresh()
 func _keep() -> void:
 	var q := r.duplicate(true); if q.name == "": q.name = "Outfit %d" % (Game.s.outfits.size() + 1)
 	Game.s.outfits.append(q); if Game.s.outfits.size() > 24: Game.s.outfits.pop_front()
 	say("Kept."); refresh()
 # ---- Simple
 func _t_body() -> void:
-	section("Whole characters"); var P = Recipe.presets(); var g := grid_(); for k: String in P: tile(g, k, P[k], "full", false, func() -> void: push(); var n: String = r.name; var L: Array = r.locks; r = Recipe.sanitize(P[k]); r.name = n if n != "" else r.name; r.locks = L; name_e.text = r.name; apply(); refresh())
+	section("Whole characters"); var P = Recipe.presets(); var g := grid_(); for k: String in P: tile(g, k, P[k], "full", false, func() -> void: become(P[k]))
 	section("Builds"); var h := grid_(); for k: String in BUILDS: var q = Recipe.blank(); q.body = BUILDS[k]; q.skin = r.skin; q.slots = {top = Recipe.part("tank", "#a598b9"), bottom = Recipe.part("shorts", "#36506e")}; tile(h, k, q, "full", false, func() -> void: push(); r.body = BUILDS[k].duplicate(); apply(); refresh())
 	section("Adjust"); bodies(["height", "fat", "muscle", "shoulders", "belly", "hips", "leg_len", "hunch"])
 func _t_face() -> void:
@@ -260,6 +282,7 @@ func _t_colors() -> void:
 	colors_for(L); opts.add_child(Ui.label("Shuffle picks one family of colours for everything you are wearing.", 14, Ui.ASH, null, true))
 func _picks(D: Dictionary, cur: String, fn: Callable) -> void: for k: String in D: var b = Ui.button(D[k], func() -> void: push(); fn.call(k); apply(); refresh(), 0, true); b.button_pressed = cur == k; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; opts.add_child(b)
 func _t_kind() -> void: stage.view = "full"; PowersUi.booth(self)
+func _t_past() -> void: stage.view = "full"; Past.page(self)
 func _t_personality() -> void: opts.add_child(Ui.label("How you stand about when nobody needs you, and what the neighbours remember. It never changes how you fight.", 15, Ui.BONE, null, true)); _picks(Recipe.NATURES, r.persona.get("nature", "plain"), func(k: String) -> void: r.persona.nature = k; stage.m.set_base(CharacterModel.IDLES[k]))
 func _t_voice() -> void:
 	opts.add_child(Ui.label("A murmur, not words. Captions carry the words.", 15, Ui.BONE, null, true)); var D := {}; for v: String in Recipe.VOICES: D[v] = v.capitalize()
@@ -277,7 +300,7 @@ func _t_a_skin() -> void:
 		section("Left eye" if side == "eye_l" else "Right eye"); var o := OptionButton.new(); for e: String in Recipe.EYES: o.add_item(Recipe.pretty(e))
 		o.selected = Recipe.EYES.find(r.face[side]); o.item_selected.connect(func(i: int) -> void: push(); r.face[side] = Recipe.EYES[i]; apply()); opts.add_child(o)
 	Bench.eyes(self); section("Lids and lips"); colors_for([["Eyelids", r.get("lid", r.skin), func(x: String) -> void: push("lid"); r.lid = x; apply()], ["Lips", r.get("lip", "#7a4a48"), func(x: String) -> void: push("lip"); r.lip = x; apply()]])
-func _t_a_hair() -> void: choices("hair", "tall"); if part("hair").get("id", "") != "": Bench.shapes(self, "hair"); Bench.surface(self, "hair", "face")
+func _t_a_hair() -> void: choices("hair", "tall"); if part("hair").get("id", "") != "": Bench.mixer(self, "hair", "tall"); Bench.shapes(self, "hair"); Bench.surface(self, "hair", "face")
 func _t_a_paint() -> void:
 	var k: String = sub.get("ink", "paint"); var row = Ui.hb(4); opts.add_child(row); for q: Array in [["paint", "On the face"], ["marks", "On the clothes"]]: var b = Ui.button(q[1], func() -> void: sub.ink = q[0]; refresh(), 0, true); b.button_pressed = k == q[0]; row.add_child(b)
 	stage.view = "head" if k == "paint" else "torso"; Bench.paint(self, k)
@@ -285,7 +308,7 @@ func _t_hair_c() -> void: colors_for([["Hair", r.hair_c, _hairc]])
 func _t_a_garment() -> void:
 	mirror_box(); var s := slot_tabs(["top", "outer", "bottom", "hood", "cape", "shoe_l", "shoe_r", "glove_l", "glove_r", "hat", "badge"], "ga"); var b := s.trim_suffix("_l").trim_suffix("_r"); stage.view = {shoe = "feet", glove = "hands", bottom = "legs", hat = "head", badge = "back", cape = "back", hood = "head"}.get(b, "torso"); var o := OptionButton.new(); var L = Recipe.options(s); for id: String in L: o.add_item(Recipe.pretty(id))
 	o.selected = maxi(L.find(part(s).get("id", "")), 0); o.item_selected.connect(func(i: int) -> void: setp(s, "id", L[i]); refresh()); opts.add_child(o); pieces(s, {shoe = "feet", glove = "hands", bottom = "legs", badge = "back", cape = "back", hat = "face", hood = "face"}.get(b, "torso")); if part(s).get("id", "") == "": return
-	Bench.shapes(self, s)
+	Bench.mixer(self, s, {bottom = "legs", cape = "back", hood = "face"}.get(b, "torso")); Bench.shapes(self, s)
 	if s in ["hat", "badge"]: xform(s)
 	if s == "badge": section("Colour"); slot_colors(s)
 	else: Bench.surface(self, s, {shoe = "feet", glove = "hands", bottom = "legs", cape = "back", hat = "face", hood = "face"}.get(b, "torso"))
@@ -301,7 +324,7 @@ func _t_a_gear() -> void:
 	if Lib.has_mesh("gear/" + str(part(s).id)): xform(s); Bench.surface(self, s, stage.view if stage.view in Thumbs.V else "face")
 	else: xform(s); Bench.shapes(self, s); Bench.surface(self, s, stage.view if stage.view in Thumbs.V else "face")
 func _t_a_files() -> void:
-	section("Outfits in this file"); var row = Ui.hb(); opts.add_child(row); row.add_child(Ui.button("Keep this outfit", _keep)); var g := grid_(); for i: int in Game.s.outfits.size(): var q: Dictionary = Recipe.sanitize(Game.s.outfits[i]); tile(g, q.name, q, "full", false, func() -> void: push(); r = q.duplicate(true); name_e.text = r.name; apply(); refresh())
+	section("Outfits in this file"); var row = Ui.hb(); opts.add_child(row); row.add_child(Ui.button("Keep this outfit", _keep)); var g := grid_(); for i: int in Game.s.outfits.size(): var q: Dictionary = Recipe.sanitize(Game.s.outfits[i]); tile(g, q.name, q, "full", false, func() -> void: become(q, true))
 	if Game.s.outfits.size(): opts.add_child(Ui.button("Throw out the oldest", func() -> void: Game.s.outfits.pop_front(); refresh()))
 	section("Masks you made"); var mr = Ui.hb(); opts.add_child(mr); if Recipe.has_mask(r): mr.add_child(Ui.button("Keep this mask", _keep_mask))
 	var mk: Array = Game.s.pieces.filter(func(x: Dictionary) -> bool: return x.get("slot", "") == "mask"); var mg := grid_(); for x: Dictionary in mk:

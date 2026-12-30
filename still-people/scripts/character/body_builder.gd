@@ -208,7 +208,7 @@ func build() -> Dictionary:
 		_headgear(); return _mesh()
 	var top := slot("top"); var outer := slot("outer"); var bot := slot("bottom"); if bot.is_empty(): bot = {id = "boxers", c1 = "#c8b48c", c2 = "#7a2a34", mat = "stripe_v"}
 	var tid: String = top.get("id", ""); var oid: String = outer.get("id", ""); var bid: String = bot.id
-	var skirted := bid in ["skirt", "longskirt", "pleated"]; var TS := Cuts.of("top", tid); var OS := Cuts.of("outer", oid); var BS := Cuts.of("bottom", bid); long_top = TS.size() > 0 and TS.hem > .95; hooded = slot("hood").get("id", "") != ""
+	var skirted := bid in ["skirt", "longskirt", "pleated"]; var TS := Mix.of("top", tid, top); var OS := Mix.of("outer", oid, outer); var BS := Mix.of("bottom", bid, bot); long_top = TS.size() > 0 and TS.hem > .95; hooded = slot("hood").get("id", "") != "" and not Mix.hood_down(slot("hood"))
 	# skin
 	skin(); var tuck := func(t: float) -> float: return -.012 if (tid != "" and TS.is_empty() and t < .93 and t > .08) or t < .2 else 0.0
 	var R := []; for t: float in [1.0, .965, .88, .76, .6, .44, .3, .13, 0.0]: R.append(torso_ring(t, tuck.call(t), t * 1.5))
@@ -233,6 +233,7 @@ func build() -> Dictionary:
 	elif oid != "": _outer(outer, oid, osl)
 	if slot("cape").get("id", "") != "": Tailor.cape(self, Cuts.of("cape", slot("cape").id), slot("cape"))
 	if hooded: Tailor.hood(self, Cuts.of("hood", slot("hood").id), slot("hood"))
+	elif slot("hood").get("id", "") != "": var hs := Cuts.of("hood", slot("hood").id); _hood(slot("hood"), maxf(e_out, e_top) + .006, 1.0 + 5.0 * hs.get("w", 0.0) + 2.0 * hs.get("h", 0.0))
 	_badge(); Wear.build(self); Paint.garment(self); _headgear(); return _mesh()
 
 func _bottom(p: Dictionary, id: String, L: float, skirted: bool) -> void:
@@ -299,9 +300,9 @@ func _top(p: Dictionary, id: String, L: float, oid: String) -> void:
 	if id == "bowling" and L > osl_: for s in [-1, 1]: var J := joint[ARM_L if s < 0 else ARM_R]; loft([limb_ring(J, arm_y(L - .1), Vector2.ONE * (arm_r(L) + .031), 0, arm_w(s, L), 0), limb_ring(J, arm_y(L), Vector2.ONE * (arm_r(L) + .034), 0, arm_w(s, L), .1)], 2.0)
 	if id == "turtleneck": style_slot(p, "knit", "#444444"); var nj := joint[NECK]; loft([limb_ring(nj, joint[HEAD].y + .0, Vector2.ONE * (.066 + .017 * b("neck")), 0, [NECK, CHEST, .8], 0), limb_ring(nj, nj.y - .02, Vector2.ONE * (.078 + .02 * b("neck")), 0, [NECK, CHEST, .4], .2)], 3.0)
 	if id == "ruffled": style("pleat_plain", p.get("c2", "#efe8cf")); for i in 3: var t := .92 - i * .09; patch(func(u: float, v: float) -> Vector3: return torso(t - v * .07, lerpf(-.38, .38, u), e + .008 + .035 * v), 3, 1, func(_u: float, _v: float) -> Array: return [CHEST, SPINE, 1.0], true, Vector2(1, .4))
-func _hood(p: Dictionary, e: float) -> void: # a hood lying down behind the neck
+func _hood(p: Dictionary, e: float, big := 1.0) -> void: # a hood lying down behind the neck
 	style_slot(p, "cloth", "#6a6a74"); var P := []; for i in 9: var a := lerpf(.75, TAU - .75, i / 8.0); var m := sin(i / 8.0 * PI); P.append(torso(.95 - .015 * m, a, e + .012 + .03 * m) + Vector3(0, .02 + .012 * m, 0))
-	Wear.tube(self, P, [.014, .026, .04, .05, .054, .05, .04, .026, .014], [[CHEST, NECK, .85]], 6)
+	Wear.tube(self, P, [.014, .026, .04, .05, .054, .05, .04, .026, .014].map(func(x: float) -> float: return x * minf(big, 1.7)), [[CHEST, NECK, .85]], 6)
 func _placket(e: float, t0: float, t1: float) -> void: patch(func(u: float, v: float) -> Vector3: return torso(lerpf(t1, t0, v), lerpf(-.09, .09, u), e + .007), 1, 6, func(_u: float, v: float) -> Array: return tw(lerpf(t1, t0, v)), false, Vector2(.2, 2))
 func _collar(h: float, w: float) -> void:
 	var nj := joint[NECK]; var rr := .068 + .02 * b("neck") + .008 * b("fat")

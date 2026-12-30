@@ -53,7 +53,7 @@ func counter(k: String) -> void:
 	var r: Dictionary = town.crowd.R[id]; var n: NPC = r.n; var nm: String = r.d.n
 	if k == "bank": await _bank(nm, n); return
 	while true:
-		var L: Array = S.sell.filter(func(q: Array) -> bool: return MEALS.has(q[0]) or q[0] == "advert" or q[0] in ["mints", "flares", "film", "nails"] or not town.owned(q[0])); var O: Array = L.map(func(q: Array) -> String: return "%s (%d)" % [title(q[0]), q[1]]); if S.get("buys", false): O.append("I have something to sell.")
+		var L: Array = S.sell.filter(func(q: Array) -> bool: return MEALS.has(q[0]) or q[0] == "advert" or q[0] in ["mints", "flares", "film", "nails"] or not town.owned(q[0])); var O: Array = L.map(func(q: Array) -> String: return "%s (%d)" % [title(q[0]), Past.price(q[1])]); if S.get("buys", false): O.append("I have something to sell.")
 		O.append("That's all."); var c := await st.ask(n, nm, "%s You have %d coin%s." % [S.say, Game.count("coin"), "" if Game.count("coin") == 1 else "s"], O)
 		if c == O.size() - 1: break
 		if c >= L.size(): await _sell(nm, n)
@@ -61,7 +61,7 @@ func counter(k: String) -> void:
 	st._free(n)
 func buy(it: String, cost: int, nm: String, n: NPC) -> void:
 	if not MEALS.has(it) and it != "advert": town.buy(it, cost); return
-	if not Game.take("coin", cost): await st.ui.say(nm, "That's not %d." % cost, n); return
+	cost = Past.price(cost); if not Game.take("coin", cost): await st.ui.say(nm, "That's not %d." % cost, n); return
 	Sfx.play("coin", p.chest())
 	if it == "advert": Game.rep("trust", 1); Game.rep("fear", -1); town.news("Notice, paid for", "%s wishes it known that they mean no harm, are often tired, and have always liked this town. (This is an advertisement.)" % town._alias().capitalize(), 1); await st.ui.say(nm, "It'll be in tomorrow's. People do read them. It's how I met my husband.", n); return
 	p.hp = minf(p.max_hp, p.hp + MEALS[it][1]); Game.changed.emit(); p.model.play("drink"); await st.ui.say("", MEALS[it][2], n)
