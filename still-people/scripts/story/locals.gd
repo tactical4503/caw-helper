@@ -141,3 +141,7 @@ static func recipe(id: String) -> Dictionary:
 	elif age < 16: body.height = g.call(-.6, -.3); body.shoulders = -.4; body.fat = minf(body.fat, 0)
 	var eye: String = (["eye_old", "eye_tired", "eye_soft"] if age > 58 else ["eye_wide", "eye_soft"] if kid else ["eye_tired", "eye_soft", "eye_stern", "eye_sad", "eye_narrow", "eye_wide"])[rng.randi() % (3 if age > 58 else 2 if kid else 6)]; if d.job == "still": eye = "eye_wide"
 	var r := Cast.mk(d.n, body, Recipe.SKINS[d.skin], [d.hair, d.hc], eye, ["mouth_flat", "mouth_crooked", "mouth_thin", "mouth_pursed", "mouth_frown", "mouth_polite"][rng.randi() % 6] if d.job != "still" else "mouth_polite", sl, "exhausted" if age > 70 else "rigid" if d.job == "still" else ["plain", "plain", "plain", "elegant", "nervous"][rng.randi() % 5], {nose_len = g.call(-.3, .6), jaw = g.call(-.3, .3), brow = g.call(-.3, .3)}); r._key = id; return r
+static var _lots := {}
+static func house(lot: String) -> Array: # who lives there, in the order the book has them
+	if _lots.is_empty(): for id: String in all(): _lots[all()[id].home] = _lots.get(all()[id].home, []) + [id]
+	return _lots.get(lot, [])

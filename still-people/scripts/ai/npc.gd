@@ -161,16 +161,18 @@ func _routine(d: float) -> Vector3:
 ## Take the nearest real chair or bed to where the day says to be. The way back up is where they stood.
 func _sit(r: Dictionary) -> void:
 	var L: Array = level.seats if r.clip == "sit" else level.beds; var best := 2.3; var hit := []
-	for q: Array in L: var v: Vector3 = q[0] - global_position; if absf(v.y) < .8 and Vector2(v.x, v.z).length() < best and q[2] == level.zone_at(global_position): best = Vector2(v.x, v.z).length(); hit = q
+	var down := {}; for n: NPC in get_tree().get_nodes_in_group("res"): if n != self and n.seat.size(): var c := (n.seat[0] as Vector3).snappedf(.05); down[c] = down.get(c, []) + [n]
+	for q: Array in L:
+		var v: Vector3 = q[0] - global_position; if absf(v.y) < .8 and Vector2(v.x, v.z).length() < best and q[2] == level.zone_at(global_position) and down.get((q[0] as Vector3).snappedf(.05), []).size() < (2 if r.clip == "bed" else 1): best = Vector2(v.x, v.z).length(); hit = q
 	if hit.is_empty(): return
-	var mates := get_tree().get_nodes_in_group("res").filter(func(n: NPC) -> bool: return n != self and n.seat.size() > 0 and n.seat[0] == hit[0]); if mates.size() >= (2 if r.clip == "bed" else 1): return
+	var mates: Array = down.get((hit[0] as Vector3).snappedf(.05), [])
 	var side: float = -.33; if mates.size() and mates[0].model.position.length() > 0 and mates[0].bed_side < 0: side = .33
 	bed_side = side
 	seat = hit + [global_position]; velocity = Vector3.ZERO; model.speed = 0; collision_layer = 0
 	if r.clip == "sit": facing = float(hit[1]) + SIT_YAW; global_position = hit[0] + Vector3(0, float(hit[3]) - .44, 0) + sit_off(facing); model.rotation.y = facing; model.set_base("sit")
 	else: global_position = hit[0] + Vector3(0, LIE_H, 0); model.set_base(""); lie(model, hit[1], hit[3], side); model.sh.visible = false
 const SIT_YAW := 0.0
-const LIE_H := .62
+const LIE_H := .55
 static func sit_off(yaw: float) -> Vector3: return Vector3(0, 0, -.1).rotated(Vector3.UP, yaw)
 static func lie(m: CharacterModel, yaw: float, bunk: bool, side: float) -> void: m.rotation = Vector3(PI / 2, yaw, 0); m.position = Vector3(0.0 if bunk else side, (.05 if side < 0 else 1.0) if bunk else 0.0, -.85).rotated(Vector3.UP, yaw)
 func stand() -> void:

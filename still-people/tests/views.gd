@@ -1,7 +1,7 @@
 extends "res://tests/story.gd"
 ## The same cameras every time, so one town can be laid beside another. views.tscn <dir> <hour> [map]
 ## Prints what each view costs and how many people can be seen in it. "map" draws the whole town from above instead.
-const CAMS := {alder_w = [-52, 1.7, 1, -20, 1.5, -3], alder_mid = [0, 1.7, 1, -30, 1.5, -3], alder_e = [50, 1.7, 0, 10, 1.5, -3], jubilee = [44, 2, 1, 76, 3, 0], orchard_w = [-52, 1.7, 56, -10, 1.5, 56], orchard_e = [48, 1.7, 56, 0, 1.5, 56], orchard_mid = [0, 1.7, 56, 40, 2, 60], air = [0, 40, 118, 0, 0, 30]}
+const CAMS := {alder_w = [-52, 1.7, 1, -20, 1.5, -3], alder_mid = [0, 1.7, 1, -30, 1.5, -3], alder_e = [50, 1.7, 0, 10, 1.5, -3], jubilee = [44, 2, 1, 76, 3, 0], orchard_w = [-52, 1.7, 56, -10, 1.5, 56], orchard_e = [48, 1.7, 56, 0, 1.5, 56], orchard_mid = [0, 1.7, 56, 40, 2, 60], air = [0, 40, 118, 0, 0, 30], commons = [-30, 1.7, 88, -8, 1.5, 76], channel = [48, 1.7, -40, 74, 2, -58], outskirts = [-80, 1.7, 0, -118, 3, -10]}
 func start(h: float) -> void:
 	await boot(); ui = main.ui; ui.auto = true; Game.slot = 1; Game.erase(1); Game.s = Game.fresh(); Game.s.recipe = Recipe.presets()["Second Shift"]; await main.new_game(); p = main.player; st = main.story; p.bot = {stick = Vector2.ZERO}
 	for k: String in ["met_june", "receiver", "filed", "j_done"]: Game.setf(k)

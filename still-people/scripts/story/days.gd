@@ -91,7 +91,17 @@ static func plan(id: String, day: int, marks: Dictionary, d: Dictionary = Locals
 				if d.job == "bus": o = [[5.6, IN], [6.3, W[2]], [8.4, "dawn_bus:away"], [12.2, W[2]], [13.0, "dawn_bus:away"], [17.6, "diner_counter:talk*60"], [18.8, IN]]
 	if bed > 12: o.append([bed, ZZ])
 	else: o[0] = [5.0, "" if d.job != "guard" else NIGHT.guard[2]]; o.insert(1, [bed - 2.0, IN]); o.insert(2, [bed, ZZ])
+	for q: Array in o: if q[1] == IN or q[1] == ZZ: q[1] = home(id, d, day, q[1] == ZZ, marks)
 	return stops(d, o, marks, dis, r)
+## being at home: everybody at something, and not everybody at the same thing
+static func home(id: String, d: Dictionary, day: int, zz: bool, marks: Dictionary) -> String:
+	if marks.has(d.home + "_up"): return ".up:up" # the flats are upstairs; the lobby is only the lobby
+	if not marks.has(d.home + "_cook"): return ZZ if zz else IN
+	var H = Locals.house(d.home); var i = H.find(id); var kid: bool = d.age < 19
+	if zz: var up = H.filter(func(o: String) -> bool: return Locals.all()[o].age >= 19); var two: bool = marks.has(d.home + "_bed1") and (kid or up.find(id) > 0 and id == "opal" or up.find(id) > 1); return ".bed1:zz" if two else ".bed0:zz"
+	var eat := ".eat%d:sit*140" % (i % (3 if marks.has(d.home + "_eat2") else 2)); var A := [eat, ".sit:sit*120", ".dress:tend*30", ".sit:sit*90", ".sink:tend*25"] if kid else [".cook:tend*60", eat, ".sit:sit*170", ".stand:drink/w_mug*35", ".dress:tend*30", ".sink:wash/w_cloth*40"]
+	var o := ""; for k in A.size(): o += A[(k + i * 2 + day) % A.size()] + " "
+	return o.strip_edges()
 static func _round(p: Vector3) -> float: # the order a postman would do it in: Alder out and back, Birch, then down to Orchard
 	if p.z < -30: return 1000.0 + p.x
 	if p.z < 30: return (0.0 + p.x if p.z < 0 else 500.0 - p.x) if p.x > -68 else 900.0 - p.x
@@ -110,7 +120,8 @@ static func stops(d: Dictionary, L: Array, marks: Dictionary, dis: String, r: Ra
 			elif m == "$bench": m = BENCH[dis]
 			if not marks.has(m) or m == "hut_side": m = d.home + "_step"
 			if clip == "away": S.away = true; clip = ""
-			if clip == "zz": S.zz = true; clip = ""
+			if clip == "up": S.away = true; clip = ""
+			if clip == "zz": S.zz = true; clip = "bed" if "_bed" in m else ""
 			S.sp.append([m, clip, prop, dur * r.randf_range(.8, 1.3)])
 		o.append(S)
 	return o

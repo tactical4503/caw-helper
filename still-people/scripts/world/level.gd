@@ -13,6 +13,7 @@ func build() -> void:
 	Kit.M = Transform3D.IDENTITY; Ground.build(self); _doors()
 	for k: Kit in kits.values(): add_child(k); k.attach()
 	for id: String in homes: lights_on(id, true)
+	for k: String in TIMES: skies[k] = load("res://assets/tex/sky_%s.png" % k)
 	_sky(); add_child(nav); set_time("dusk")
 	if ResourceLoader.exists("res://assets/nav.res"): nav.navigation_mesh = load("res://assets/nav.res")
 ## Draws a building somewhere other than where it was drafted. Its rooms, doors, seats, lamps and named spots all go with it.
@@ -25,6 +26,7 @@ func placed(T: Transform3D, fn: Callable) -> void:
 	for k: String in homes: if not hh.has(k): homes[k].box = T * (homes[k].box as AABB)
 ## the plan's transform for a building whose front centre was drafted at fc, facing south (or north)
 func _spot(id: String, fc: Vector3, north := false) -> Transform3D: moved[id] = _where(id, fc, north); return moved[id]
+var aims := {} # which way somebody stands at a spot, measured from the building
 var moved := {} # building -> how it got from its drawing to its street
 func _where(id: String, fc: Vector3, north: bool) -> Transform3D: return Plan.house(id) * Transform3D(Basis(Vector3.UP, PI if north else 0.0), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -fc)
 func kit(z: String) -> Kit:
@@ -194,10 +196,11 @@ const TIMES := {
 func drift(t: String) -> void:
 	if t == time: return
 	var old: Texture2D = sky_mat.get_shader_parameter("a"); _slow = true; set_time(t); _slow = false; sky_mat.set_shader_parameter("a", old); sky_mat.set_shader_parameter("k", 0.0); var tw := create_tween(); tw.tween_method(func(x: float) -> void: sky_mat.set_shader_parameter("k", x), 0.0, 1.0, 6.0)
-var _slow := false; var seats: Array = []; var beds: Array = []
+var _slow := false; var skies := {}; var seats: Array = []; var beds: Array = []
 func set_time(t: String) -> void:
-	time = t; var q: Dictionary = TIMES[t]; LightField.ambient.clear(); LightField.ambient["out"] = c(q.amb).srgb_to_linear(); LightField.default_amb = c(q.inside).srgb_to_linear(); LightField.sun_col = c(q.sun).srgb_to_linear() * 1.1; LightField.sun_dir = (q.dir as Vector3).normalized(); LightField.set_group("street", q.street); LightField.set_group("porch", t != "day"); LightField.set_group("shops", t != "day"); LightField.set_out(t != "day"); var f := c(q.fog).srgb_to_linear(); RenderingServer.global_shader_parameter_set("sp_fog", Vector4(f.r, f.g, f.b, q.far)); var tx: Texture2D = load("res://assets/tex/sky_%s.png" % t); sky_mat.set_shader_parameter("a", tx); sky_mat.set_shader_parameter("b", tx); sky_mat.set_shader_parameter("k", 0.0); _relight()
+	time = t; var q: Dictionary = TIMES[t]; LightField.ambient.clear(); LightField.ambient["out"] = c(q.amb).srgb_to_linear(); LightField.default_amb = c(q.inside).srgb_to_linear(); LightField.sun_col = c(q.sun).srgb_to_linear() * 1.1; LightField.sun_dir = (q.dir as Vector3).normalized(); LightField.set_group("street", q.street); LightField.set_group("porch", t != "day"); LightField.set_group("shops", t != "day"); LightField.set_out(t != "day"); var f := c(q.fog).srgb_to_linear(); RenderingServer.global_shader_parameter_set("sp_fog", Vector4(f.r, f.g, f.b, q.far)); var tx: Texture2D = skies[t]; sky_mat.set_shader_parameter("a", tx); sky_mat.set_shader_parameter("b", tx); sky_mat.set_shader_parameter("k", 0.0); _relight()
 func _relight() -> void:
+	_settle()
 	var now := []
 	for n: String in kits:
 		var h: String = n.get_slice("_", 0)
@@ -207,11 +210,16 @@ func _relight() -> void:
 	var p = (Game.player as Player).global_position; for n: String in now: kits[n].stale = true
 	now.sort_custom(func(a: String, b: String) -> bool: return _far(a, p) < _far(b, p)); LightField.in_zone("out"); _q = now
 func _far(n: String, p: Vector3) -> float: var b: AABB = kits[n].mi.get_aabb(); return p.distance_to(p.clamp(b.position, b.end))
+func ripple(p: Vector3, r: float) -> void: # the street's lamps have changed: put it right building by building, outward from here
+	var now := kits.keys().filter(func(k: String) -> bool: return kits[k].zone == "out" and _far(k, p) < r); now.sort_custom(func(a: String, b: String) -> bool: return _far(a, p) < _far(b, p)); LightField.in_zone("out")
+	_settle(); for k: String in now: kits[k].stale = true
+	_q = now + _q.filter(func(k: String) -> bool: return not now.has(k))
 func set_power(on: bool) -> void: LightField.set_group("j_main", on); rebake(kits.keys().filter(func(k: String) -> bool: return k.begins_with("j_")))
 func rebake(names: Array) -> void:
-	_settle()
+	_settle(); var u := Time.get_ticks_usec()
 	LightField.in_zone("out"); var id := WorkerThreadPool.add_group_task(func(i: int) -> void: kits[names[i]].bake(), names.size()); WorkerThreadPool.wait_for_group_task_completion(id)
 	for n: String in names: kits[n].commit()
+	if Clockwork.on: Clockwork.add("rebake", u)
 	baked.emit()
 ## Interiors of the homes on Orchard Street are lit and drawn only when somebody could see into them.
 var _q: Array = []; var _task := -1; var _busy := ""
@@ -225,7 +233,7 @@ func _process(_d: float) -> void: # one room at a time, worked out on another th
 	_busy = _q.pop_front(); var k: Kit = kits[_busy]; k.lamps = LightField.in_zone(k.zone).duplicate(); _task = WorkerThreadPool.add_task(k.bake)
 func _settle() -> void:
 	if _task < 0: return
-	WorkerThreadPool.wait_for_task_completion(_task); _task = -1; kits[_busy].lamps = null; kits[_busy].commit()
+	WorkerThreadPool.wait_for_task_completion(_task); _task = -1; kits[_busy].lamps = null; var u := Time.get_ticks_usec(); kits[_busy].commit(); if Clockwork.on: Clockwork.add("hang_" + _busy, u)
 func _exit_tree() -> void: if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
 func _cull(p: Vector3) -> void:
 	for id: String in homes:
@@ -234,7 +242,7 @@ func _cull(p: Vector3) -> void:
 			var k: Kit = kits[n]; if d < 32 and k.stale and not _q.has(n): _q.append(n)
 			if on and k.stale:
 				if _task >= 0 and _busy == n: _settle()
-				if k.mi.mesh == null: k.bake(); k.commit(); _q.erase(n) # never built: it needs its floor now
+				if k.mi.mesh == null: var u := Time.get_ticks_usec(); k.bake(); k.commit(); _q.erase(n); Clockwork.add("now_" + n, u) # never built: it needs its floor now
 				elif k.stale: _q.erase(n); _q.push_front(n) # built, but lit for an earlier hour: next in line
 			k.mi.visible = on
 		h.on = on

@@ -136,7 +136,7 @@ func _begin(e: String) -> void:
 		"pickup": Sfx.play("bus", level.mark("orchard_w"), 2); if here.has("pip"): here.pip.say("It didn't stop. It looked right at me.", 3)
 		"sale": _sale()
 		"brown":
-			mem().blackout = true; LightField.set_group("porch", false); LightField.set_group("street", false); Sfx.play("breaker", null, 2); level.rebake(level.kits.keys().filter(func(k: String) -> bool: return level.kits[k].zone == "out" and level._far(k, p.global_position) < 60)); _windows(); Game.tell("Every light on Orchard Street has gone out", "warn")
+			mem().blackout = true; LightField.set_group("porch", false); LightField.set_group("street", false); Sfx.play("breaker", null, 2); level.ripple(p.global_position, 60); _windows(); Game.tell("Every light on Orchard Street has gone out", "warn")
 			st.add("s_bench", "Throw the street breaker", func() -> void: _relight(), "", {r = 1.9, cond = func() -> bool: return ev == "brown"}); var m = st.who("meter", "coat", "swing", 0.0, "coat"); m.title = "Meter Reader"; m.routine = [{p = level.mark("swing"), dur = 5, clip = "peer"}, {p = level.mark("pool"), dur = 5, clip = "peer"}, {p = level.mark("s_yard"), dur = 6, clip = "peer"}]
 		"last": st.ring_at = "k_phone"
 		"door": level.doors.first.locked = false; Sfx.loop("", "Music"); st.add("first_step", "Step through", _through, "", {r = 1.5, major = true, once = true, cond = func() -> bool: return ev == "door" and level.doors.first.is_open()})
@@ -148,7 +148,7 @@ func _missed(e: String) -> void:
 		"brown": Game.setf("brown_missed"); _lights(); like("ray", -1); news("Orchard Street dark for an hour", "Power returned by itself a little before seven. One household reports that somebody had read the meter, washed up, and gone.", 2); if st.npcs.has("meter") and is_instance_valid(st.npcs.meter): st.npcs.meter.queue_free()
 		"last": Game.setf("last_missed"); st.ring_at = ""; news("Night programme: one song, six hours", "Listeners report that Miss Calloway played the same record from midnight until dawn and did not say why. She did not sound tired.", 1)
 		"door": close_ev("door", ""); level.doors.first.locked = true # it is patient
-func _lights() -> void: mem().erase("blackout"); LightField.set_group("porch", true); LightField.set_group("street", Level.TIMES[level.time].street); level.rebake(level.kits.keys().filter(func(k: String) -> bool: return level.kits[k].zone == "out" and level._far(k, p.global_position) < 60)); _windows()
+func _lights() -> void: mem().erase("blackout"); LightField.set_group("porch", true); LightField.set_group("street", Level.TIMES[level.time].street); level.ripple(p.global_position, 60); _windows()
 func _relight() -> void:
 	p.model.play("use"); Sfx.play("breaker", p.chest(), 4); close_ev("brown", "done"); _lights(); Game.setf("brown_fixed"); like("ray", 2); like("nadine", 1); Game.rep("trust", 1); Game.deed("Put the lights back on, Orchard Street."); Game.learn("dark"); news("Lights restored by passer-by", "An individual described as %s threw the street breaker at %s. Mr R. Harker says they are welcome to his nail gun." % [", ".join(Recipe.traits(s().recipe).slice(0, 2)), clock(hour())], 2); Game.note("I put Orchard Street's lights back on. Ray Harker owes me one. The dark seems to think I owe it one.")
 func _sale() -> void:

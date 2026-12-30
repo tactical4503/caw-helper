@@ -8,6 +8,6 @@ func _ready() -> void:
 	for i in 20: await get_tree().physics_frame
 	var bad := 0
 	for m: String in l.marks:
-		var p: Vector3 = l.mark(m); var path := NavigationServer3D.map_get_path(map, l.mark("alder_w"), p, true); var e: Vector3 = path[-1] if path.size() else Vector3.INF; var d := Vector2(e.x - p.x, e.z - p.z).length()
+		var p: Vector3 = l.mark(m); var q := NavigationPathQueryParameters3D.new(); q.map = map; q.start_position = l.mark("alder_w"); q.target_position = p; q.path_search_max_polygons = 0; var o := NavigationPathQueryResult3D.new(); NavigationServer3D.query_path(q, o); var path := o.path; var e: Vector3 = path[-1] if path.size() else Vector3.INF; var d := Vector2(e.x - p.x, e.z - p.z).length()
 		if d > 1.3 or absf(e.y - p.y) > 2.2: bad += 1; print("UNREACHED ", m, " ", p, " got ", e)
 	print("marks ", l.marks.size(), " unreachable ", bad); var W := Walks.make(get_world_3d()); ResourceSaver.save(W.pack(), "res://assets/walks.res", ResourceSaver.FLAG_COMPRESS); print("footways ", W.n); get_tree().quit()

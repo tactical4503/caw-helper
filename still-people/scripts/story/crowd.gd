@@ -92,7 +92,7 @@ func _place(r: Dictionary, q: Array) -> Vector3:
 	else: L.append(r.id)
 	var at := level.mark(m); at.y = at.y if at.y < .6 or level.marks[m][1] != "out" else floorf(at.y); if q[1] == "sit" and i < 2: return at + Vector3(.35 * i, 0, 0).rotated(Vector3.UP, level.yaw(m))
 	var a0 := float(absi(m.hash()) % 628) / 100.0; if q[1] == "talk" and level.marks[m][1] == "out": at = _snap(at, at + Vector3(sin(a0 + i * 2.1), 0, cos(a0 + i * 2.1)) * .72); return at
-	if i == 0: return at
+	if i == 0 or q[1] == "bed": return at
 	for k in 6: var b := at + Vector3(sin(a0 + (i + k) * 1.05), 0, cos(a0 + (i + k) * 1.05)) * (1.0 + .25 * (i / 5)); var c := _snap(at, b); if c != at: return c
 	return at
 func _snap(at: Vector3, b: Vector3) -> Vector3: var c := NavigationServer3D.map_get_closest_point(W.map, b); return Vector3(c.x, at.y, c.z) if Vector2(c.x - b.x, c.z - b.z).length() < .5 and absf(c.y - at.y) < .6 and level.zone_at(Vector3(c.x, at.y + .2, c.z)) == level.zone_at(at + Vector3.UP * .2) else at
@@ -101,6 +101,7 @@ func _leave(r: Dictionary) -> void:
 	r.mark = ""
 func _yaw(r: Dictionary, q: Array) -> float:
 	var m: String = q[0]; var at: Vector3 = r.get("goal", level.mark(m)); if q[1] == "talk" and level.marks[m][1] == "out": var v := level.mark(m) - at; if v.length() > .2: return atan2(-v.x, -v.z)
+	if level.aims.has(m): return level.aims[m] + level.yaw(m)
 	var tail := m.substr(m.find("_") + 1); var lot := m.get_slice("_", 0)
 	if Plan.LOTS.has(lot) and level.marks[m][1] == "out":
 		var H := Plan.house(lot).basis; var f := H.z; match tail:
