@@ -23,7 +23,7 @@ func use(k: Variant, want := "") -> void:
 	p.bot = {interact = 2}; await get_tree().physics_frame; await get_tree().physics_frame; p.bot = {interact = -1}; await get_tree().physics_frame; await get_tree().physics_frame; p.bot = {stick = Vector2.ZERO}
 	for n: Variant in held: if is_instance_valid(n): n.set_physics_process(true)
 	await idle()
-func _floor(at: Vector3, q: Vector3) -> float: var r := p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(q.x, at.y + .7, q.z), Vector3(q.x, at.y - 2.0, q.z), 1)); return (r.position.y + .03) if not r.is_empty() and p._fits(r.position + Vector3.UP * .05, 1.5) else NAN
+func _floor(at: Vector3, q: Vector3) -> float: var r = p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(q.x, at.y + .7, q.z), Vector3(q.x, at.y - 2.0, q.z), 1)); return (r.position.y + .03) if not r.is_empty() and p._fits(r.position + Vector3.UP * .05, 1.5) else NAN
 func npc(id: String) -> void:
 	if not st.npcs.has(id): ok(false, "npc present: " + id); return
 	var n: NPC = st.npcs[id]; n.set_physics_process(false); await use(n.global_position, "Talk"); if is_instance_valid(n): n.set_physics_process(true)
@@ -43,7 +43,7 @@ func duel(f: NPC, limit: float) -> void:
 	var t := 0.0; f.scripted = false; if f.global_position.distance_to(p.global_position) > 3.5: var nv := NavigationServer3D.map_get_closest_point(p.get_world_3d().navigation_map, f.global_position - f.fwd() * 1.8); p.place(nv + Vector3(0, .1, 0), p.look_yaw(f.global_position))
 	f._alert(p); f.sees = true; var shotd := false
 	while is_instance_valid(f) and not f.dead and t < limit and not p.dead:
-		p.lock = f; var q := f.global_position.distance_to(p.global_position); var at: float = f.st * f.atk.get("rate", 1.0) - f.atk.get("t0", 9.0) if f.state == "attack" else -9.0
+		p.lock = f; var q = f.global_position.distance_to(p.global_position); var at: float = f.st * f.atk.get("rate", 1.0) - f.atk.get("t0", 9.0) if f.state == "attack" else -9.0
 		if not shotd and t > 1.5: shotd = true; await shot(args[1] + "_duel_" + f.id)
 		if p.hp < 40 and Game.count("mints") > 0 and p.state == "move": p.bot = {mint = 2}
 		elif at > -.3 and at < .1: p.bot = {jump = 2, stick = Vector2(1, .4)} if f.atk.get("unblock", false) or p.stam > 60 else {block = 1, stick = Vector2.ZERO}

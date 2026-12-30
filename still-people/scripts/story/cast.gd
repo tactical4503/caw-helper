@@ -25,5 +25,5 @@ static func get_(id: String) -> Dictionary:
 	var f := Folk.rec(id); return f if f.size() else Recipe.presets()["Relief"]
 const SHADOW := {coat = "coat_h", pin = "pin_h", watch = "vale", bell = "alma"}
 static func npc(kind: String, id: String, rec: String, p: Vector3, y: float, l: Level) -> NPC:
-	var n := NPC.new(); if SHADOW.has(rec): n.model.human_shadow = get_(SHADOW[rec])
+	var n = NPC.new(); if SHADOW.has(rec): n.model.human_shadow = get_(SHADOW[rec])
 	return n.make(kind, id, get_(rec), p, y, l)

@@ -102,6 +102,7 @@ static func sanitize(d: Variant) -> Dictionary:
 		r.slots[s] = q
 	var pe: Dictionary = d.get("persona", {})
 	if pe.get("move") in MOVES: r.persona.move = pe.move
+	r.persona.kind = pe.get("kind", "human") if Kinds.D.has(pe.get("kind", "human")) else "human"
 	if pe.get("nature", "") in NATURES: r.persona.nature = pe.nature
 	if pe.get("voice") in VOICES: r.persona.voice = pe.voice
 	r.persona.pitch = clampf(float(pe.get("pitch", 1.0)), .6, 1.6)

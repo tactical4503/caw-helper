@@ -237,7 +237,7 @@ func _relight() -> void:
 		if homes.has(h) and homes[h].kits.has(n) and not homes[h].get("on", false): kits[n].stale = true
 		else: now.append(n)
 	if not _slow: rebake(now); return
-	var p := (Game.player as Player).global_position; for n: String in now: kits[n].stale = true
+	var p = (Game.player as Player).global_position; for n: String in now: kits[n].stale = true
 	now.sort_custom(func(a: String, b: String) -> bool: return _far(a, p) < _far(b, p)); LightField.in_zone("out"); _q = now
 func _far(n: String, p: Vector3) -> float: var b: AABB = kits[n].mi.get_aabb(); return p.distance_to(p.clamp(b.position, b.end))
 func set_power(on: bool) -> void: LightField.set_group("j_main", on); rebake(kits.keys().filter(func(k: String) -> bool: return k.begins_with("j_")))

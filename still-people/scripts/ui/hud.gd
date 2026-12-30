@@ -68,7 +68,7 @@ func _body(p: Player, H: float, a: float) -> void:
 	if a <= .01: return
 	var x := 28.0; var y := H - 44; var w := 190.0; var v := clampf(p.hp / p.max_hp, 0, 1); var c = Ui.BONE if p.hp > 30 else (Ui.STAMP if fmod(t, .6) < .4 else Color("#ff9060"))
 	draw_rect(Rect2(x - 3, y - 3, w + 6, 14), Color(Ui.INK, .7 * a)); draw_rect(Rect2(x, y, w * v, 8), Color(c, a)); for i in 21: draw_rect(Rect2(x + i * w / 20 - (1 if i == 20 else 0), y + 8, 1, 6 if i % 5 == 0 else 3), Color(Ui.BONE, .7 * a)); if i % 5 == 0 and i > 0 and i < 20: draw_rect(Rect2(x + i * w / 20, y, 1, 8), Color(Ui.INK, .8 * a))
-	_txt(Vector2(x + w + 10, y + 11), str(ceili(p.hp)), "stat", c, 0, -1, 18, a); var sw := w * p.max_stam / 100.0; draw_rect(Rect2(x - 1, y + 18, sw + 2, 5), Color(Ui.INK, .7 * a)); draw_rect(Rect2(x, y + 19, sw * p.stam / p.max_stam, 3), Color(Ui.SODIUM if p.stam > 12 else Ui.STAMP, a))
+	_txt(Vector2(x + w + 10, y + 11), str(ceili(p.hp)), "stat", c, 0, -1, 18, a); var sw = w * p.max_stam / 100.0; draw_rect(Rect2(x - 1, y + 18, sw + 2, 5), Color(Ui.INK, .7 * a)); draw_rect(Rect2(x, y + 19, sw * p.stam / p.max_stam, 3), Color(Ui.SODIUM if p.stam > 12 else Ui.STAMP, a))
 	if p.posture > 4: draw_rect(Rect2(x, y - 9, w * p.posture / p.max_posture, 3), Color(Ui.VIOLET, a))
 	_mark("body", Rect2(x - 3, y - 10, w + 50, 38)); if not Cfg.v.hud_sense or not (p.crouching or lid > .05): return
 	var nz := clampf(p.last_step_r / 10.0, 0, 1) if p.model.speed > .2 else 0.0; var o := Vector2(x + 7, y - 24); draw_circle(o, 8, Color(Ui.INK, .8)); draw_circle(o, 6, Color("#f0d890").lerp(Color("#20243c"), 1 - p.expo)); draw_arc(o, 8, 0, TAU, 18, Ui.ASH, 1); for i in 5: draw_rect(Rect2(x + 24 + i * 6, y - 18 - i * 3, 3, 3 + i * 3), Ui.BONE if nz * 5 > i + .3 else Color(Ui.ASH, .35))

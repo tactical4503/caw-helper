@@ -5,7 +5,7 @@ func hold(b: Dictionary, t: float) -> void: p.bot = b; await secs(t); p.bot = {s
 func tap(a: String) -> void: p.bot = {a: 2}; await get_tree().physics_frame; await get_tree().physics_frame; p.bot = {a: -1}; await get_tree().physics_frame; await get_tree().physics_frame; p.bot = {stick = Vector2.ZERO}
 func _ready() -> void:
 	await boot(); Game.slot = 3; Game.s = Game.fresh(); Game.s.recipe = Recipe.presets()["Low Star"]; await main.new_game(); await secs(.6); p = main.player; st = main.story; p.bot = {stick = Vector2.ZERO}; main.ui.auto = true; print("zone ", p.zone, " npcs ", st.npcs.keys()); await shot("p01_start")
-	var a := p.global_position; await hold({stick = Vector2(0, -1)}, .8); ok(p.global_position.distance_to(a) > 1.5, "walks (%.2f m)" % p.global_position.distance_to(a)); await shot("p02_walk")
+	var a = p.global_position; await hold({stick = Vector2(0, -1)}, .8); ok(p.global_position.distance_to(a) > 1.5, "walks (%.2f m)" % p.global_position.distance_to(a)); await shot("p02_walk")
 	p.place(level_m("a_porch") + Vector3(0, .05, 3), 0); await secs(.5); await shot("p03_street"); a = p.global_position; await hold({stick = Vector2(0, -1), sprint = 1}, .7); ok(p.global_position.distance_to(a) > 2, "sprints"); ok(p.stam < 100, "sprint costs stamina")
 	p.place(level_m("a_porch"), 0); await secs(.4); print("focus ", main.focus, " prompt ", main.ui.hud.prompt); await tap("interact"); await secs(.7); ok(main.level.doors.a_front.is_open(), "front door opens"); await hold({stick = Vector2(0, -1)}, 1.0); print("zone ", p.zone); ok(p.zone.begins_with("a_"), "walks through the door"); await shot("p04_inside")
 	await tap("crouch"); await secs(.4); ok(p.crouching, "crouches"); a = p.global_position; await hold({stick = Vector2(0, -1)}, .6); ok(p.last_step_r < 3, "crouched steps are quiet (%.1f)" % p.last_step_r); await tap("crouch")
@@ -16,7 +16,7 @@ func _ready() -> void:
 	await secs(.9); print("after mantle zone ", p.zone, " ", p.global_position, " crouch ", p.crouching); ok(p.zone.begins_with("j_"), "climbs in through the locker window"); await shot("p06_locker")
 	# combat against a pinsetter
 	st.alma.scripted = true; for q in ["pin2", "pin3", "coat2", "watch"]: st.npcs[q].queue_free(); st.npcs.erase(q)
-	p.place(Vector3(92, .05, 0), PI / 2); var f: NPC = st.npcs.pin1; f.global_position = Vector3(88.6, .05, 0); f.facing = -PI / 2; f._alert(p); p.lock = f; await secs(.3); await shot("p07_fight"); var h := f.hp; var t0 := tk(); var hits := 0; var blocks := 0; p.struck.connect(func(r: String, _h: Dictionary) -> void: print("  kit ", r)); f.struck.connect(func(r: String, _h: Dictionary) -> void: print("  pin ", r, " hp ", f.hp))
+	p.place(Vector3(92, .05, 0), PI / 2); var f: NPC = st.npcs.pin1; f.global_position = Vector3(88.6, .05, 0); f.facing = -PI / 2; f._alert(p); p.lock = f; await secs(.3); await shot("p07_fight"); var h = f.hp; var t0 := tk(); var hits := 0; var blocks := 0; p.struck.connect(func(r: String, _h: Dictionary) -> void: print("  kit ", r)); f.struck.connect(func(r: String, _h: Dictionary) -> void: print("  pin ", r, " hp ", f.hp))
 	while not f.dead and tk() - t0 < 14000 and not p.dead:
 		if f.state == "attack": p.bot = {block = 1, stick = Vector2.ZERO}
 		elif f.global_position.distance_to(p.global_position) > 1.8: p.bot = {stick = Vector2(0, -1)}

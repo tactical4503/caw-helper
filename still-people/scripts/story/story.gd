@@ -46,18 +46,18 @@ func wet() -> bool: return level.time == "night" and (stage() != "free" or int(G
 func sound() -> void: resume_music(); Sfx.loop({dusk = "amb_wind", night = "amb_rain" if wet() else "amb_wind", dawn = "amb_birds", day = "amb_birds"}[level.time], "SFX", -9); ui.rain(wet())
 func _people(st: String) -> void:
 	var gone: String = {vale = "vale", lester = "lester"}.get(s().flags.get("report1", ""), "") if st in ["dawn", "free"] else ""
-	var j := who("june", "june", "june", PI); j.talk_label = "June Pike"; j.on_talk = june; j.routine = [{p = m("june"), yaw = PI, clip = "write", dur = 12}, {p = m("june") + Vector3(1.6, 0, 0), yaw = PI, clip = "tend", dur = 6}, {p = m("june") + Vector3(-1.4, 0, -.1), yaw = -PI / 2, dur = 5}]
+	var j = who("june", "june", "june", PI); j.talk_label = "June Pike"; j.on_talk = june; j.routine = [{p = m("june"), yaw = PI, clip = "write", dur = 12}, {p = m("june") + Vector3(1.6, 0, 0), yaw = PI, clip = "tend", dur = 6}, {p = m("june") + Vector3(-1.4, 0, -.1), yaw = -PI / 2, dur = 5}]
 	if st in ["office", "call", "nine", "dawn", "free"]:
 		if gone != "vale":
-			var v := who("vale", "vale", "a_sink", 0); v.talk_label = "Mrs Vale"; v.on_talk = vale; v.routine = [{p = m("a_sink"), yaw = PI, clip = "tend", dur = 9}, {p = m("a_liv"), yaw = PI / 2, clip = "", dur = 7}, {p = m("a_hall"), yaw = 0, dur = 4}, {p = m("a_bed"), yaw = PI / 2, clip = "tend", dur = 6}]
+			var v = who("vale", "vale", "a_sink", 0); v.talk_label = "Mrs Vale"; v.on_talk = vale; v.routine = [{p = m("a_sink"), yaw = PI, clip = "tend", dur = 9}, {p = m("a_liv"), yaw = PI / 2, clip = "", dur = 7}, {p = m("a_hall"), yaw = 0, dur = 4}, {p = m("a_bed"), yaw = PI / 2, clip = "tend", dur = 6}]
 			if st in ["dawn", "free"]: v.routine = [{p = m("a_porch") + Vector3(.8, 0, .6), yaw = PI, clip = "peer", dur = 20}]
 		if gone != "lester":
-			var l := who("lester", "lester", "c_liv", 0); l.talk_label = "Lester Song"; l.on_talk = lester; l.routine = [{p = m("c_liv") + Vector3(-.4, 0, -1.2), yaw = PI, clip = "write", dur = 9}, {p = m("c_hall"), yaw = 0, dur = 4}, {p = m("c_lau"), yaw = PI / 2, clip = "hammer", dur = 9}]
+			var l = who("lester", "lester", "c_liv", 0); l.talk_label = "Lester Song"; l.on_talk = lester; l.routine = [{p = m("c_liv") + Vector3(-.4, 0, -1.2), yaw = PI, clip = "write", dur = 9}, {p = m("c_hall"), yaw = 0, dur = 4}, {p = m("c_lau"), yaw = PI / 2, clip = "hammer", dur = 9}]
 			if st in ["dawn", "free"]: l.routine = [{p = Vector3(15, .1, -5.4), yaw = PI, clip = "talk", dur = 12}, {p = Vector3(8, .1, -5.4), yaw = PI, clip = "peer", dur = 8}]
 	if gone != "":
-		var n := who("new", "coat_h" if gone == "vale" else "pin_h", "a_porch" if gone == "vale" else "c_porch", PI); n.title = "New tenant"; n.talk_label = "The new tenant"; n.on_talk = func(x: NPC) -> void: await talk(x, [["", "They have the right number on the door and somebody else's slippers."], ["New tenant", "We've always lived here. Ask anyone. Ask at the office. They'll have it written down by now."]])
+		var n = who("new", "coat_h" if gone == "vale" else "pin_h", "a_porch" if gone == "vale" else "c_porch", PI); n.title = "New tenant"; n.talk_label = "The new tenant"; n.on_talk = func(x: NPC) -> void: await talk(x, [["", "They have the right number on the door and somebody else's slippers."], ["New tenant", "We've always lived here. Ask anyone. Ask at the office. They'll have it written down by now."]])
 	if st in ["dawn", "free"]:
-		var d := who("dot" if s().ending == "returned" else "wick", "dot" if s().ending == "returned" else "wick", Vector3(60, .1, -5.4), PI / 2); d.talk_label = d.title; d.on_talk = morning; d.routine = [{p = Vector3(60, .1, -5.3), yaw = PI / 2, clip = "talk", dur = 9}, {p = Vector3(50, .1, -5.3), yaw = PI, clip = "peer", dur = 9}]
+		var d = who("dot" if s().ending == "returned" else "wick", "dot" if s().ending == "returned" else "wick", Vector3(60, .1, -5.4), PI / 2); d.talk_label = d.title; d.on_talk = morning; d.routine = [{p = Vector3(60, .1, -5.3), yaw = PI / 2, clip = "talk", dur = 9}, {p = Vector3(50, .1, -5.3), yaw = PI, clip = "peer", dur = 9}]
 func _phones() -> void:
 	for q: String in ["office_phone", "street_phone", "lot_phone", "a_phone", "b_phone", "c_phone"]: add(q, func() -> String: return "Answer" if ring_at == q else "Pick up the receiver", func() -> void: phone(q))
 func _things(st: String) -> void:
@@ -70,11 +70,11 @@ func _things(st: String) -> void:
 	add("b_up", "", Callable()).on = false; add("b_bedside", "Press play on the recorder", tape_replay, "", {cond = func() -> bool: return st == "nine" and not f("replay")})
 	add("office_wardrobe", func() -> String: return "Hang up the league coat" if s().equip == "leaguecoat" else "Wear the league coat", func() -> void: wear(), "", {cond = func() -> bool: return Game.has("leaguecoat")})
 	if st == "nine" and not f("coat_dead"):
-		var c := who("coat", "coat", Vector3(-10.6, 1.42, -17.7), PI / 2, "coat"); c.frozen = true; c.scripted = true; c.died.connect(func(_x: Fighter) -> void: Game.setf("coat_dead"); Game.s.points += 1; Game.tell("Skill point earned", "skill"); ui.hud.objective(obj()))
+		var c = who("coat", "coat", Vector3(-10.6, 1.42, -17.7), PI / 2, "coat"); c.frozen = true; c.scripted = true; c.died.connect(func(_x: Fighter) -> void: Game.setf("coat_dead"); Game.s.points += 1; Game.tell("Skill point earned", "skill"); ui.hud.objective(obj()))
 		if f("coat_awake"): _wake_coat()
 	if st in ["jubilee"]:
-		var w := who("watch", "watch", Vector3(-2, 1.0, 9.4), 0, "watch"); w.position.y = .15; w.routine = [{p = Vector3(-2, 0, 9.2), yaw = 0, clip = "peer", dur = 9}, {p = Vector3(22, .1, 5.4), yaw = 0, clip = "peer", dur = 7}, {p = Vector3(-24, .1, 5.4), yaw = 0, clip = "peer", dur = 7}]
-		var c := who("coat2", "coat", Vector3(58, .05, -8), 0, "coat"); c.routine = [{p = Vector3(60, 0, -8), dur = 4}, {p = Vector3(72, 0, -10), dur = 4, clip = "peer"}, {p = Vector3(66, 0, 5), dur = 4}]
+		var w = who("watch", "watch", Vector3(-2, 1.0, 9.4), 0, "watch"); w.position.y = .15; w.routine = [{p = Vector3(-2, 0, 9.2), yaw = 0, clip = "peer", dur = 9}, {p = Vector3(22, .1, 5.4), yaw = 0, clip = "peer", dur = 7}, {p = Vector3(-24, .1, 5.4), yaw = 0, clip = "peer", dur = 7}]
+		var c = who("coat2", "coat", Vector3(58, .05, -8), 0, "coat"); c.routine = [{p = Vector3(60, 0, -8), dur = 4}, {p = Vector3(72, 0, -10), dur = 4, clip = "peer"}, {p = Vector3(66, 0, 5), dur = 4}]
 	if st in ["dawn", "free"]: add("a_yard", "", Callable()).on = false
 func proof(i: String) -> void:
 	Game.give(i); var n := proofs(); Game.note({chair = "Mrs Vale rents three chairs every October. Two are for her. She never says who the third is for.", postcard = "The postcards in my old room are in my own handwriting. I don't remember writing them.", parcel = "Lester has a parcel for number nine that nobody will sign for. It was posted from the Address Office."}[i]); ui.hud.objective(obj())
@@ -103,7 +103,7 @@ func unshot() -> void:
 	if cam2.current: p.cam.current = true; p.model.visible = true
 ## first sight of Alma: the lanes stop for her name
 func _meet_alma() -> void:
-	talking = true; p.control = false; Game.setf("met_alma"); alma.frozen = true; var was := alma.mind; Engine.time_scale = .15; shot(alma, 2.0); await ui.introduce("alma"); Engine.time_scale = 1.0; unshot(); if not is_inside_tree() or alma == null or not is_instance_valid(alma): return
+	talking = true; p.control = false; Game.setf("met_alma"); alma.frozen = true; var was = alma.mind; Engine.time_scale = .15; shot(alma, 2.0); await ui.introduce("alma"); Engine.time_scale = 1.0; unshot(); if not is_inside_tree() or alma == null or not is_instance_valid(alma): return
 	alma.frozen = false; talking = false; p.control = true; if was == "chase": ui.hud.heat = 3
 func _hold(n: NPC) -> void:
 	talking = true; p.control = false; if n: n.frozen = false; n.scripted = true; n.set_meta("r", n.routine); n.routine = []; n.home = n.global_position; n.home_yaw = n.look_yaw(p.global_position); n.model.set_base("talk"); n.model.look = Vector2.ZERO; shot(n)
@@ -203,13 +203,13 @@ func _wake_coat() -> void:
 # ---------------------------------------------------------------- Contract 01
 func _jubilee() -> void:
 	if ended:
-		if s().ending != "fight": var a := who("alma", "alma", m("j_foul") if s().ending == "perform" else Vector3(72, .05, 2), 0); a.talk_label = "Alma Voss"; a.on_talk = func(x: NPC) -> void: await talk(x, [["Alma Voss", {perform = "Two of you, and neither one late. That's a league.", returned = "She kept the tickets. All that time. I had the lights on for the wrong people."}.get(s().ending, "")]])
+		if s().ending != "fight": var a = who("alma", "alma", m("j_foul") if s().ending == "perform" else Vector3(72, .05, 2), 0); a.talk_label = "Alma Voss"; a.on_talk = func(x: NPC) -> void: await talk(x, [["Alma Voss", {perform = "Two of you, and neither one late. That's a league.", returned = "She kept the tickets. All that time. I had the lights on for the wrong people."}.get(s().ending, "")]])
 		return
 	alma = who("alma", "bell", "j_alma", PI / 2, "alma"); alma.guard_zone = ["j_hall", "j_lobby", "j_bar", "j_shoe"]; alma.calm_group = "league"; ui.hud.boss = alma; alma.died.connect(func(_x: Fighter) -> void: finish("fight")); alma.on_white = _white; var A := [Vector3(98, 0, -7), Vector3(92, 0, -7), Vector3(87.4, 0, -2), Vector3(87.4, 0, 4), Vector3(92, 0, 7), Vector3(100, 0, 7)]; alma.routine = []; for i in A.size(): alma.routine.append({p = A[i], yaw = PI / 2 if i > 1 and i < 4 else -PI / 2, clip = "tend" if i % 2 else "", dur = 4.0})
 	if f("tape_heard"): alma.model.set_recipe(Cast.get_("alma"))
-	var w := who("wick", "wick", "j_wick", -PI / 2); w.talk_label = "Wick, scorekeeper"; w.on_talk = wick; w.routine = [{p = m("j_wick"), yaw = -PI / 2, clip = "write", dur = 30}]
-	var d := who("dot", "dot", "j_dot", PI / 2); d.talk_label = "Woman in a yellow raincoat"; d.on_talk = dot; d.routine = [{p = m("j_dot"), yaw = PI / 2, clip = "peer", dur = 10}, {p = m("j_dotgo"), yaw = PI / 2, dur = 8}]
-	for q: Array in [["pin1", [[107.4, -6], [107.4, 6], [107.4, 11]]], ["pin2", [[99, -10.6], [94, -10.2], [106, -10.4]]], ["pin3", [[90.4, -9.4], [84.2, -9.2], [87.5, -7]]]]: var n := who(q[0], "pin", Vector3(q[1][0][0], .05, q[1][0][1]), 0, "pin"); n.calm_group = "league"; for r: Array in q[1]: n.routine.append({p = Vector3(r[0], 0, r[1]), clip = ["peer", "tend", ""][randi() % 3], dur = randf_range(3, 6)})
+	var w = who("wick", "wick", "j_wick", -PI / 2); w.talk_label = "Wick, scorekeeper"; w.on_talk = wick; w.routine = [{p = m("j_wick"), yaw = -PI / 2, clip = "write", dur = 30}]
+	var d = who("dot", "dot", "j_dot", PI / 2); d.talk_label = "Woman in a yellow raincoat"; d.on_talk = dot; d.routine = [{p = m("j_dot"), yaw = PI / 2, clip = "peer", dur = 10}, {p = m("j_dotgo"), yaw = PI / 2, dur = 8}]
+	for q: Array in [["pin1", [[107.4, -6], [107.4, 6], [107.4, 11]]], ["pin2", [[99, -10.6], [94, -10.2], [106, -10.4]]], ["pin3", [[90.4, -9.4], [84.2, -9.2], [87.5, -7]]]]: var n = who(q[0], "pin", Vector3(q[1][0][0], .05, q[1][0][1]), 0, "pin"); n.calm_group = "league"; for r: Array in q[1]: n.routine.append({p = Vector3(r[0], 0, r[1]), clip = ["peer", "tend", ""][randi() % 3], dur = randf_range(3, 6)})
 	for i in 3: var tk: String = ["j_t1", "j_t2", "j_t3"][i]; add(tk, "Take the bus transfers", func() -> void: Game.setf(tk); Game.give("transfers"); ui.hud.objective(obj()); if Game.count("transfers") == 1: Game.note("Bus transfers, October 1991. Ten names, three bundles. They were printed and never handed out."), "sheet_paper", {once = true, s = 1.2, tint = "#f0c890", cond = func() -> bool: return not f(tk)})
 	add("j_coat", "Take a league coat", func() -> void: Game.give("leaguecoat"); wear(); hint("coat", "In the league coat the staff see the league. Don't fight, and don't be caught in the back rooms."), "", {once = true, cond = func() -> bool: return not Game.has("leaguecoat")}); add("j_tape", "Play the reel: A. VOSS, UNCUT", tape_alma, "tape_deck", {cond = func() -> bool: return not f("tape_heard")}); add("j_board", "Set the names on the mechanical board", board, "", {cond = func() -> bool: return Game.count("transfers") >= 3 and bus_t < 0 and not ended, r = 2.2})
 	add("j_breaker", func() -> String: return "Reset the breaker" if not power else "Cut the lights", breaker, "", {r = 1.9, cond = func() -> bool: return not (power and bus_t >= 0)}); add("j_foul", "Bowl", bowl, "ball", {r = 1.6, dy = .82, s = 1.0, cond = func() -> bool: return f("signed") and not ended and p.state == "move"}); add("j_desk", "Take the lane wrench", func() -> void: Game.give("wrench"), "w_wrench", {once = true, pitch = 90, cond = func() -> bool: return not Game.has("wrench")}); add("j_pin2", "Take a league pin", func() -> void: Game.give("pin"), "w_pin", {once = true, cond = func() -> bool: return not Game.has("pin")})

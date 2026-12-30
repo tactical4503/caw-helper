@@ -16,6 +16,13 @@ static var WEAPONS := _arms()
 static func _arms() -> Dictionary: var d := OFFICE.duplicate(true); d.merge(TRICKS.duplicate(true)); return d
 const OFFICE := {ruler = {mesh = "w_ruler", dmg = 1.0, post = 1.0, rng = 1.9, spd = 1.0, arc = 65.0, noise = 7.0}, folding = {mesh = "w_folding2", dmg = .95, post = 1.1, rng = 2.7, spd = .8, arc = 55.0, noise = 7.0}, pin = {mesh = "w_pin", dmg = .85, post = 1.6, rng = 1.55, spd = .95, arc = 70.0, noise = 10.0}, shears = {mesh = "w_shears", dmg = 1.25, post = .55, rng = 1.5, spd = 1.25, arc = 55.0, noise = 4.0}, wrench = {mesh = "w_wrench", dmg = 1.3, post = 1.4, rng = 1.6, spd = .78, arc = 60.0, noise = 10.0}}
 const TRICKS := {knife = {mesh = "w_knife", dmg = 1.0, post = .45, rng = 1.35, spd = 1.4, arc = 50.0, noise = 3.0, surprise = 2.0}, hammer = {mesh = "w_hammer", dmg = 1.1, post = 1.25, rng = 1.45, spd = .92, arc = 55.0, noise = 9.0, shell = 2.0}, bat = {mesh = "w_bat", dmg = 1.05, post = 1.35, rng = 2.1, spd = .85, arc = 80.0, noise = 9.0, throw = 7.0}, hatchet = {mesh = "w_hatchet", dmg = 1.45, post = 1.0, rng = 1.5, spd = .82, arc = 50.0, noise = 8.0, cleave = true}, umbrella = {mesh = "w_umbrella", dmg = .75, post = .9, rng = 2.4, spd = 1.05, arc = 35.0, noise = 5.0, guard = .35}, potlid = {mesh = "w_potlid", dmg = .6, post = 1.5, rng = 1.3, spd = 1.05, arc = 75.0, noise = 12.0, guard = .55, parry = 2.0}}
+## Fittings: one on each weapon, made at a bench you own. Each changes what the weapon does, not what colour it is.
+const FITS := {
+	felt = {n = "Felt wrap", c = 2, d = "Hardly makes a sound. Fights stay private.", k = {noise = .25, post = .92}}, handle = {n = "Broom handle", c = 3, d = "Half a metre longer, and slower for it.", k = {rng = .5, spd = .88}},
+	lead = {n = "Curtain lead", c = 3, d = "Breaks balance far sooner. Slower.", k = {post = 1.45, spd = .88}}, mirror = {n = "Mirror strip", c = 4, d = "The moment for a perfect parry is much longer.", k = {parry = 1.7}},
+	hook = {n = "Coat hook", c = 4, d = "The last swing of three drags them to you.", k = {pull = 1.0}}, glass = {n = "Bottle glass", c = 4, d = "Leaves a cut that goes on costing them for six seconds.", k = {bleed = 14.0, post = .9}},
+	bell = {n = "Bicycle bell", c = 3, d = "Every third swing rings: anyone near stops to listen, for a moment.", k = {ring = 1.0, noise = 1.6}}, cork = {n = "Bath cork", c = 2, d = "Blocking costs half the breath.", k = {guard = .5}},
+	tin = {n = "Tin opener", c = 4, d = "Masks come open: things wearing one feel it twice.", k = {shell = 2.0, dmg = .92}}, ribbon = {n = "Prize ribbon", c = 3, d = "Landing a blow gives you some breath back.", k = {breath = 9.0}}}
 const RANGED := {fork = {mesh = "w_fork", ammo = ""}, nailer = {mesh = "w_nailer", ammo = "nails"}, flare = {mesh = "w_flare", ammo = "flares"}, camera = {mesh = "w_camera", ammo = "film"}, remote = {mesh = "w_remote", ammo = ""}}
 const TUNINGS := ["blue", "brass", "white"]
 const TUNE_COL := {blue = "#6a8cff", brass = "#e0a040", white = "#efe8e0"}
@@ -39,8 +46,13 @@ func tell(t: String, kind := "note") -> void: notice.emit("item" if ITEMS.has(ki
 func take(i: String, n := 1) -> bool:
 	if count(i) < n: return false
 	s.items[i] = count(i) - n; changed.emit(); return true
+## a weapon as it is now: the thing itself and whatever has been done to it
+func arm(k: String) -> Dictionary:
+	var f: String = (s.get("fit", {}) as Dictionary).get(k, ""); if not FITS.has(f): return WEAPONS[k]
+	var w: Dictionary = WEAPONS[k].duplicate(); for q: String in FITS[f].k: w[q] = float(w.get(q, 1.0)) * FITS[f].k[q] if q in ["dmg", "post", "spd", "noise", "guard", "parry"] else maxf(float(w.get(q, 0.0)), FITS[f].k[q]) if q != "rng" else w.rng + FITS[f].k[q]
+	return w
 func kept(k: String) -> bool: return s.keep.has(k) and has(k)
-func mod(k: String, base := 1.0) -> float: return float(s.mods.get(k, base))
+func mod(k: String, base := 1.0) -> float: return float(s.mods.get(k, base)) * (Kinds.m(k) if not s.recipe.is_empty() else 1.0)
 func learn(k: String) -> bool:
 	if s.laws.has(k): return false
 	s.laws.append(k); s.law = k; tell("Borrowed law: " + Laws.D[k].n, "receiver"); Sfx.play("skill"); changed.emit(); return true
@@ -56,6 +68,7 @@ func deed(t: String) -> void: if not s.deeds.has(t): s.deeds.append(t)
 func witness(name: String, act: String) -> void:
 	var tr = Recipe.traits(s.recipe); if s.equip == "leaguecoat": tr = ["a Jubilee league coat", "somebody from the Thursday league"]
 	var t: String = tr[randi() % mini(3, tr.size())] if tr.size() else "nobody I'd know again"
+	if player and is_instance_valid(player) and player.laws.own.passing(): t = "nobody but %s" % player.laws.own.face_of; if Kinds.has("everybody"): tell("%s will have some explaining to do" % player.laws.own.face_of, "witness"); return
 	for w: Dictionary in s.witnesses: if w.who == name and w.act == act: return
 	s.witnesses.append({who = name, act = act, look = t}); s.sightings[t] = int(s.sightings.get(t, 0)) + 1; tell(name + " saw you", "witness"); changed.emit()
 func legend() -> String:

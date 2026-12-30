@@ -25,7 +25,7 @@ func setup() -> void:
 func _spot(q: Dictionary, k: String, off: Vector3) -> Vector3:
 	var a: Vector3 = town.level.mark(q[k]); return a + (off if q.get("add", false) else Vector3.ZERO)
 func _den(id: String) -> void:
-	var q: Dictionary = D[id]; var S := st(); made.append(S.add(_spot(q, "bed", Vector3(.9, 0, .5)), "Sleep", func() -> void: sleep_menu(id), "trunk" if q.get("add", false) else "", {s = .9})); made.append(S.add(_spot(q, "robe", Vector3(-.9, 0, .6)), "Change your look", func() -> void: S.ui.creator())); made.append(S.add(_spot(q, "book", Vector3(-.2, .0, -.8)) + Vector3.UP * (.0 if q.get("add", false) else .0), "The house book", func() -> void: S.ui.den_page(id), "crate" if q.get("add", false) else "", {s = .6}))
+	var q: Dictionary = D[id]; var S := st(); made.append(S.add(_spot(q, "robe", Vector3(1.1, 0, -.9)), "Work on what you carry", func() -> void: S.ui.bench(), "crate", {s = .7})); made.append(S.add(_spot(q, "bed", Vector3(.9, 0, .5)), "Sleep", func() -> void: sleep_menu(id), "trunk" if q.get("add", false) else "", {s = .9})); made.append(S.add(_spot(q, "robe", Vector3(-.9, 0, .6)), "Change your look", func() -> void: S.ui.creator())); made.append(S.add(_spot(q, "book", Vector3(-.2, .0, -.8)) + Vector3.UP * (.0 if q.get("add", false) else .0), "The house book", func() -> void: S.ui.den_page(id), "crate" if q.get("add", false) else "", {s = .6}))
 	for i in (h(id).items as Array).size(): _item(id, h(id).items[i])
 func _item(id: String, q: Dictionary) -> void:
 	var L := town.level; var n := StaticBody3D.new(); n.collision_layer = 1; n.collision_mask = 0; var c: Dictionary = DECOR[q.k]; var m := Dyn.new(c.m); m.zone = D[id].zone; n.add_child(m); var bb := m.mesh.get_aabb(); var cs := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = bb.size.max(Vector3.ONE * .1); cs.shape = b; cs.position = bb.get_center(); n.add_child(cs); L.add_child(n); n.position = Vector3(q.p[0], q.p[1], q.p[2]); n.rotation.y = q.p[3]; made.append(n)
@@ -61,9 +61,9 @@ func begin(id: String, k: String) -> void:
 	g_id = k; g_den = id; ghost = Dyn.new(DECOR[k].m); ghost.zone = D[id].zone; town.level.add_child(ghost); g_yaw = town.p.facing + PI; town.p.control = true; st().ui.hint("Walk to where the %s goes. %s sets it down, %s and %s turn it, %s puts it back." % [(DECOR[k].n as String).to_lower(), Cfg.label("interact"), Cfg.label("peek"), Cfg.label("shoulder"), Cfg.label("crouch")])
 func _physics_process(d: float) -> void:
 	if ghost == null or not is_instance_valid(ghost): return
-	var p := town.p; var at := p.global_position + Vector3(-sin(p.yaw), 0, -cos(p.yaw)) * 1.5; if Input.is_action_pressed("peek"): g_yaw += d * 2
+	var p = town.p; var at = p.global_position + Vector3(-sin(p.yaw), 0, -cos(p.yaw)) * 1.5; if Input.is_action_pressed("peek"): g_yaw += d * 2
 	if Input.is_action_pressed("shoulder"): g_yaw -= d * 2
-	var y := p._down(at, p.global_position.y); if not is_nan(y): at.y = y
+	var y = p._down(at, p.global_position.y); if not is_nan(y): at.y = y
 	ghost.global_position = at; ghost.rotation.y = g_yaw; var bb := ghost.mesh.get_aabb(); var b := BoxShape3D.new(); b.size = (bb.size * .9).max(Vector3.ONE * .05); var q := PhysicsShapeQueryParameters3D.new(); q.shape = b; q.transform = Transform3D(Basis(Vector3.UP, g_yaw), at + Vector3.UP * .06 + bb.get_center().rotated(Vector3.UP, g_yaw)); q.collision_mask = 1
 	g_ok = not is_nan(y) and absf(y - p.global_position.y) < .5 and town.level.zone_at(at) == D[g_den].zone and p.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty(); ghost.glow(1.0 if g_ok else 0.0); ghost.visible = g_ok or Engine.get_physics_frames() % 20 < 12
 	if Input.is_action_just_pressed("crouch"): cancel()

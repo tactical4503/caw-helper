@@ -10,9 +10,9 @@ func apply_look() -> void:
 	if Game.s.mods.has("heads") or Game.s.mods.has("small"): r = r.duplicate(true); if Game.s.mods.has("heads"): r.body.head = 2.6
 	if Game.s.mods.has("small"): r.body.height = -1.0
 	if Game.s.equip == "leaguecoat": r = r.duplicate(true); r.slots.outer = Recipe.part("jacket", "#8a1f2b", "#e8d8b0", "patent", {fit = .1}); r.slots.badge = Recipe.part("badge_pin", "#e8d8b0"); r.slots.erase("back")
-	model.set_recipe(r); set_weapon(Game.s.weapon); var bx := model.bounds(); bulk = clampf(maxf(maxf(bx.end.x, -bx.position.x) - .5, (bx.end.y - 2.0) * .6), 0.0, .7)
+	Kinds.sync(); model.set_recipe(r); set_weapon(Game.s.weapon); var bx := model.bounds(); bulk = clampf(maxf(maxf(bx.end.x, -bx.position.x) - .5, (bx.end.y - 2.0) * .6), 0.0, .7)
 func set_weapon(w: String) -> void:
-	Game.s.weapon = w; parry_win = .17 * Game.WEAPONS[w].get("parry", 1.0); guard_cost = Game.WEAPONS[w].get("guard", 1.0); if model.joints.size(): model.set_held(Game.WEAPONS[w].mesh if not aiming else Game.RANGED[Game.s.ranged].mesh, false, {c1 = Game.TUNE_COL[Game.s.tuning]})
+	Game.s.weapon = w; parry_win = .17 * Game.arm(w).get("parry", 1.0); guard_cost = Game.arm(w).get("guard", 1.0); if model.joints.size(): model.set_held(Game.WEAPONS[w].mesh if not aiming else Game.RANGED[Game.s.ranged].mesh, false, {c1 = Game.TUNE_COL[Game.s.tuning]})
 func place(p: Vector3, y: float) -> void: global_position = p; yaw = y; facing = y; model.rotation.y = y; velocity = Vector3.ZERO; reset_physics_interpolation(); _dist = .5
 # ---- input layer: real devices or the test bot, same code path
 func pressed(a: String) -> bool: return bot.get(a, 0) == 2 if not bot.is_empty() else Input.is_action_just_pressed(a)
@@ -35,12 +35,14 @@ func _exposure() -> float:
 	var e = LightField.exposure(global_position + Vector3.UP, zone); if crouching: e *= .62
 	if zone == "out" and crouching and level: for h: Array in level.hides: if h[1] == "out" and h[0].distance_to(global_position) < 1.5: e *= .25; break
 	if e < .45 and Game.kept("nightlight"): e *= .65
-	if laws and laws.shadow_t > 0: return .03
-	return clampf(e + (.18 if sprinting else 0.0), .04, 1)
+	if laws and (laws.shadow_t > 0 or laws.own.unseen()): return .03
+	return clampf(e * Kinds.m("expo") + (.18 if sprinting else 0.0), .04, 1)
 func _drive(d: float) -> void:
 	for a in ["light", "jump", "block"]: if pressed(a): buf = a; buf_t = .14
 	buf_t -= d; if buf_t <= 0: buf = ""
-	if pressed("crouch"): _crouch(not crouching)
+	if pressed("crouch"):
+		if sprinting and is_on_floor() and stam > 8: _slide()
+		elif state != "slide" or st > .25: _crouch(not crouching)
 	if Cfg.v.crouch_hold and not held("crouch") and crouching: _crouch(false)
 	if pressed("shoulder"): side = -side
 	if pressed("lock"): _toggle_lock()
@@ -49,7 +51,7 @@ func _drive(d: float) -> void:
 	if pressed("gear") and (not dpad or aiming): _cycle_gear()
 	if pressed("law") and not (dpad and aiming): _cycle_law()
 	if pressed("tuning") and Game.has("fork") and Game.s.ranged == "fork" and (not dpad or aiming): Game.s.tuning = Game.TUNINGS[(Game.TUNINGS.find(Game.s.tuning) + 1) % 3]; set_weapon(Game.s.weapon); Sfx.play("tune_" + Game.s.tuning); Game.changed.emit()
-	if pressed("mint") and state == "move" and hp < max_hp and Game.take("mints"): hp = minf(hp + 45, max_hp); model.play("use"); set_state("use"); Sfx.play("mint")
+	if pressed("mint") and state == "move" and hp < max_hp and Game.take("mints"): hp = minf(hp + 45 * Kinds.m("heal"), max_hp); model.play("use"); set_state("use"); Sfx.play("mint")
 	if pressed("coin") and state == "move": _coin()
 	if pressed("ability"): laws.cast(Game.s.law)
 	lean = lerpf(lean, (side if held("peek") and state == "move" else 0.0), d * 9); model.lean = lean
@@ -66,6 +68,7 @@ func _drive(d: float) -> void:
 		"move":
 			if sprinting and crouching: _crouch(false)
 			var sp := 5.7 if sprinting else (1.75 if crouching else (1.5 if held("walk") or aiming else 3.5)); if blocking: sp = 1.7
+			sp *= Kinds.m("speed")
 			target = wish * sp; if sprinting: spend(9 * d); stam_wait = .35
 			if _blk and not aiming:
 				if not blocking: blocking = true; guard_time = 0.0; model.play("block")
@@ -98,6 +101,15 @@ func _drive(d: float) -> void:
 		"use", "throw": target = wish * 1.2; if st > .45: set_state("move")
 		"shoot": if st > .26: set_state("move")
 		"mantle": _mantling(d); return
+		"leap":
+			var lt = laws.own.on("light"); target = wish * 5.0 if lt else mant.v; acc = 9.0 if lt else 3.0
+			if st > .12 and is_on_floor(): set_state("move"); model.stop(); Sfx.play("mantle", global_position, -6); Game.make_noise(global_position, 6.0 if not laws.own.on("light") else 1.5, "step", self)
+			elif laws.own.on("light") and Kinds.has("entity") and not laws.own.kicked and pressed("jump") and st > .2: laws.own.kicked = true; velocity.y = 5.0; Fx.burst(get_parent(), global_position, "#c8e8f0", 12)
+			elif buf == "jump" and st > .15 and _ledge(): buf = ""; return
+		"slide":
+			target = mant.dir * lerpf(7.4, 2.2, clampf(st / .7, 0, 1)); acc = 60; if st > .7 or get_real_velocity().length() < .6 and st > .15: set_state("move"); model.stop()
+		"limp":
+			target = wish * .7 if Kinds.has("marionette") else Vector3.ZERO; if st > .5 and ((mag > .4 and not Kinds.has("marionette")) or pressed("jump") or pressed("light") or pressed("interact")): set_state("move"); model.stop(); buf = ""
 	velocity.x = move_toward(velocity.x, target.x, acc * d); velocity.z = move_toward(velocity.z, target.z, acc * d); gravity(d); move_and_slide()
 	var hv := Vector2(velocity.x, velocity.z); model.speed = hv.length() if get_real_velocity().length() > .15 else 0.0; model.crouch = 1.0 if crouching else 0.0; var lv := velocity.rotated(Vector3.UP, -facing); model.move = Vector2(lv.x, -lv.z); model.look = Vector2(rad_to_deg(pitch) * (.8 if aiming else .35), clampf(rad_to_deg(wrapf(yaw - facing, -PI, PI)), -60, 60) if not aiming else 0.0)
 	if global_position.y < -12: place(Vector3(global_position.x, .5, -8), yaw)
@@ -106,17 +118,25 @@ func _crouch(on: bool) -> void:
 	crouching = on; shape.height = .92 if on else 1.65; cs.position.y = .47 if on else .84; Sfx.play("cloth", chest(), -10)
 func test_ceiling() -> bool: return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3(0, .5, 0), global_position + Vector3(0, 1.7, 0), 1)).is_empty()
 func _actions(_d: float) -> void:
-	if laws.shadow_t > 0 and buf != "jump": return
+	if (laws.shadow_t > 0 or laws.own.on("vow")) and buf != "jump": return
 	if buf == "light" and stam > 4: chain = 0; _light(); return
 	if pressed("heavy") and stam > 10: set_state("charge"); charge = 0; charging = true; model.play("charge"); blocking = false; return
-	if buf == "jump": buf = ""; if not _try_mantle(): var v := stick(); _dodge(Vector3(v.x, 0, v.y).rotated(Vector3.UP, yaw), v.length())
-func _w() -> Dictionary: return Game.WEAPONS[Game.s.weapon]
+	if buf == "jump": buf = ""; if not _try_mantle() and not _leap(): var v := stick(); _dodge(Vector3(v.x, 0, v.y).rotated(Vector3.UP, yaw), v.length())
+## off a run, a jump is a jump: far enough for a ditch, a gap in a fence or the space between two porches
+func _leap() -> bool:
+	var lt = laws.own.on("light"); if not is_on_floor() or not (sprinting or lt): return false
+	var v := stick(); var w := Vector3(v.x, 0, v.y).rotated(Vector3.UP, yaw); if stam < 8: return false
+	spend(12); _crouch(false); mant = {v = w * (6.2 if not lt else 5.0)}; velocity.y = 5.4 if not lt else 7.4; velocity.x = mant.v.x; velocity.z = mant.v.z; set_state("leap"); model.play("leap"); Sfx.play("dodge", chest(), -6); return true
+func _slide() -> void: spend(10); _crouch(true); mant = {dir = fwd()}; set_state("slide"); model.play("slide"); Sfx.play("cloth", chest(), 0, .7); Game.make_noise(global_position, 4, "step", self)
+func gravity(d: float) -> void: velocity.y = -.5 if is_on_floor() and velocity.y <= 0 else maxf(velocity.y - GRAV * Game.mod("grav") * laws.own.grav * d, -1.6 if laws.own.on("light") else -40.0)
+func spend(x: float) -> void: super(x * Kinds.m("breath"))
+func _w() -> Dictionary: return Game.arm(Game.s.weapon)
 func _light() -> void:
 	buf = ""; if stam < 4: return
-	var w := _w(); chain += 1; spend(12); var i := chain; begin_attack({arm = w, last = i == 3, clip = "light%d" % i, rate = w.spd, t0 = [.13, .13, .17][i - 1], t1 = [.23, .23, .26][i - 1], rng = w.rng, arc = w.arc, dmg = [12, 12, 17][i - 1] * w.dmg, post = [9, 9, 16][i - 1] * w.post * _force(), step = [1.6, 1.6, 2.4][i - 1]}); blocking = false
-func _force() -> float: return 1.0 + .05 * Game.skill("force")
+	var w := _w(); chain += 1; spend(12); var i := chain; begin_attack({arm = w, last = i == 3, clip = "light%d" % i, rate = w.spd, t0 = [.13, .13, .17][i - 1], t1 = [.23, .23, .26][i - 1], rng = w.rng, arc = w.arc, dmg = [12, 12, 17][i - 1] * w.dmg * Kinds.m("dmg"), post = [9, 9, 16][i - 1] * w.post * _force(), step = [1.6, 1.6, 2.4][i - 1]}); blocking = false
+func _force() -> float: return Kinds.m("post") + .05 * Game.skill("force")
 func _heavy() -> void:
-	charging = false; var w := _w(); spend(28); var rip := guard_hit < .45 + charge; var k := (1.0 + .7 * charge) * (1.0 if stam > 0 else .7); begin_attack({arm = w, last = true, unblock = w.get("cleave", false), clip = "heavy", rate = w.spd, t0 = .13, t1 = .26, rng = w.rng + .2, arc = w.arc + 10, dmg = 26 * w.dmg * k, post = 26 * w.post * k * _force() * (2.0 if rip else 1.0), step = 3.0, heavy = true}); charge = 0
+	charging = false; var w := _w(); spend(28); var rip := guard_hit < .45 + charge; var k := (1.0 + .7 * charge) * (1.0 if stam > 0 else .7); begin_attack({arm = w, last = true, unblock = w.get("cleave", false), clip = "heavy", rate = w.spd, t0 = .13, t1 = .26, rng = w.rng + .2, arc = w.arc + 10, dmg = 26 * w.dmg * k * Kinds.m("dmg"), post = 26 * w.post * k * _force() * (2.0 if rip else 1.0), step = 3.0, heavy = true}); charge = 0
 func _dodge(w: Vector3, mag: float) -> void:
 	buf = ""; if stam < 6: return
 	spend(22); set_state("dodge"); iframe = .3; mant = {dir = (w.normalized() if mag > .2 else -fwd())}; model.play("dodge"); Sfx.play("dodge", chest(), -6); if lock == null and mag > .2: facing = atan2(-w.x, -w.z)
@@ -128,19 +148,28 @@ func _best() -> Fighter:
 		if f.dead or not f.get("hostile"): continue
 		var v := f.global_position - global_position; v.y = 0; if v.length() < bd and absf(wrapf(look_yaw(f.global_position) - yaw, -PI, PI)) < 1.5: bd = v.length(); b = f
 	return b
-func on_swing() -> void: Game.make_noise(global_position, 3.0, "swing", self)
+func on_swing() -> void: if not laws.own.silent(): Game.make_noise(global_position, 3.0, "swing", self)
 func on_land(f: Fighter, r: String) -> void:
 	if atk.get("last", false) and atk.arm.has("throw") and r in ["hit", "break"]: f.velocity = fwd() * atk.arm.throw * (1.0 if f.get("kind") != "alma" else .2); f.move_and_slide()
-	Game.stop(.07 if atk.get("heavy", false) else .04); shake = maxf(shake, .5 if atk.get("heavy", false) else .25); Game.make_noise(global_position, _w().noise, "fight", self); Fx.burst(get_parent(), f.chest(), "#e8c890" if r == "hit" else "#c0d0e0", 9)
+	if r in ["hit", "break"]: _fitted(f)
+	Game.stop(.07 if atk.get("heavy", false) else .04); shake = maxf(shake, .5 if atk.get("heavy", false) else .25); if not laws.own.silent(): Game.make_noise(global_position, _w().noise, "fight", self)
+	Fx.burst(get_parent(), f.chest(), "#e8c890" if r == "hit" else "#c0d0e0", 9)
 func receive(h: Dictionary) -> String:
 	if not control and state != "dead": return "none"
-	if laws.returned(h): return "none"
+	if laws.returned(h) or laws.own.harm(h): return "none"
 	if h.from is NPC and h.from.duel: h.dmg = minf(h.dmg, maxf(hp - 1.0, 0)) # nobody dies of an argument
 	h.dmg *= (1.0 - .5 * Cfg.v.assist) * Game.mod("harm"); var r := super(h); if r in ["hit", "kill", "break"]: shake = 1.0; tint_hurt = 1.0; charging = false; Game.stop(.05); lean = 0; Fx.burst(get_parent(), chest(), "#c84030", 10)
 	elif r == "parry": if Game.kept("shavemirror") and h.from is Fighter: h.from._stagger(1.6)
 	if r == "parry": Game.stop(.1); shake = .4; stam = minf(stam + 25, max_stam); Fx.burst(get_parent(), chest() + fwd() * .5, "#fff0c0", 14)
 	elif r == "block": shake = .4; Fx.burst(get_parent(), chest() + fwd() * .5, "#c0c8d0", 6)
 	return r
+## what the fitting on the weapon does when a blow lands
+func _fitted(f: Fighter) -> void:
+	var a: Dictionary = atk.get("arm", {}); if a.has("breath"): stam = minf(stam + a.breath, max_stam)
+	if a.has("bleed") and f is NPC: f.set_meta("bleed", a.bleed)
+	if a.has("pull") and atk.get("last", false) and f.get("kind") != "alma": var v := global_position + fwd() * 1.0 - f.global_position; v.y = 0; f.move_and_collide(v); f.posture_hit(14, false)
+	if a.has("ring") and atk.get("last", false): Sfx.play("bell_toll", chest(), -6, 2.2); Fx.ring(get_parent(), global_position, "#e8c878", 6); for n: NPC in laws.foes(6.0): if n != f and n.kind != "alma" and n.state == "move": n.held_t = 1.1; n.set_state("held"); n.model.stop()
+func can_flinch(_h: Dictionary) -> bool: return not (laws.own.on("wound") and Kinds.has("construct"))
 func _toggle_lock() -> void:
 	if lock: lock = null; return
 	var best := 99.0
@@ -240,8 +269,8 @@ func _mantling(_d: float) -> void:
 	var u := clampf(st / .55, 0, 1); var y: float = lerpf(mant.a.y, mant.top + .05, minf(u * 1.8, 1)) if u < .6 else lerpf(mant.top + .05, mant.b.y, (u - .6) / .4); var h: Vector3 = (mant.a as Vector3).lerp(mant.b, smoothstep(.3, 1.0, u)); global_position = Vector3(h.x, y, h.z); velocity = Vector3.ZERO
 	if u >= 1: set_state("move"); global_position = mant.b
 func _step(k: float) -> void:
-	if level == null or laws.shadow_t > 0: return
-	var sf = level.surface_at(global_position); var m: float = {carpet = .45, grass = .55, lino = .85, wood = 1.0, concrete = .9, asphalt = .8, gravel = 1.2}.get(sf, .8); var r := (1.5 if crouching else (3.0 if k < .35 else (6.5 if not sprinting else 11.0))) * m; last_step_r = r; Sfx.play("step_" + sf, global_position, lerpf(-22, -5, clampf(r / 9, 0, 1))); Game.make_noise(global_position, r, "step", self)
+	if level == null or laws.shadow_t > 0 or laws.own.silent(): return
+	var sf = level.surface_at(global_position); var m: float = {carpet = .45, grass = .55, lino = .85, wood = 1.0, concrete = .9, asphalt = .8, gravel = 1.2}.get(sf, .8); var r = (1.5 if crouching else (3.0 if k < .35 else (6.5 if not sprinting else 11.0))) * m * Kinds.m("noise"); last_step_r = r; Sfx.play("step_" + sf, global_position, lerpf(-22, -5, clampf(r / 9, 0, 1))); Game.make_noise(global_position, r, "step", self)
 ## after a few quiet seconds the look's Personality shows: its idle plays until anything happens
 func _idle(d: float, busy: bool) -> void: still = 0.0 if busy else still + d; model.set_base(CharacterModel.IDLES.get(Game.s.recipe.get("persona", {}).get("nature", "plain"), "") if still > 3.0 else "")
 # ---- camera

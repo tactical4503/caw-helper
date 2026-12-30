@@ -7,7 +7,7 @@ func _ready() -> void:
 func _physics_process(d: float) -> void:
 	t -= d; m.scale = Vector3.ONE * (1.0 + .5 * absf(sin(t * 31))); if int(t * 8) != int((t + d) * 8): Fx.burst(get_parent(), global_position + Vector3.UP * .1, "#ff8050", 2)
 	for f: NPC in get_tree().get_nodes_in_group("foe"):
-		var v := f.global_position - global_position; v.y = 0
+		var v = f.global_position - global_position; v.y = 0
 		if f.dead or f.kind == "alma" or v.length() > 3.2 or not Recipe.has_mask(f.model.recipe): continue
 		f.velocity += v.normalized() * 34 * d; f.susp = minf(f.susp, .8)
 	if t <= 0: queue_free()

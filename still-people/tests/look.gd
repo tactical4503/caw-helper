@@ -4,7 +4,7 @@ var cam: Camera3D; var tw: Town
 func aim_at(at: Vector3, from: Vector3, n: String, fov := 50.0) -> void: p.cam_free = true; p.cam.fov = fov; p.cam.look_at_from_position(from, at); await get_tree().physics_frame; await secs(.1); await shot(n)
 func inside(n: NPC) -> Vector3: # a spot in the same room, high up, toward the middle
 	for r: Array in main.level.rects: if r[0] == n.zone and n.global_position.x > r[1] and n.global_position.x < r[2] and n.global_position.z > r[3] and n.global_position.z < r[4]:
-		var g := n.global_position; return Vector3(r[1] + .35 if g.x > (r[1] + r[2]) / 2 else r[2] - .35, g.y + 1.5, r[3] + .35 if g.z > (r[3] + r[4]) / 2 else r[4] - .35)
+		var g = n.global_position; return Vector3(r[1] + .35 if g.x > (r[1] + r[2]) / 2 else r[2] - .35, g.y + 1.5, r[3] + .35 if g.z > (r[3] + r[4]) / 2 else r[4] - .35)
 	return n.global_position + Vector3(1.5, 1.4, 1.5)
 func _ready() -> void:
 	await boot(); ui = main.ui; ui.auto = true; Game.slot = 1; Game.erase(1); Game.s = Game.fresh(); Game.s.recipe = Recipe.presets()["Second Shift"]; await main.new_game(); p = main.player; st = main.story; p.bot = {stick = Vector2.ZERO}
@@ -13,9 +13,9 @@ func _ready() -> void:
 	for w: String in Game.TRICKS.keys() + ["nailer", "flare", "camera", "remote"]:
 		Game.give(w); if Game.RANGED.has(w): Game.s.ranged = w; Game.s.weapon = "ruler"; p.set_weapon("ruler"); p.bot = {stick = Vector2.ZERO, aim = 1}
 		else: p.set_weapon(w)
-		await secs(.4); var h := p.model.hand_pos(); await aim_at(h, h + Vector3(.5, .25, -1.0) if not Game.RANGED.has(w) else h + Vector3(1.0, .2, -.35), "w_" + w, 40)
+		await secs(.4); var h = p.model.hand_pos(); await aim_at(h, h + Vector3(.5, .25, -1.0) if not Game.RANGED.has(w) else h + Vector3(1.0, .2, -.35), "w_" + w, 40)
 	p.bot = {stick = Vector2.ZERO}; p.cam_free = false
-	var H := tw.den.h("court"); H.items.clear(); p.place(m("k_c3_sit") + Vector3(0, .1, 0), 0); await secs(.3); var z := "k_c3"; var R: Array = main.level.rects.filter(func(q: Array) -> bool: return q[0] == z)[0]; var fy := p.global_position.y; var i := 0
+	var H := tw.den.h("court"); H.items.clear(); p.place(m("k_c3_sit") + Vector3(0, .1, 0), 0); await secs(.3); var z := "k_c3"; var R: Array = main.level.rects.filter(func(q: Array) -> bool: return q[0] == z)[0]; var fy = p.global_position.y; var i := 0
 	for k: String in ["hook", "mannequin", "tv_set", "grand_clock", "trunk", "rocker"]:
 		var at := Vector3(lerpf(R[1] + .6, R[2] - .6, (i % 3) / 2.0), fy, lerpf(R[3] + .7, R[4] - .9, i / 3)); var it := {k = k, p = [at.x, at.y, at.z, PI]}; if k in ["hook", "mannequin"]: it.look = Game.s.recipe.duplicate(true)
 		H.items.append(it); i += 1

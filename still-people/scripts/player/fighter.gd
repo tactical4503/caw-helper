@@ -17,7 +17,7 @@ func clear_to(p: Vector3, from: Variant = null, mask := 3) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(from if from != null else eye(), p, mask); return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 func tick(d: float) -> void:
 	st += d; iframe = maxf(iframe - d, 0); guard_hit += d; guard_time = guard_time + d if blocking else 0.0; stam_wait -= d; post_wait -= d
-	if stam_wait <= 0: stam = minf(stam + 24 * d, max_stam)
+	if stam_wait <= 0: stam = minf(stam + 24 * d * (Kinds.m("regen") if team == "kit" else 1.0), max_stam)
 	if post_wait <= 0: posture = maxf(posture - 14 * d, 0)
 func spend(x: float) -> void: stam = maxf(stam - x, 0); stam_wait = .55
 func begin_attack(a: Dictionary) -> void: atk = a; hit_set = []; set_state("attack"); model.play(a.clip, a.get("rate", 1.0))

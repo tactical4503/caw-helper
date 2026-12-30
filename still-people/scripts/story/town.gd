@@ -77,7 +77,7 @@ func _people(now := false) -> void:
 		if L.is_empty():
 			if n and (p.global_position.distance_to(n.global_position) > 20 or not p.clear_to(n.chest())): _gone(id)
 			slots[id] = key; continue
-		var at: Vector3 = level.mark(L[0][0]); var q := p.global_position.distance_to(n.global_position if n else at)
+		var at: Vector3 = level.mark(L[0][0]); var q = p.global_position.distance_to(n.global_position if n else at)
 		if n and q > 62: _gone(id); n = null
 		if n == null:
 			slots[id] = key; if q > 46 or (not now and q < 24 and p.clear_to(at + Vector3.UP)): continue
@@ -128,7 +128,7 @@ func _begin(e: String) -> void:
 		"sale": _sale()
 		"brown":
 			mem().blackout = true; LightField.set_group("porch", false); LightField.set_group("street", false); Sfx.play("breaker", null, 2); level.rebake(level.kits.keys().filter(func(k: String) -> bool: return level.kits[k].zone == "out" and level._far(k, p.global_position) < 60)); _windows(); Game.tell("Every light on Orchard Street has gone out", "warn")
-			st.add("s_bench", "Throw the street breaker", func() -> void: _relight(), "", {r = 1.9, cond = func() -> bool: return ev == "brown"}); var m := st.who("meter", "coat", "swing", 0.0, "coat"); m.title = "Meter Reader"; m.routine = [{p = level.mark("swing"), dur = 5, clip = "peer"}, {p = level.mark("pool"), dur = 5, clip = "peer"}, {p = level.mark("s_yard"), dur = 6, clip = "peer"}]
+			st.add("s_bench", "Throw the street breaker", func() -> void: _relight(), "", {r = 1.9, cond = func() -> bool: return ev == "brown"}); var m = st.who("meter", "coat", "swing", 0.0, "coat"); m.title = "Meter Reader"; m.routine = [{p = level.mark("swing"), dur = 5, clip = "peer"}, {p = level.mark("pool"), dur = 5, clip = "peer"}, {p = level.mark("s_yard"), dur = 6, clip = "peer"}]
 		"last": st.ring_at = "k_phone"
 		"door": level.doors.first.locked = false; Sfx.loop("", "Music"); st.add("first_step", "Step through", _through, "", {r = 1.5, major = true, once = true, cond = func() -> bool: return ev == "door" and level.doors.first.is_open()})
 func _missed(e: String) -> void:
@@ -160,9 +160,9 @@ func _through() -> void:
 	p.control = false; await st.ui.fade_to(1, .8); close_ev("door", "done"); await st.words([["", "A hall. Your hall, before the split levels. Four coats on the hooks. The second one down is yours and it still fits."], ["", "At the end of the hall a television is on with the sound off. A man inside it looks up, and trims a second from the end of what you were about to do."], [People.you(), "Who lives here?"], ["Channel Nine", "NOBODY, FOLKS. And they've been terrific."]]); Game.setf("met_channel"); await st.ui.introduce("channel"); p.control = true; Game.learn("door"); Game.note("There is a hall behind the standing door. It opens at three. A man with a television for a head lives in the last room, or on it."); news("Door on burned lot found open", "Neighbours closed it. Neighbours report it was open again.", 1); level.doors.first.target = 0; pass_time(.6); await st.ui.fade_to(0, .8)
 func _escort() -> void:
 	var g: Vector3 = level.mark("corner_w"); if escort.global_position.distance_to(g) < 5.0 or p.global_position.distance_to(g) < 3.0 and escort.global_position.distance_to(p.global_position) < 5: _walked(); return
-	var q := escort.global_position.distance_to(p.global_position); var to := p.global_position + (escort.global_position - p.global_position).normalized() * 1.3; escort.routine = [{p = to if q > 2.4 else escort.global_position, dur = 99}]; escort.ri = 0; escort.cfg = escort.cfg.duplicate(); escort.cfg.walk = 2.6 if q > 4 else 1.7
+	var q = escort.global_position.distance_to(p.global_position); var to = p.global_position + (escort.global_position - p.global_position).normalized() * 1.3; escort.routine = [{p = to if q > 2.4 else escort.global_position, dur = 99}]; escort.ri = 0; escort.cfg = escort.cfg.duplicate(); escort.cfg.walk = 2.6 if q > 4 else 1.7
 func _walked() -> void:
-	var n := escort; escort = null; close_ev("pickup", "done"); Game.setf("pip_safe"); like("pip", 2); like("nadine", 2); like("bea", 1); like("leo", 1); Game.rep("trust", 2); Game.deed("Walked a boy to school."); Sfx.play("bus", n.global_position, 2); await st.talk(n, [["Pip Harker", "It stops for Leo. It has to. He writes it down."], ["Pip Harker", "Don't hold my hand now. People can see. ...You can use the treehouse. I'll tell it."]]); Game.setf("den_tree"); den.setup(); news("School attendance up by one", "A stranger was observed walking a child to the corner at an ordinary speed. The child has asked us to say he was walking the stranger.", 2); Game.note("Pip says I can use the treehouse behind the shed. He says he'll tell it."); slots.erase("pip")
+	var n = escort; escort = null; close_ev("pickup", "done"); Game.setf("pip_safe"); like("pip", 2); like("nadine", 2); like("bea", 1); like("leo", 1); Game.rep("trust", 2); Game.deed("Walked a boy to school."); Sfx.play("bus", n.global_position, 2); await st.talk(n, [["Pip Harker", "It stops for Leo. It has to. He writes it down."], ["Pip Harker", "Don't hold my hand now. People can see. ...You can use the treehouse. I'll tell it."]]); Game.setf("den_tree"); den.setup(); news("School attendance up by one", "A stranger was observed walking a child to the corner at an ordinary speed. The child has asked us to say he was walking the stranger.", 2); Game.note("Pip says I can use the treehouse behind the shed. He says he'll tell it."); slots.erase("pip")
 # ---------------------------------------------------------------- rivals: duels and races
 const PRIZE := {mercy = "", spindle = "", august = "shadow", penny = "swap", channel = "", billie = ""}
 func fight(n: NPC, id: String) -> void:
@@ -182,23 +182,23 @@ func _won(n: NPC) -> void:
 		else: grant(Folk.RIVALS[id].gift)
 		news("Two seen fighting, then talking", "%s and %s were observed behind Orchard Street. Accounts agree that somebody won. They do not agree on who was who." % [n.title, _alias()], 2); Game.deed("Beat %s." % n.title); Game.rep("fear", 1)
 func _lost(ran := false) -> void:
-	var n := duel; var id: String = n.get_meta("id"); mem()["losses_" + id] = int(mem().get("losses_" + id, 0)) + 1; _calm(n); p.hp = maxf(p.hp, 25); news("%s seen %s" % [_alias().capitalize(), "leaving in a hurry" if ran else "sitting on the kerb"], "%s declined to comment, and then commented at length." % n.title, 1); if ran: n.say("Next time, then.", 3); return
+	var n = duel; var id: String = n.get_meta("id"); mem()["losses_" + id] = int(mem().get("losses_" + id, 0)) + 1; _calm(n); p.hp = maxf(p.hp, 25); news("%s seen %s" % [_alias().capitalize(), "leaving in a hurry" if ran else "sitting on the kerb"], "%s declined to comment, and then commented at length." % n.title, 1); if ran: n.say("Next time, then.", 3); return
 	await st.talk(n, [[n.title, {mercy = "That's enough. You're soaked.", spindle = "Down you go. Stay down till it's set.", august = "We'll say you slipped.", penny = "Delivered!", channel = "CUT. We'll fix it in the edit.", billie = "Yes. That's how it went both times."}[id]]])
 func start_race(n: NPC) -> void:
 	race = n; n.stand(); race_to = "corner_e" if p.global_position.distance_to(level.mark("corner_e")) > p.global_position.distance_to(level.mark("corner_w")) else "corner_w"; n.cfg = n.cfg.duplicate(); n.cfg.walk = 4.7; n.routine = [{p = level.mark(race_to), dur = 99}]; n.ri = 0; Game.tell("First to the %s end of Orchard Street" % ("east" if race_to == "corner_e" else "west"), "warn"); st.ui.hud.objective("Beat Penny to the %s corner of Orchard Street." % ("east" if race_to == "corner_e" else "west"))
 func _race() -> void:
-	var g: Vector3 = level.mark(race_to); var me := p.global_position.distance_to(g) < 3.0; if not me and race.global_position.distance_to(g) > 1.6: return
-	var n := race; race = null; n.cfg = NPC.KIND.res; slots.erase("penny"); st.ui.hud.objective(""); mem()["race_" + ("won" if me else "lost")] = int(mem().get("race_" + ("won" if me else "lost"), 0)) + 1; if me: like("penny", 2); Game.learn("swap"); Game.deed("Outran the courier.")
+	var g: Vector3 = level.mark(race_to); var me = p.global_position.distance_to(g) < 3.0; if not me and race.global_position.distance_to(g) > 1.6: return
+	var n = race; race = null; n.cfg = NPC.KIND.res; slots.erase("penny"); st.ui.hud.objective(""); mem()["race_" + ("won" if me else "lost")] = int(mem().get("race_" + ("won" if me else "lost"), 0)) + 1; if me: like("penny", 2); Game.learn("swap"); Game.deed("Outran the courier.")
 	else: like("penny", 1); n.say("Signed for. By me. Before you got here.", 3)
 # ---------------------------------------------------------------- noticing: the sky, the mirror, the clock
 func _watch(d: float) -> void:
 	if st.talking or not p.control or p.cam == null: return
-	var look := -p.cam.global_basis.z; var sky := p.zone == "out" and rad_to_deg(look.angle_to(LightField.sun_dir)) < 16 and p.velocity.length() < .3
+	var look = -p.cam.global_basis.z; var sky = p.zone == "out" and rad_to_deg(look.angle_to(LightField.sun_dir)) < 16 and p.velocity.length() < .3
 	if sky: sky_t += d
 	elif sky_t > 0: sky_t = 0
 	if sky_t > 30: sky_t = -600; _sky_call()
 	if sky_t > 3 and fmod(sky_t, 6.0) < d: Sfx.play("fork_hum", null, -22 + sky_t * .5, .5 + sky_t * .01)
-	var bare := not Recipe.has_mask(s().recipe); var near := p.global_position.distance_to(level.mark("e_dol")) < 2.6 and p.zone == "e_dol" and bare and level.time == "night"
+	var bare := not Recipe.has_mask(s().recipe); var near = p.global_position.distance_to(level.mark("e_dol")) < 2.6 and p.zone == "e_dol" and bare and level.time == "night"
 	mir_t = mir_t + d if near and not s().laws.has("mirrored") else 0.0
 	if mir_t > 8: mir_t = 0; await st.words([["", "The mirror is late. You have stopped moving and it has not, quite. It is looking at your face as if it had been told about it."], ["", "Then it does what you were about to do."]]); Game.learn("mirrored")
 func _sky_call() -> void:

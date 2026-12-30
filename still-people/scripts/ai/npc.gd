@@ -14,6 +14,7 @@ const KIND := {
 	watch = {hp = 34, post = 24, walk = .9, run = 2.2, sight = 24.0, atk = [{clip = "pin_jab", t0 = .42, t1 = .54, rng = 1.4, arc = 50, dmg = 9, post = 10, near = 0.0, far = 1.4, step = 2.0}]},
 	alma = {hp = 230, post = 120, walk = 1.0, run = 2.7, sight = 14.0, atk = [{clip = "bell_sweep", t0 = .8, t1 = .94, rng = 2.9, arc = 85, dmg = 22, post = 30, near = 0.0, far = 3.0}, {clip = "bell_toll", t0 = .98, t1 = 1.08, rng = 4.6, arc = 180, dmg = 26, post = 40, unblock = true, heavy = true, near = 0.0, far = 3.6, cd = 7.0}, {clip = "bell_roll", t0 = .8, t1 = .84, rng = 0.0, arc = 0, dmg = 20, post = 24, near = 4.2, far = 16.0, ball = true, cd = 3.2}]}}
 static var token := 0.0
+var slow := 1.0
 var bed_side := 0.0; var kind := "res"; var id := ""; var title := ""; var hostile := false; var cfg := {}; var level: Level; var mind := "routine"; var mt := 0.0; var susp := 0.0; var goal := Vector3.INF; var path := PackedVector3Array(); var pi_ := 0; var repath := 0.0; var routine: Array = []; var ri := 0; var rt := 0.0; var last_seen := Vector3.ZERO; var seen_t := 99.0; var talk_label := ""; var on_talk := Callable(); var on_white := Callable(); var cool := {}; var strafe := 1.0; var held_t := 0.0; var guard_zone: Array = []; var home := Vector3.ZERO; var home_yaw := 0.0; var sees := false; var speech := ""; var speech_t := 0.0; var stuck := 0.0; var phase := 1; var shell := 0.0; var frozen := false; var alarm := false; var calm_group := ""; var bark_cd := 0.0; var witness_cd := 0.0; var think := randf() * .1; var scripted := false; var pers := 0; var squad := ""; var seat: Array = []; var retreats := 1; var duel := false; var trick := ""; var guard_t := 0.0; var phone_t := -1.0; var ally := false
 func make(k: String, i: String, r: Dictionary, p: Vector3, y: float, l: Level) -> NPC:
 	kind = k; id = i; title = r.get("name", i); cfg = KIND[k]; level = l; hostile = k != "res"; hp = cfg.hp; max_hp = hp; max_posture = cfg.post; collision_layer = 8; collision_mask = 1; if k == "alma": shell = 100; radius = .4
@@ -42,6 +43,9 @@ func _physics_process(d: float) -> void:
 	zone = level.zone_at(global_position); model.zone = zone; think -= d
 	if think <= 0: think = .1; _sense(.1)
 	for k: String in cool: cool[k] -= d
+	if has_meta("bleed"):
+		var bl: float = get_meta("bleed") - d * 2.3; hp = maxf(hp - d * 2.3, 1.0); set_meta("bleed", bl)
+		if bl <= 0: remove_meta("bleed")
 	var want := Vector3.ZERO
 	match state:
 		"attack": _attacking(d); want = Vector3.ZERO if state != "attack" or st * atk.get("rate", 1.0) < atk.t0 - .06 or st > atk.t1 else fwd() * atk.get("step", 1.2)
@@ -49,7 +53,7 @@ func _physics_process(d: float) -> void:
 		"stagger": if st > float(atk.get("dur", 1.4)): set_state("move"); atk = {}
 		"held": model.lean = sin(st * 40) * .15; if st > held_t: set_state("move"); model.lean = 0; model.stop()
 		"parry", "blockhit": set_state("move")
-		"move": want = _mind(d)
+		"move": want = _mind(d) * slow
 	velocity.x = move_toward(velocity.x, want.x, 18 * d); velocity.z = move_toward(velocity.z, want.z, 18 * d); gravity(d)
 	if want.length() > .05 or velocity.length() > .6 or not is_on_floor(): move_and_slide(); _doors()
 	if hostile and pl() and seat.is_empty(): # elbow room: two bodies never share a spot
@@ -64,12 +68,13 @@ func _sense(d: float) -> void:
 		return
 	if state == "held" or scripted: return
 	var rng: float = lerpf(3.2, cfg.sight, p.expo); var cone := 62.0 if mind == "routine" else 100.0; var tgt: Node3D = null
-	if not p.dead and p.control and _sight(p, rng, cone): tgt = p
+	if not p.dead and p.control and not p.laws.own.unseen() and _sight(p, rng, cone): tgt = p
 	for e: Node in get_tree().get_nodes_in_group("echo"): if _sight(e, 13.0, 100) and (tgt == null or e.global_position.distance_to(global_position) < p.global_position.distance_to(global_position)): tgt = e
 	if tgt:
-		var q := tgt.global_position.distance_to(global_position); var gain := (1.0 - q / (rng + 2.0)) * 2.6 + .25
+		var q := tgt.global_position.distance_to(global_position); var gain = ((1.0 - q / (rng + 2.0)) * 2.6 + .25) * (Kinds.m("susp") if tgt == p else 1.0)
+		if tgt == p and p.laws.own.passing() and not p.state in ["attack", "charge"]: gain = 0
 		if tgt == p and disguised(): gain *= 0.0 if not (p.state in ["attack", "charge"] or (p.zone in ["j_off", "j_pins", "j_serv"] and q < 7)) else .8; if p.state in ["attack", "charge"]: gain = 3
-		if tgt == p and mind in ["chase", "fight"]: gain = 5
+		if tgt == p and mind in ["chase", "fight"] and not p.laws.own.passing(): gain = 5
 		susp = minf(susp + gain * d, 1.0); if gain > 0: last_seen = tgt.global_position; sees = tgt == p; seen_t = 0
 		if susp >= 1.0 and mind != "chase": _alert(tgt)
 		elif susp > .35 and mind == "routine": set_mind("look"); last_seen = tgt.global_position; bark("notice")
@@ -215,6 +220,7 @@ func can_flinch(h: Dictionary) -> bool: return kind != "alma" and not (state == 
 func receive(h: Dictionary) -> String:
 	if has_meta("kid"): return "none" # not here, not ever
 	if not hostile and h.from is Player: hostile_hit(); return "none"
+	if h.from is Player: pl().laws.own.on_hit(self, h)
 	if h.kind == "melee" and mind in ["routine", "look"] and hostile: h.dmg *= 2.2; h.post *= 2.0
 	if dead: return "none"
 	if h.get("arm", {}).get("shell", 0.0) > 0 and Recipe.has_mask(model.recipe): h.dmg *= 1.5; h.post *= h.arm.shell

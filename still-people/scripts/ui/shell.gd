@@ -207,10 +207,10 @@ func _use(k: String) -> void:
 			Game.s.keep.append(k)
 		Sfx.play("ui_ok")
 	elif k == "newspaper": paper(main.story.town.paper()); return
-	elif k == "mints" and p.hp < p.max_hp and Game.take("mints"): p.hp = minf(p.hp + 45, p.max_hp); Sfx.play("mint")
+	elif k == "mints" and p.hp < p.max_hp and Game.take("mints"): p.hp = minf(p.hp + 45 * Kinds.m("heal"), p.max_hp); Sfx.play("mint")
 	folder("things")
 func _f_skills(v: VBoxContainer) -> void:
-	_head(v, "Skills and borrowed laws", "%d to spend. Points come from contracts, tenants, rivals, and the sky." % Game.s.points); var vv := Ui.vb(5); v.add_child(Ui.scroll(vv)); v = vv; _laws(v); v.add_child(Ui.text("label", "Skills")); for k: String in Game.SKILLS:
+	_head(v, "Skills and borrowed laws", "%d to spend. Points come from contracts, tenants, rivals, and the sky." % Game.s.points); var vv := Ui.vb(5); v.add_child(Ui.scroll(vv)); v = vv; _kind(v); _laws(v); v.add_child(Ui.text("label", "Skills")); for k: String in Game.SKILLS:
 		var h := Ui.hb(16); v.add_child(h); var n := Ui.text("title", Game.SKILLS[k].n, false, Color.TRANSPARENT, 32); n.custom_minimum_size.x = 120; h.add_child(n); var r := Game.skill(k); var m := Ui.vb(3); m.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_child(Ui.grow(m)); m.add_child(Ui.Pips.new(r)); m.add_child(Ui.text("body", Game.SKILLS[k].d, true, Color.TRANSPARENT, 16)); var b := Ui.button("Learn", func() -> void: _learn(k), 90); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; b.disabled = Game.s.points < 1 or r >= 5; h.add_child(b); v.add_child(Ui.rule())
 func _learn(k: String) -> void: Game.s.points -= 1; Game.s.skills[k] = Game.skill(k) + 1; main.player.refresh(); Sfx.play("skill"); folder("skills")
 func _f_legacy(v: VBoxContainer) -> void:
@@ -232,9 +232,37 @@ func _found() -> Array:
 	for q: Array in [["sky_moon", "The moon is a telephone."], ["sky_sun", "So is the sun."]]: if Game.s.town.get(q[0], false): o.append(q[1])
 	for k: String in Den.D: if Game.flag(Den.D[k].flag): o.append("Somewhere to sleep: %s." % (Den.D[k].n as String).to_lower())
 	return o
+func _kind(v: VBoxContainer) -> void:
+	var k = Kinds.id(); var K: Dictionary = Kinds.D[k]; var h := Ui.hb(14); v.add_child(h); h.add_child(Ui.icon(K.icon, 64)); var a := Ui.vb(2); h.add_child(Ui.grow(a)); a.add_child(Ui.text("title", Kinds.title(), false, Color.TRANSPARENT, 30)); a.add_child(Ui.text("body", K.d, true, Color.TRANSPARENT, 16))
+	a.add_child(Ui.text("small", "The booth can make you something else. %s used %d times." % [Kinds.LAWS[K.law].n, Kinds.uses(k)], true)); v.add_child(Ui.text("label", "What you could turn into"))
+	for e: Array in K.evo:
+		var no = Kinds.why_not(k, e[0]); var on: bool = Kinds.evo_of(k) == e[0]; var q := Ui.hb(12); v.add_child(q); var t := Ui.vb(0); q.add_child(Ui.grow(t)); t.add_child(Ui.text("name", e[1], false, Ui.VIOLET.lightened(.35) if on else Color.TRANSPARENT)); t.add_child(Ui.text("body", e[2], true, Color.TRANSPARENT, 16)); if no != "": t.add_child(Ui.text("small", "Needs: " + no))
+		var b := Ui.button("Go back" if on else "Become it", func() -> void: if Kinds.become(k, e[0]): Sfx.play("skill"); folder("skills"), 110); b.disabled = no != ""; b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; q.add_child(b)
+	v.add_child(Ui.text("label", "Half of somebody else")); if not Kinds.can_half(): v.add_child(Ui.text("body", "After two changes there is room for half of another kind: its power, and its standing rules at half strength.", true, Ui.ASH, 16))
+	else:
+		var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 6); f.add_theme_constant_override("v_separation", 6); v.add_child(f)
+		for o: String in Kinds.D:
+			if o == k: continue
+			var b := Button.new(); b.custom_minimum_size = Vector2(52, 52); b.tooltip_text = Kinds.D[o].n; b.add_child(Ui.at(Ui.icon(Kinds.D[o].icon, 44), 4, 4, 4, 4)); if Kinds.half() == o: b.add_theme_stylebox_override("normal", Ui.edge(Color(Ui.VIOLET, .3), "bottom", Ui.VIOLET, 3))
+			b.pressed.connect(func() -> void: Kinds.take_half(o); Sfx.play("ui_ok"); folder("skills")); f.add_child(b)
+	v.add_child(Ui.rule())
+## the workbench: one fitting to a weapon, a few coins each, and you can change your mind
+func bench(wp := "") -> void:
+	if wp == "" or not Game.has(wp): wp = Game.s.weapon
+	if not Game.s.has("fit"): Game.s.fit = {}
+	var v := _page("Your bench", close, "FORM 31", 800); var h := Ui.hb(28); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var a := Ui.vb(4); a.custom_minimum_size.x = 250; h.add_child(a); a.add_child(Ui.text("label", "On the bench")); for k: String in Game.WEAPONS: if Game.has(k): a.add_child(Ui.entry("%s%s" % [Game.ITEMS[k].n, "  +" if Game.s.fit.get(k, "") != "" else ""], func() -> void: bench(k), 22 if k == wp else 18))
+	var b := Ui.vb(6); h.add_child(Ui.scroll(b)); b.add_child(Ui.text("title", Game.ITEMS[wp].n, false, Color.TRANSPARENT, 28)); b.add_child(Ui.text("body", Game.ITEMS[wp].d, true, Color.TRANSPARENT, 16)); b.add_child(Ui.text("label", "You have %d coins" % Game.count("coin")))
+	for f: String in Game.FITS:
+		var F: Dictionary = Game.FITS[f]; var on: bool = Game.s.fit.get(wp, "") == f; var q := Ui.hb(12); b.add_child(q); var t := Ui.vb(0); q.add_child(Ui.grow(t)); t.add_child(Ui.text("name", F.n)); t.add_child(Ui.text("body", F.d, true, Color.TRANSPARENT, 16)); var u := Ui.button("Take off" if on else "Fit, %d" % F.c, func() -> void:
+			if on: Game.s.fit.erase(wp)
+			elif Game.take("coin", F.c): Game.s.fit[wp] = f
+			else: return
+			Sfx.play("place"); main.player.set_weapon(Game.s.weapon); Game.changed.emit(); bench(wp), 100); u.disabled = not on and Game.count("coin") < F.c; u.size_flags_vertical = Control.SIZE_SHRINK_CENTER; q.add_child(u)
+	show_(v.get_meta("c"), "bench", close)
 func _laws(v: VBoxContainer) -> void:
 	v.add_child(Ui.text("label", "Borrowed laws. %s uses one, %s changes it" % [Cfg.label("ability"), Cfg.label("law")])); var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 6); f.add_theme_constant_override("v_separation", 6); v.add_child(f); var d := Ui.text("body", "", true, Color.TRANSPARENT, 16); d.custom_minimum_size.y = 66
 	for k: String in Laws.D:
+		if Kinds.LAWS.has(k) and not Game.s.laws.has(k) and not k in ["call", "hush"]: continue
 		var has: bool = Game.s.laws.has(k); var b := Button.new(); b.custom_minimum_size = Vector2(56, 56); var ic := Ui.icon(Laws.D[k].icon, 48); ic.mouse_filter = Control.MOUSE_FILTER_IGNORE; ic.modulate = Color.WHITE if has else Color(.05, .04, .07, .8); b.add_child(Ui.at(ic, 4, 4, 4, 4)); f.add_child(b); if Game.s.law == k: b.add_theme_stylebox_override("normal", Ui.edge(Color(Ui.VIOLET, .25), "bottom", Ui.VIOLET, 3))
 		var sh := func() -> void: d.text = "%s. %s %s" % [Laws.D[k].n, Laws.D[k].d, Laws.D[k].rule] if has else "Not lent to you yet. Somebody on the street knows how."
 		b.focus_entered.connect(sh); b.mouse_entered.connect(sh); b.pressed.connect(func() -> void: if has: Game.s.law = k; Sfx.play("ui_ok"); Game.changed.emit(); folder("skills")); if Game.s.law == k: sh.call()

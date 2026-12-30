@@ -29,17 +29,17 @@ func _process(d: float) -> void:
 	elif not over and town.p.global_position.distance_to(town.level.mark("e_porch")) > 60: _end_night()
 ## nobody pretends after the first blow: the staff all come, and the guests get under things
 func _brawl() -> void:
-	brawl = true; var at := town.p.global_position; for n: Variant in foes: if is_instance_valid(n) and not n.dead and n.global_position.distance_to(at) < 24: n._alert(town.p)
+	brawl = true; var at = town.p.global_position; for n: Variant in foes: if is_instance_valid(n) and not n.dead and n.global_position.distance_to(at) < 24: n._alert(town.p)
 	for n: Variant in made: if is_instance_valid(n) and str(n.id).begins_with("guest"): n.say(["Oh, not again.", "Under the table, everybody.", "This is the good part."][str(n.id).right(1).to_int() - 1], 3)
 ## a guest may go where guests go
 func _rude(n: NPC) -> bool: return brawl or n.mind == "chase" or town.p.state in ["attack", "charge", "shoot"] or not town.p.zone in ["out", "e_foy", "e_par", "e_din", "e_lib"]
 func _begin() -> void:
 	on = true; over = false; brawl = false; var S := st(); cast = {ellery = [["e_dinner2", "talk"]], fenn = [["e_foy", "peer"], ["e_dinner1", "tend"]]}; if Game.flag("met_august") or true: cast.august = [["e_guest1", "talk"]]
 	for q: Array in [["guest1", "e_guest1", "talk"], ["guest2", "e_guest3", "peer"], ["guest3", "e_dinner1", "sit"]]:
-		var g := S.who(q[0], q[0], q[1], randf() * TAU); g.routine = [{p = town.level.mark(q[1]), clip = q[2], dur = 30}]; g.talk_label = "a guest"; g.title = {guest1 = "A guest in a blue blazer", guest2 = "A guest in brown fur", guest3 = "A guest with his sleeves pushed up"}[q[0]]; g.on_talk = func(x: NPC) -> void: await S.talk(x, {guest1 = [[x.title, "I only stopped to return a casserole dish. Is it still 'sixty-one? She gets upset if it isn't."]], guest2 = [[x.title, "I've had the soup nine thousand times, honey. It's good soup."], [x.title, "It starts over when the film does. Down in the cellar. I can hear the sprockets."]], guest3 = [[x.title, "Someone has to make the toast. Someone always has to. She sits there with her glass up. If it was the right one, I think we could go."]]}[q[0]])
+		var g = S.who(q[0], q[0], q[1], randf() * TAU); g.routine = [{p = town.level.mark(q[1]), clip = q[2], dur = 30}]; g.talk_label = "a guest"; g.title = {guest1 = "A guest in a blue blazer", guest2 = "A guest in brown fur", guest3 = "A guest with his sleeves pushed up"}[q[0]]; g.on_talk = func(x: NPC) -> void: await S.talk(x, {guest1 = [[x.title, "I only stopped to return a casserole dish. Is it still 'sixty-one? She gets upset if it isn't."]], guest2 = [[x.title, "I've had the soup nine thousand times, honey. It's good soup."], [x.title, "It starts over when the film does. Down in the cellar. I can hear the sprockets."]], guest3 = [[x.title, "Someone has to make the toast. Someone always has to. She sits there with her glass up. If it was the right one, I think we could go."]]}[q[0]])
 		made.append(g)
 	for q: Array in [["foot1", "foot", "footman", ["e_foy", "e_kit", "e_dinner1"]], ["foot2", "foot", "footman", ["e_kit", "e_lib", "e_foy"]], ["keep1", "keep", "keeper", ["e_yard", "e_porch", "e_yard"]], ["foot3", "foot", "footman", ["e_screen", "e_und"]]]:
-		var n := S.who(q[0], q[2], q[3][0], 0.0, q[1]); n.squad = "supper"; n.routine = []; for k: String in q[3]: n.routine.append({p = town.level.mark(k), clip = ["peer", "", "tend"][n.routine.size() % 3], dur = 5.0 + n.routine.size() * 2})
+		var n = S.who(q[0], q[2], q[3][0], 0.0, q[1]); n.squad = "supper"; n.routine = []; for k: String in q[3]: n.routine.append({p = town.level.mark(k), clip = ["peer", "", "tend"][n.routine.size() % 3], dur = 5.0 + n.routine.size() * 2})
 		foes.append(n); made.append(n); n.died.connect(_fell)
 	town._people(); S.ui.hud.objective(obj()); Sfx.loop("music_booth"); Sfx.play("bell_toll", town.level.mark("e_foy"), -10); if _ally() != "": S.add("e_porch", "Call in a favour", _favour, "", {r = 3.0, cond = func() -> bool: return on and not over and not help})
 func _ally() -> String:
