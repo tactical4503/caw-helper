@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "dark"
+args = {}
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2")
+op = "hold"
+args = {"t": 2.0}
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("2")
+op = "hurt"
+args = {"dmg": 6, "post": 30, "mask": 3.0}
+
+[sub_resource type="Resource" id="e3"]
+script = ExtResource("2")
+op = "ringed"
+args = {"r": 9.0, "col": "#a0d0ff", "t": 0.5}
+
+[resource]
+script = ExtResource("1")
+id = "fuse"
+title = "Blow a Fuse"
+icon = "ab_fuse"
+text = "Everything electrical within nine metres goes off. So does anything held together with it: the altered stop for two seconds and their masks crack."
+rule = "You will be standing in the dark too."
+classes = PackedStringArray("cyborg")
+slot = "regular"
+mode = "instant"
+cost = 30.0
+breath = 0.0
+wait = 20.0
+needs = PackedStringArray()
+aim = "around"
+reach = 9.0
+arc = 30.0
+time = 0.0
+clip = "heavy"
+sound = "breaker"
+effects = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3")])
+branches = Array[Dictionary]([{"n": "Main breaker", "d": "Fourteen metres.", "set": {"reach": 14}, "add": []}, {"n": "Earthed", "d": "It cools you right down.", "set": {}, "add": [{"op": "gain", "x": 60}]}])
+rank = 3
+law = ""
+seen = ""

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "self"
+args = {"id": "toy", "t": 999, "mods": {"speed": 0.55, "noise": 0.15, "susp": 0.1}, "flags": ["low", "nohit", "toy"], "tint": "", "end": [], "size": 0.3, "h": 0.5, "r": 0.18}
+
+[resource]
+script = ExtResource("1")
+id = "stuffed"
+title = "Left on the Floor"
+icon = "ab_stuffed"
+text = "Be the size of an ordinary toy. Nobody further than two metres off gives you a second look."
+rule = "You cannot hit anyone and you cannot run far on those legs."
+classes = PackedStringArray("plush")
+slot = "regular"
+mode = "form"
+cost = 2.0
+breath = 0.0
+wait = 6.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = ""
+sound = "cloth"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Dropped by a child", "d": "Not even up close, as long as you are not moving.", "set": {"0.still": true}, "add": []}, {"n": "Jack-in-the-box", "d": "Coming back to size knocks down whoever is near.", "set": {"0.end": [{"op": "near", "r": 2.6, "fx": [{"op": "hurt", "dmg": 8, "post": 90}, {"op": "push", "v": 5.0}]}]}, "add": []}])
+rank = 4
+law = ""
+seen = "being smaller than they were a minute ago"

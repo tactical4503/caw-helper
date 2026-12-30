@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "trade"
+args = {}
+
+[resource]
+script = ExtResource("1")
+id = "trade"
+title = "Change Places"
+icon = "ab_trade"
+text = "You and one of your people were always the other way round."
+rule = "You need someone to change with."
+classes = PackedStringArray("mastermind")
+slot = "move"
+mode = "instant"
+cost = 8.0
+breath = 0.0
+wait = 6.0
+needs = PackedStringArray()
+aim = "pal"
+reach = 40.0
+arc = 30.0
+time = 0.0
+clip = ""
+sound = "cloth"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Any volunteer", "d": "Works on people who are not yours.", "set": {"0.foes": true}, "add": []}, {"n": "Curtain", "d": "Smoke at both ends: everyone near either loses sight of you.", "set": {"0.smoke": true}, "add": []}])
+rank = 1
+law = ""
+seen = "changing places with somebody"

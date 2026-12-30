@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ClassDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "human"
+title = "Human"
+icon = "class_human"
+text = "Nobody lent you anything. You have hands, a street that knows you, and whatever is lying about."
+plays = "You last. Trouble makes you braver, residents back you up, and most problems can be talked to."
+gauge = {"n": "Nerve", "max": 100, "start": 35, "d": "Fills when you are seen, hurt, or land a blow. Settles when it is quiet."}
+mods = {"heal": 1.4, "breath": 0.95}
+traits = Array[Dictionary]([{"id": "mints", "n": "Office mints", "d": "Medicine works nearly half as well again."}, {"id": "neighbourly", "n": "From round here", "d": "Residents start out trusting you: twice the good will from every favour."}])
+flaw = {"id": "plain", "n": "Only human", "d": "Every borrowed law costs you a fifth more breath."}
+paths = Array[Dictionary]([{"id": "p_revenant", "n": "Revenant", "d": "Once a day, dying is only a sit-down.", "evos": ["revenant"], "mods": {}}, {"id": "p_neighbor", "n": "Good Neighbor", "d": "Second Wind also talks down anyone who is looking for you but has not found you.", "evos": ["neighbor"], "mods": {}}, {"id": "p_handy", "n": "Handy", "d": "Things you throw or hold up do half as much again, and nerve never settles below half.", "evos": ["handy"], "mods": {}}])
+clip = ""
+tint = "#d0a060"

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ClassDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "occultist"
+title = "Occultist"
+icon = "class_occultist"
+text = "You read the whole contract, including the back. You are the only one who ever has."
+plays = "Everything is on credit. Know how much you owe, and to whom, before you use the last page."
+gauge = {"n": "Debt", "max": 100, "start": 0, "fill": true, "d": "Every rite adds to it. It falls slowly, or by ten for each coin you put down. Full, it is collected, from you."}
+mods = {"harm": 0.95, "dmg": 0.9, "post": 1.15}
+traits = Array[Dictionary]([{"id": "ledger", "n": "Ledger", "d": "The big rites do not wait for anything but what you owe."}, {"id": "authority", "n": "Authority", "d": "Your blows break balance more."}])
+flaw = {"id": "collected", "n": "Collected", "d": "At a hundred, a third of your health is taken all at once."}
+paths = Array[Dictionary]([{"id": "p_falsegod", "n": "False God", "d": "Every bent knee gives you breath and takes something off what you owe.", "evos": ["falsegod"], "mods": {}}, {"id": "p_household", "n": "Household God", "d": "When they stand up again they have forgotten why they were cross.", "evos": ["household"], "mods": {}}, {"id": "p_martyr", "n": "Protector", "d": "What strikes you during a vow goes back where it came from, and mends you after.", "evos": ["protector", "martyr"], "mods": {}}])
+clip = ""
+tint = "#c0a050"

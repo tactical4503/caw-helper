@@ -4,7 +4,7 @@ extends Node3D
 signal baked
 const W := Color.WHITE
 var kits := {}; var rects: Array = []; var doors := {}; var marks := {}; var sky: MeshInstance3D; var sky_mat := ShaderMaterial.new(); var time := "dusk"; var nav := NavigationRegion3D.new(); var _rng := RandomNumberGenerator.new(); var hides: Array = []
-var homes := {}; var sets: Array = []; var chatter: Array = []; var terraces: Array = []; var ops := {o = [], a = [], b = [], c = [], j = []}
+var homes := {}; var sets: Array = []; var dummies: Array = []; var glass: Array = []; var chatter: Array = []; var terraces: Array = []; var ops := {o = [], a = [], b = [], c = [], j = []}
 static func c(h: String) -> Color: return Color(h)
 func _init() -> void: _rng.seed = 1998
 func build() -> void:
@@ -18,11 +18,11 @@ func build() -> void:
 	if ResourceLoader.exists("res://assets/nav.res"): nav.navigation_mesh = load("res://assets/nav.res")
 ## Draws a building somewhere other than where it was drafted. Its rooms, doors, seats, lamps and named spots all go with it.
 func placed(T: Transform3D, fn: Callable) -> void:
-	var had := marks.duplicate(); var hh := homes.keys(); var n := [seats.size(), beds.size(), hides.size(), sets.size()]; var yaw := T.basis.get_euler().y; Kit.M = T; fn.call(); Kit.M = Transform3D.IDENTITY
+	var had := marks.duplicate(); var hh := homes.keys(); var n := [seats.size(), beds.size(), hides.size(), sets.size(), glass.size(), dummies.size()]; var yaw := T.basis.get_euler().y; Kit.M = T; fn.call(); Kit.M = Transform3D.IDENTITY
 	for k: String in marks: if not had.has(k): marks[k] = [T * (marks[k][0] as Vector3), marks[k][1], yaw]
-	for i in 4:
-		var A: Array = [seats, beds, hides, sets][i]; for j in range(n[i], A.size()):
-			A[j][0] = T * (A[j][0] as Vector3); if i < 2: A[j][1] = float(A[j][1]) + yaw
+	for i in 6:
+		var A: Array = [seats, beds, hides, sets, glass, dummies][i]; for j in range(n[i], A.size()):
+			A[j][0] = T * (A[j][0] as Vector3); if i in [0, 1, 5]: A[j][1] = float(A[j][1]) + yaw
 	for k: String in homes: if not hh.has(k): homes[k].box = T * (homes[k].box as AABB)
 ## the plan's transform for a building whose front centre was drafted at fc, facing south (or north)
 func _spot(id: String, fc: Vector3, north := false) -> Transform3D: moved[id] = _where(id, fc, north); return moved[id]

@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "pal"
+args = {"role": "body", "mesh": "me", "t": 8.0, "decoy": true}
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2")
+op = "dash"
+args = {"v": 9.0, "t": 0.45, "back": true}
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("2")
+op = "self"
+args = {"id": "shed", "t": 2.2, "mods": {"expo": 0.1}, "flags": ["unseen", "silent"], "tint": "", "end": []}
+
+[sub_resource type="Resource" id="e3"]
+script = ExtResource("2")
+op = "forget"
+args = {"r": 14.0}
+
+[resource]
+script = ExtResource("1")
+id = "shed"
+title = "Shed"
+icon = "ab_shed"
+text = "Step out backwards and leave the skin. They go on hitting that. You are gone for two seconds."
+rule = "It is your skin. They will describe it."
+classes = PackedStringArray("mutant")
+slot = "guard"
+mode = "instant"
+cost = 18.0
+breath = 0.0
+wait = 14.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = ""
+sound = "cloth"
+effects = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3")])
+branches = Array[Dictionary]([{"n": "Still warm", "d": "The skin bursts when touched.", "set": {"0.pop": {"r": 2.4, "fx": [{"op": "hurt", "dmg": 14, "post": 50}, {"op": "slow", "k": 0.5, "t": 4.0}]}}, "add": []}, {"n": "New growth", "d": "You come out mended.", "set": {}, "add": [{"op": "heal", "hp": 30}]}])
+rank = 1
+law = ""
+seen = "climbing out of themselves"

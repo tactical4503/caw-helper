@@ -41,7 +41,7 @@ func _draw() -> void:
 	marks.clear(); var p = Game.player as Player; var W := size.x; var H := size.y; if not talking(): _news(W, H)
 	if p == null or muted: return
 	if talking(): return
-	var calm: float = [0.0, .4, 1.0][int(Cfg.v.hud_calm)]; _body(p, H, maxf(vis, 1.0 if p.hp < p.max_hp * .5 else calm)); _hands(p, W, H, maxf(maxf(vis, calm), clampf(tool_t, 0, 1))); _goal(); _speech(W, H); _place(H); _watch(W); _threats(p, W, H)
+	var calm: float = [0.0, .4, 1.0][int(Cfg.v.hud_calm)]; _body(p, H, maxf(vis, 1.0 if p.hp < p.max_hp * .5 else calm)); _hands(p, W, H, maxf(maxf(vis, calm), clampf(tool_t, 0, 1))); _powers(p, W, H, maxf(maxf(vis, calm), clampf(tool_t, 0, 1))); _goal(); _speech(W, H); _place(H); _watch(W); _threats(p, W, H)
 	if p.aiming or p.lock: _reticle(p)
 	if prompt != "": _prompt(p, W, H)
 	if boss and is_instance_valid(boss) and not boss.dead and boss.hostile and boss.mind == "chase": _boss(W, H)
@@ -91,9 +91,25 @@ func _hands(p: Player, W: float, H: float, a: float) -> void:
 	for q: Array in cells:
 		x -= 40; draw_texture_rect(Lib.icon(q[0]), Rect2(x + 2, y - 36, 32, 32), false, col if q[0] != "fork" else Color(q[2].lerp(Color.WHITE, .35), a)); if q[1] != "": _txt(Vector2(x + 24, y - 4), q[1], "stat", q[2], 0, -1, 15, a)
 		if q[0] == "fork": for i in 3: draw_rect(Rect2(x + 4 + i * 10, y - 4, 7, 4), Color(Ui.INK, .8 * a)); draw_rect(Rect2(x + 4 + i * 10, y - 4, 7, 3), Color(q[2] if p.charges > i else Ui.ASH.darkened(.5), a))
-	var lw: String = Game.s.law; if Game.s.laws.has(lw): x -= 42; draw_texture_rect(Lib.icon(Laws.D[lw].icon), Rect2(x + 3, y - 38, 32, 32), false, Color(1, 1, 1, a * (1.0 if p.laws.ready_in(lw) <= 0 else .35))); var r = 1.0 - (p.laws.ready_in(lw) if lw != "replay" else p.echo_cd) / float(Laws.D[lw].cd); draw_rect(Rect2(x + 3, y - 4, 32, 3), Color(Ui.INK, .8 * a)); draw_rect(Rect2(x + 3, y - 4, 32 * clampf(r, 0, 1), 3), Color(Ui.VIOLET if r < 1 else Ui.PHONE, a))
 	x -= 46; var wp: String = Game.s.weapon; var tx: Texture2D = shell.main.item_pics.get(Game.WEAPONS[wp].mesh) if shell and not Lib.icon_names.has(wp) else Lib.icon(wp); if tx: draw_texture_rect(tx, Rect2(x, y - 40, 40, 40), false, col)
 	draw_line(Vector2(x, y + 4), Vector2(x1, y + 4), Color(Ui.BONE, .4 * a)); _txt(Vector2(x1 - 220, y + 4 + Ui.fs(15)), Game.ITEMS[wp].n, "small", Color.TRANSPARENT, HORIZONTAL_ALIGNMENT_RIGHT, 220, 15, a); _mark("hands", Rect2(x, y - 40, x1 - x, 62))
+## just above: the seven powers, four and then three. A slot fills from the bottom while it is waiting, and goes grey when it cannot be paid for.
+const PADS := ["A", "X", "Y", "B", "LB", "LT", "RT"]
+func _powers(p: Player, W: float, H: float, a: float) -> void:
+	if a <= .01: return
+	var pw := p.laws.pw; var S := Book.slots(); var z := 34.0; var x := W - 28.0 - 7 * (z + 5) - 10 + 5; var x0 := x; var y := H - 134.0; var pad := p.layer()
+	for i in 7:
+		if i == 4: x += 10
+		var R := Rect2(x, y, z, z); draw_rect(R.grow(2), Color(Ui.INK, .72 * a)); x += z + 5; var k: String = S[i]; if k == "": draw_rect(R, Color(Ui.ASH, .16 * a)); continue
+		var b := Book.ab(k); var q := pw.share(k); var ok := q >= 1 and pw.afford(b.cost) and pw.shut <= 0 and (b.law == "" or p.stam >= p.laws.cost(b.law)); var live = pw.on.has(pw._mark(b)) or pw.hold.get("i", -1) == i or (k == "cards" and pw.card.size() > 0)
+		var tx := Lib.icon(b.icon); draw_texture_rect(tx, R, false, Color(1, 1, 1, a) if ok or live else Color(.36, .34, .4, a)); if q < 1: var h := z * q; draw_rect(Rect2(R.position + Vector2(0, z - h), Vector2(z, h)), Color(Ui.BONE, .14 * a)); draw_rect(Rect2(R.position + Vector2(0, z - h), Vector2(z, 1)), Color(Ui.BONE, .7 * a))
+		if live: draw_rect(R.grow(1), Color(Ui.SODIUM, a), false, 2)
+		if pw.hold.get("i", -1) == i and b.time > 0: draw_rect(Rect2(R.position + Vector2(0, -6), Vector2(z * clampf(pw.hold.t / b.time, 0, 1), 3)), Color(Ui.SODIUM, a))
+		var n: String = PADS[i] if pad else Cfg.label(Powers.ACTS[i]).left(3); _txt(Vector2(R.position.x, y + z + 14), n, "tiny", Ui.SODIUM if pad else Ui.BONE, HORIZONTAL_ALIGNMENT_CENTER, z, 13, a)
+	_mark("powers", Rect2(x0 - 2, y - 2, W - 28 - x0, z + 20)); var G := pw.G(); var w := 190.0; var gx := 28.0; var gy := H - 16.0; var c := Color(Book.cls(Kinds.id()).tint).lightened(.15); var bad: bool = (G.get("fill", false) and pw.gauge > pw.top() * .8) or pw.shut > 0; if bad: c = Ui.STAMP.lightened(.2)
+	draw_rect(Rect2(gx - 1, gy, w + 2, 6), Color(Ui.INK, .75 * a)); if G.get("whole", false): for i in int(pw.top()): var s := w / pw.top(); draw_rect(Rect2(gx + i * s, gy + 1, (s - 3) * clampf(pw.gauge - i, 0, 1), 4), Color(c, a))
+	else: draw_rect(Rect2(gx, gy + 1, w * clampf(pw.gauge / pw.top(), 0, 1), 4), Color(c, a)); if pw.kept() > 0: var s := w * pw.kept() / pw.top(); draw_rect(Rect2(gx + w - s, gy + 1, s, 4), Color(Ui.ASH, .6 * a))
+	_txt(Vector2(gx + w + 10, gy + 7), "Overheated" if pw.shut > 0 else G.n, "tiny", Color(c, 1), 0, -1, 14, a)
 # ---- lower centre: subtitles, no box
 func _speech(W: float, H: float) -> void:
 	_top = H * .72; _low = 84.0; for n: String in marks: if n == "goal" or n.begins_with("news"): _low = maxf(_low, marks[n].end.y)

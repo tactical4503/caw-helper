@@ -63,4 +63,4 @@ func step_up(want: Vector3, d: float) -> void:
 	var T := global_transform.translated(up); if test_move(T, v): return
 	var hit := KinematicCollision3D.new(); if not test_move(T.translated(v), -up, hit) or hit.get_normal().y < .7: return
 	var y: float = .34 + hit.get_travel().y; if y > .015 and y < .32: global_position += v + Vector3.UP * (y + .005); velocity.x = want.x; velocity.z = want.z
-func gravity(d: float) -> void: velocity.y = -.5 if is_on_floor() else velocity.y - GRAV * Game.mod("grav") * d
+func gravity(d: float) -> void: velocity.y = -.5 if is_on_floor() and velocity.y <= 0 else velocity.y - GRAV * float(Game.s.mods.get("grav", 1.0)) * d

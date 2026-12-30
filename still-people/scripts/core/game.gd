@@ -58,7 +58,7 @@ func kept(k: String) -> bool: return s.keep.has(k) and has(k)
 func mod(k: String, base := 1.0) -> float: return float(s.mods.get(k, base)) * (Kinds.m(k) if not s.recipe.is_empty() else 1.0)
 func learn(k: String) -> bool:
 	if s.laws.has(k): return false
-	s.laws.append(k); s.law = k; tell("Borrowed law: " + Laws.D[k].n, "receiver"); Sfx.play("skill"); changed.emit(); return true
+	s.laws.append(k); s.law = k; Book.lent(k); tell("Borrowed law: " + Laws.D[k].n, "receiver"); Sfx.play("skill"); changed.emit(); return true
 func skill(k: String) -> int: return int(s.skills.get(k, 0))
 func note(t: String) -> void:
 	if not s.journal.has(t): s.journal.append(t); tell(t, "journal")
@@ -66,7 +66,7 @@ func hush() -> void: pass
 func make_noise(p: Vector3, r: float, kind := "step", who: Node = null) -> void:
 	noise.emit(p, r, kind, who)
 func rep(k: String, n: int) -> void: s.rep[k] = int(s.rep[k]) + n; changed.emit()
-func deed(t: String) -> void: if not s.deeds.has(t): s.deeds.append(t)
+func deed(t: String) -> void: if not s.deeds.has(t): s.deeds.append(t); Book.learn(15)
 ## What the street says about you, built from your look and what was seen.
 func witness(name: String, act: String) -> void:
 	var tr = Recipe.traits(s.recipe); if s.equip == "leaguecoat": tr = ["a Jubilee league coat", "somebody from the Thursday league"]

@@ -36,6 +36,8 @@ func P(r: String, prop: String, u: float, w: float, f := "f", o := {}) -> void:
 	if prop == "sofa": for s: float in [-.45, .45]: l.seats.append([at(u, w, float(rooms[r][4])) + Vector3(s, 0, 0).rotated(Vector3.UP, deg_to_rad(yaw(f) + float(o.get("turn", 0.0)))), deg_to_rad(yaw(f) + float(o.get("turn", 0.0))), id + "_" + r, .42])
 	elif prop in ["chair", "armchair", "armchair_green", "rocker", "stool"]: l.seats.append([at(u, w, float(rooms[r][4])), deg_to_rad(yaw(f) + float(o.get("turn", 0.0))), id + "_" + r, SEAT_H.get(prop, .42)])
 	elif prop in ["bed", "bunk"]: l.beds.append([at(u, w, float(rooms[r][4])), deg_to_rad(yaw(f)), id + "_" + r, prop == "bunk"])
+	if prop == "mannequin": l.dummies.append([at(u, w, float(rooms[r][4])), deg_to_rad(yaw(f) + float(o.get("turn", 0.0)))])
+	elif prop in ["mirror_tall", "vanity"]: l.glass.append([at(u, w, float(rooms[r][4]) + 1.1), id + "_" + r])
 	l.kit(id + "_" + r).prop(prop, at(u, w, float(rooms[r][4]) + y), yaw(f) + float(o.get("turn", 0.0)), o)
 func light(r: String, u: float, w: float, hex: String, rad: float, pw: float, y := 1.6, g := "") -> void: l.lamp(at(u, w, float(rooms[r][4]) + y), hex, rad, pw, id + "_" + r, g)
 func bulb(r: String, u: float, w: float, hex := "#ffd098", rad := 6.5, pw := 1.3, prop := "ceiling_lamp") -> void: var h: float = rooms[r][5]; P(r, prop, u, w, "f", {y = h, col = false}); light(r, u, w, hex, rad, pw, h - .6)
@@ -51,6 +53,7 @@ func hang(r: String, side: String, p: float, y: float, w: float, h: float, layer
 		"b": v = q[3] - .125
 		"l": u = q[0] + .125
 		"r": u = q[1] - .125
+	if layer == "mirror_cab": l.glass.append([at(u, v, float(q[4]) + y), id + "_" + r])
 	l.kit(id + "_" + r).panel(at(u, v, float(q[4]) + y), w, h, FACE[dir({f = "b", b = "f", l = "r", r = "l"}[side])], layer, Color(tint), glow)
 func kit_panel(r: String, u: float, v: float, y: float, w: float, h: float, layer: String, tint := "#ffffff") -> void: l.kit(id + "_" + r).panel(at(u, v, y), w, h, yaw("b"), layer, Color(tint))
 func rug(r: String, u: float, w: float, du: float, dw: float, layer: String, tint := "#ffffff") -> void: var a := sp(u - du / 2, u + du / 2, true); var b := sp(w - dw / 2, w + dw / 2, false); l.kit(id + "_" + r).grid(Vector3(a[0], by + float(rooms[r][4]) + .012, b[0]), Vector3(a[1] - a[0], 0, 0), Vector3(0, 0, b[1] - b[0]), Vector3.UP, layer, Color(tint), .5, 1.0, 0, Callable(), Vector2.ZERO, true)
@@ -82,7 +85,7 @@ func porch(u0: float, u1: float, d: float, step: float, o := {}) -> void:
 	var top: float = o.get("top", 2.55); var n: int = o.get("posts", 4); for i in n: var u := lerpf(u0 + .1, u1 - .1, i / float(maxi(1, n - 1))); if absf(u - step) > sw / 2 - .05: var pw: float = o.get("pw", .13); k.block(at(u, -d + .1, y + top / 2), Vector3(pw, top, pw), o.get("pl", "wood"), Color(tr), .5)
 	if o.get("roof", true): # lean-to
 		var rise: float = o.get("rise", .55); var A := at(u0 - .25, .05, y + top + rise); var B := at(u1 + .25, .05, y + top + rise); var dn := at(0, -d - .3, y + top) - at(0, .05, y + top + rise); dn.x = 0; var nn := (B - A).cross(dn).normalized(); nn = nn if nn.y > 0 else -nn
-		k.grid(A, B - A, dn, nn, o.get("rl", "shingle"), Color(o.get("rt", "#8a7f86")), .5, 1.5); k.grid(A - Vector3(0, .06, 0), B - A, dn, -nn, "wood", Color("#8a8078"), .5, 2); k.grid(A + dn, B - A, Vector3(0, -.16, 0), NV[dir("f")], "wood", Color(tr), .5, 3); for e: Array in [[A, "l"], [B, "r"]]: k.quad4(e[0], e[0] + dn, e[0] + dn, Vector3(e[0].x, e[0].y + dn.y, e[0].z), NV[dir(e[1])], "wood", Color(tr))
+		k.deck([[A, B, B + dn, A + dn]]); k.grid(A, B - A, dn, nn, o.get("rl", "shingle"), Color(o.get("rt", "#8a7f86")), .5, 1.5); k.grid(A - Vector3(0, .06, 0), B - A, dn, -nn, "wood", Color("#8a8078"), .5, 2); k.grid(A + dn, B - A, Vector3(0, -.16, 0), NV[dir("f")], "wood", Color(tr), .5, 3); for e: Array in [[A, "l"], [B, "r"]]: k.quad4(e[0], e[0] + dn, e[0] + dn, Vector3(e[0].x, e[0].y + dn.y, e[0].z), NV[dir(e[1])], "wood", Color(tr))
 	if h > .05: flight(step - sw / 2, step + sw / 2, -d - maxf(.5, h * 1.5), -d, g, y, "concrete" if o.get("stone", false) else "deck")
 func flight(u0: float, u1: float, wa: float, wb: float, ya: float, yb: float, layer := "concrete", tint := "#ffffff") -> void: var a := sp(u0, u1, true); ext(u0, wa).steps(a[0], a[1], Z(wa), Z(wb), by + ya, by + yb, maxi(2, roundi(absf(yb - ya) / .17)), layer, Color(tint))
 func chimney(u: float, w: float, y1: float, layer := "brick", wide := .8) -> void: var g = l.ground_y(at(u, w)) - by; block(u, w, (g + y1) / 2, wide, .6, y1 - g, layer, "#d8c8c0"); block(u, w, y1, wide + .14, .74, .14, "concrete", "#a8a0a0", false)

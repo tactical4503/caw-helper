@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "pal"
+args = {"role": "run", "mesh": "p_sheep", "n": 5, "t": 2.6, "speed": 8.0, "dmg": 6.0, "post": 50.0, "push": 4.0}
+
+[resource]
+script = ExtResource("1")
+id = "sheep"
+title = "Counting Sheep"
+icon = "ab_sheep"
+text = "Five of them come past, in a hurry. Nobody in the way stays standing."
+rule = "They do not stop for you to get out of the way, but they do not mind you."
+classes = PackedStringArray("dream")
+slot = "regular"
+mode = "summon"
+cost = 26.0
+breath = 0.0
+wait = 16.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = "wave"
+sound = "roll"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Whole flock", "d": "Ten.", "set": {"0.n": 10}, "add": []}, {"n": "One is black", "d": "People they knock over stay asleep.", "set": {"0.fx": [{"op": "sleep", "t": 6.0}]}, "add": []}])
+rank = 3
+law = ""
+seen = "with sheep"

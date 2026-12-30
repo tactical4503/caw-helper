@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "gain"
+args = {"x": 60}
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2")
+op = "dark"
+args = {}
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("2")
+op = "puff"
+args = {"col": "#80c8ff", "d": 0.8}
+
+[resource]
+script = ExtResource("1")
+id = "battery"
+title = "House Current"
+icon = "ab_battery"
+text = "Put your fingers in the nearest television, radio or lamp. Most of a charge back, and the lights there go out."
+rule = "You need to be within three metres of something plugged in."
+classes = PackedStringArray("animatronic")
+slot = "regular"
+mode = "instant"
+cost = 0.0
+breath = 0.0
+wait = 14.0
+needs = PackedStringArray()
+aim = "set"
+reach = 3.2
+arc = 30.0
+time = 0.0
+clip = "tend"
+sound = "breaker"
+effects = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2")])
+branches = Array[Dictionary]([{"n": "Surge", "d": "Anyone within five metres gets some too.", "set": {}, "add": [{"op": "near", "r": 5.0, "fx": [{"op": "hurt", "dmg": 12, "post": 30}, {"op": "hold", "t": 1.2}]}]}, {"n": "Meter reader", "d": "It mends you as well.", "set": {}, "add": [{"op": "heal", "hp": 30}]}])
+rank = 2
+law = ""
+seen = "with their fingers in the electrics"

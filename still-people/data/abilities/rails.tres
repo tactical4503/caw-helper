@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "dash"
+args = {"v": 12.0, "t": 0.7, "doors": true, "fx": [{"op": "push", "v": 7.0}, {"op": "hurt", "dmg": 10, "post": 55}]}
+
+[resource]
+script = ExtResource("1")
+id = "rails"
+title = "Off the Rails"
+icon = "kind_mechanical"
+text = "Run in a straight line for eight metres. Doors open for you. So do people."
+rule = "You cannot steer it."
+classes = PackedStringArray("animatronic")
+slot = "move"
+mode = "instant"
+cost = 15.0
+breath = 0.0
+wait = 9.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = "bell_roll"
+sound = "roll"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Express", "d": "Twice as far.", "set": {"0.t": 1.3}, "add": []}, {"n": "Buffers", "d": "Where you stop, the floor jumps.", "set": {"0.end": [{"op": "near", "r": 3.5, "fx": [{"op": "hurt", "dmg": 8, "post": 60}]}]}, "add": []}])
+rank = 1
+law = ""
+seen = "coming through like a train"

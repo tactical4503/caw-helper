@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "self"
+args = {"id": "pose", "t": 3.0, "mods": {}, "flags": ["still", "doll"], "tint": "", "end": [], "clip": "wave", "scare": 2.6}
+
+[resource]
+script = ExtResource("1")
+id = "pose"
+title = "Hold Still"
+icon = "ab_pose"
+text = "Strike a pose for three seconds. Anyone searching sees a doll. Anyone who hits you hits a doll, and does not like what looks back."
+rule = "If you move, it is over."
+classes = PackedStringArray("doll")
+slot = "guard"
+mode = "instant"
+cost = 1.0
+breath = 0.0
+wait = 9.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = ""
+sound = "tune_white"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Porcelain smile", "d": "They run instead.", "set": {"0.flee": true}, "add": []}, {"n": "Shop window", "d": "Eight seconds.", "set": {"0.t": 8.0}, "add": []}])
+rank = 1
+law = ""
+seen = ""

@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "dark"
+args = {}
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2")
+op = "self"
+args = {"id": "reel", "t": 14.0, "mods": {"dmg": 1.6, "expo": 0.6, "speed": 1.08}, "flags": ["noflinch"], "tint": "#401018", "end": [], "kill": 4.0}
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("2")
+op = "near"
+args = {"r": 20.0, "fx": [{"op": "fear", "t": 5.0, "calm": true}]}
+
+[resource]
+script = ExtResource("1")
+id = "reel"
+title = "Final Reel"
+icon = "ab_reel"
+text = "The lights go. For fourteen seconds your blows do much more, and everyone who is not already fighting you runs. Each one you put down gives you four seconds more."
+rule = "It does not end early, and neither does the interest it draws."
+classes = PackedStringArray("slasher")
+slot = "ult"
+mode = "instant"
+cost = 80.0
+breath = 0.0
+wait = 80.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = "hush"
+sound = "bell_toll"
+effects = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2")])
+branches = Array[Dictionary]([{"n": "Director's cut", "d": "Twenty seconds.", "set": {"1.t": 20.0}, "add": []}, {"n": "No survivors", "d": "Even the ones fighting you lose heart when one goes down.", "set": {"1.dread": true}, "add": []}])
+rank = 6
+law = ""
+seen = "coming out of the dark"

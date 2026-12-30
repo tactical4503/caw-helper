@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "zone"
+args = {"r": 1.5, "t": 16.0, "col": "#d890a0", "mesh": "side_table", "call": 9.0, "tea": 7.0}
+
+[resource]
+script = ExtResource("1")
+id = "tea"
+title = "Tea Party"
+icon = "ab_tea"
+text = "A small table, two cups. Anybody who has not noticed you sits down to it and stays for seven seconds."
+rule = "Nobody being chased by you will stop for tea."
+classes = PackedStringArray("doll")
+slot = "regular"
+mode = "instant"
+cost = 1.0
+breath = 0.0
+wait = 16.0
+needs = PackedStringArray()
+aim = "point"
+reach = 9.0
+arc = 30.0
+time = 0.0
+clip = "tend"
+sound = "pins"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Better china", "d": "You can hear it from fourteen metres.", "set": {"0.call": 14.0}, "add": []}, {"n": "Something in it", "d": "They get up slow: half speed for ten seconds.", "set": {"0.after": [{"op": "slow", "k": 0.45, "t": 10.0}]}, "add": []}])
+rank = 2
+law = ""
+seen = "laying a table for two on the pavement"

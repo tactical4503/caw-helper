@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ClassDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "slasher"
+title = "Slasher"
+icon = "class_slasher"
+text = "You are the reason they lock it. You do not hurry and you do not have to."
+plays = "Follow people who do not know it. The longer they do not, the more you can do when they find out."
+gauge = {"n": "Dread", "max": 100, "start": 20, "d": "Fills while someone is near and has not seen you, and with every one you put down. Running wastes it."}
+mods = {"dmg": 1.15, "expo": 1.15, "speed": 0.97}
+traits = Array[Dictionary]([{"id": "patient", "n": "Patient", "d": "Walk instead of running and your steps hardly sound."}, {"id": "finisher", "n": "Second look", "d": "Blows on anyone below a third of their health do half as much again."}])
+flaw = {"id": "wanted", "n": "Recognisable", "d": "People notice you sooner, and you cannot run as far."}
+paths = Array[Dictionary]([{"id": "p_slow", "n": "Slow Walker", "d": "At a walk you make no sound at all.", "evos": ["slow"], "mods": {}}, {"id": "p_butcher", "n": "Butcher's Hour", "d": "Put down the one you marked and the mark moves on by itself, with your breath back.", "evos": ["butcher"], "mods": {}}, {"id": "p_trapper", "n": "Trapper", "d": "Three wires at once, and when one goes you see everyone in the building.", "evos": ["trapper", "bloodhound"], "mods": {}}])
+clip = ""
+tint = "#a03028"

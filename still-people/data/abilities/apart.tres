@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "self"
+args = {"id": "apart", "t": 5.0, "mods": {"speed": 1.35, "expo": 0.5}, "flags": ["slip", "low", "nohit"], "tint": "", "end": [], "size": 0.62, "h": 0.5, "r": 0.2}
+
+[resource]
+script = ExtResource("1")
+id = "apart"
+title = "Come Apart"
+icon = "ab_apart"
+text = "Fall to pieces and keep going. For five seconds you are knee high, quick, and fit under furniture, beds and shut doors."
+rule = "No hands to fight with."
+classes = PackedStringArray("doll")
+slot = "move"
+mode = "form"
+cost = 1.0
+breath = 0.0
+wait = 8.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = ""
+sound = "shell"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Marbles", "d": "Whoever you go past slips.", "set": {"0.near": {"r": 1.0, "fx": [{"op": "lean", "x": 160.0}]}}, "add": []}, {"n": "Take your time", "d": "Ten seconds.", "set": {"0.t": 10.0}, "add": []}])
+rank = 1
+law = ""
+seen = "on the floor in several places"

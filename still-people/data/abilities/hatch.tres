@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "pal"
+args = {"role": "swarm", "mesh": "p_hatch", "n": 6, "t": 18.0, "dmg": 5.0, "post": 8.0, "every": 0.7, "speed": 6.0, "drink": 0.6}
+
+[resource]
+script = ExtResource("1")
+id = "hatch"
+title = "Hatch"
+icon = "ab_hatch"
+text = "Six of them, for eighteen seconds. They are fast, they are hungry, and what they eat goes to you."
+rule = "They are not house-trained."
+classes = PackedStringArray("mutant")
+slot = "ult"
+mode = "summon"
+cost = 70.0
+breath = 0.0
+wait = 80.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = "hushed"
+sound = "stagger"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Clutch", "d": "Ten.", "set": {"0.n": 10}, "add": []}, {"n": "Burst", "d": "Each one goes off when its time is up.", "set": {"0.pop": {"r": 1.6, "fx": [{"op": "hurt", "dmg": 10, "post": 30}]}}, "add": []}])
+rank = 6
+law = ""
+seen = "with a great many small ones"

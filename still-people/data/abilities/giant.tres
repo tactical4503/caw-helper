@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "self"
+args = {"id": "giant", "t": 12.0, "mods": {"dmg": 1.6, "post": 1.7, "harm": 0.6, "noise": 2.2, "expo": 2.0, "reach": 1.5}, "flags": ["noflinch"], "tint": "", "end": [], "size": 1.8, "stomp": {"r": 2.4, "fx": [{"op": "hurt", "dmg": 4, "post": 30}, {"op": "push", "v": 3.0}]}}
+
+[resource]
+script = ExtResource("1")
+id = "giant"
+title = "Big Day Out"
+icon = "ab_giant"
+text = "Twelve seconds at nearly twice the size, or as big as the room will take. Every step shakes, every swing reaches further and lands harder."
+rule = "You cannot hide, and small doors are a problem."
+classes = PackedStringArray("plush")
+slot = "ult"
+mode = "form"
+cost = 60.0
+breath = 0.0
+wait = 75.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = "cheer"
+sound = "bell_toll"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Parade", "d": "Twenty seconds.", "set": {"0.t": 20.0}, "add": []}, {"n": "Overstuffed", "d": "You mend all the while.", "set": {"0.heal": 5.0}, "add": []}])
+rank = 6
+law = ""
+seen = "as tall as the porch"

@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "pal"
+args = {"role": "head", "mesh": "head", "t": 30.0, "r": 14.0}
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2")
+op = "self"
+args = {"id": "headless", "t": 30.0, "mods": {"susp": 0.6}, "flags": ["nohead"], "tint": "", "end": [], "tie": "head"}
+
+[resource]
+script = ExtResource("1")
+id = "headturn"
+title = "Leave Your Head"
+icon = "ab_headturn"
+text = "Set your head down. For thirty seconds it watches: you see everyone within fourteen metres of it, through walls. Use it again to have it back."
+rule = "The rest of you is harder to recognise and easier to push over."
+classes = PackedStringArray("doll")
+slot = "regular"
+mode = "toggle"
+cost = 1.0
+breath = 0.0
+wait = 4.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = "hush"
+sound = "shell"
+effects = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1")])
+branches = Array[Dictionary]([{"n": "Eyes in the back", "d": "Twenty-two metres.", "set": {"0.r": 22.0}, "add": []}, {"n": "Bite", "d": "Anyone who comes to look at it is held.", "set": {"0.bite": 3.0}, "add": []}])
+rank = 3
+law = ""
+seen = "with nothing on their shoulders"

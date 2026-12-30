@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "rewind"
+args = {"t": 4.0}
+
+[resource]
+script = ExtResource("1")
+id = "rewind"
+title = "Rewind"
+icon = "ab_rewind"
+text = "Four seconds ago you were over there, and you were fine. Go back to it."
+rule = "It gives back harm, not what you spent."
+classes = PackedStringArray("dream")
+slot = "guard"
+mode = "instant"
+cost = 30.0
+breath = 0.0
+wait = 20.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = ""
+sound = "replay"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Longer tape", "d": "Eight seconds.", "set": {"0.t": 8.0}, "add": []}, {"n": "Overwrite", "d": "Whoever hurt you in that time feels it instead.", "set": {"0.back": true}, "add": []}])
+rank = 1
+law = ""
+seen = "going backwards"

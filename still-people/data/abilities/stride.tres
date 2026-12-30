@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "self"
+args = {"id": "stride", "t": 6.0, "mods": {"harm": 0.35, "speed": 0.85}, "flags": ["noflinch", "walk"], "tint": "", "end": [], "near": {"r": 5.0, "fx": [{"op": "slow", "k": 0.6, "t": 0.4}]}}
+
+[resource]
+script = ExtResource("1")
+id = "stride"
+title = "Keep Walking"
+icon = "ab_stride"
+text = "For six seconds nothing stops you and little hurts you. Anyone close enough to see it slows down."
+rule = "You cannot run. You would not anyway."
+classes = PackedStringArray("slasher")
+slot = "guard"
+mode = "instant"
+cost = 25.0
+breath = 0.0
+wait = 20.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = ""
+sound = "step_bell_1"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Heavier", "d": "Every step knocks something loose: people within two metres lose their balance.", "set": {"0.near": {"r": 2.4, "fx": [{"op": "slow", "k": 0.5, "t": 0.4}, {"op": "lean", "x": 30.0}]}}, "add": []}, {"n": "Longer", "d": "Ten seconds.", "set": {"0.t": 10.0}, "add": []}])
+rank = 1
+law = ""
+seen = ""

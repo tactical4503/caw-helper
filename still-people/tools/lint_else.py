@@ -3,7 +3,9 @@
 Usage: tools/lint_else.py [--fix] files..."""
 import re,sys
 fix='--fix' in sys.argv; bad=0
-for f in [a for a in sys.argv[1:] if a!='--fix']:
+import glob
+files=[a for a in sys.argv[1:] if a!="--fix"] or glob.glob("scripts/**/*.gd",recursive=True)+glob.glob("tests/*.gd")
+for f in files:
     L=open(f).read().split('\n'); out=[]; ch=False
     for i,p in enumerate(L):
         n=L[i+1] if i+1<len(L) else ''

@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "hold"
+args = {"t": 3.5}
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2")
+op = "hurt"
+args = {"dmg": 6, "post": 24}
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("2")
+op = "heal"
+args = {"hp": 18}
+
+[sub_resource type="Resource" id="e3"]
+script = ExtResource("2")
+op = "self"
+args = {"id": "hug", "t": 1.6, "mods": {}, "flags": ["still", "nohit"], "tint": "", "end": [], "clip": "hush"}
+
+[resource]
+script = ExtResource("1")
+id = "hug"
+title = "Hug"
+icon = "ab_hug"
+text = "Somebody within reach gets one. They cannot move for three and a half seconds, it squeezes the fight out of them, and it does you good."
+rule = "You cannot let go early either."
+classes = PackedStringArray("plush")
+slot = "regular"
+mode = "instant"
+cost = 14.0
+breath = 0.0
+wait = 10.0
+needs = PackedStringArray()
+aim = "front"
+reach = 1.9
+arc = 50.0
+time = 0.0
+clip = "hush"
+sound = "cloth"
+effects = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3")])
+branches = Array[Dictionary]([{"n": "Bear", "d": "Much harder.", "set": {"1.dmg": 30, "1.post": 60}, "add": []}, {"n": "Bedtime", "d": "They are asleep when you let go.", "set": {}, "add": [{"op": "sleep", "t": 9.0}]}])
+rank = 1
+law = ""
+seen = "hugging somebody who had not asked"

@@ -18,15 +18,15 @@ static var D := _all()
 static func _all() -> Dictionary:
 	var d := LENT.duplicate(true); for k: String in Kinds.LAWS: d[k] = (Kinds.LAWS[k] as Dictionary).duplicate(); d[k].icon = "law_" + k
 	return d
-var own: Kinds; var p: Player; var cd := {}; var tilt_t := 0.0; var tilt_v := Vector3.ZERO; var mirror_t := 0.0; var shadow_t := 0.0; var dream_t := 0.0; var door_at := {}; var _eyes: Array = []; var _loose: Array = []; var moth: MeshInstance3D; var moth_t := 0.0; var moth_v := Vector3.ZERO; var dark_t := 0.0; var _dark: Array = []; var _dz: Array = []; var stand: Echo
-func _init(pl: Player) -> void: p = pl; name = "Laws"; own = Kinds.new(pl, self); add_child(own)
+var own: Kinds; var pw: Powers; var p: Player; var cd := {}; var tilt_t := 0.0; var tilt_v := Vector3.ZERO; var mirror_t := 0.0; var shadow_t := 0.0; var dream_t := 0.0; var door_at := {}; var _eyes: Array = []; var _loose: Array = []; var moth: MeshInstance3D; var moth_t := 0.0; var moth_v := Vector3.ZERO; var dark_t := 0.0; var _dark: Array = []; var _dz: Array = []; var stand: Echo
+func _init(pl: Player) -> void: p = pl; name = "Laws"; own = Kinds.new(pl, self); add_child(own); pw = Powers.new(pl, self); add_child(pw)
 func ready_in(k: String) -> float: return cd.get(k, 0.0)
-func cost(k: String) -> float: return D[k].cost * (.67 if Game.kept("watch") else 1.0) * Game.mod("law_cost")
+func cost(k: String) -> float: return D[k].cost * (1.2 if Kinds.id() == "human" and LENT.has(k) else 1.0) * (.67 if Game.kept("watch") else 1.0) * Game.mod("law_cost")
 func cast(k: String) -> bool:
 	if k == "call" and own.bell.has("n"): return own.answer()
 	if k == "" or not Game.s.laws.has(k) or ready_in(k) > 0 or p.stam < cost(k) or shadow_t > 0: return _no()
 	if not (own.call("_c_" + k) if Kinds.LAWS.has(k) else call("_c_" + k)): return _no()
-	for q: String in [Kinds.id(), Kinds.half()]: if q != "" and Kinds.D[q].law == k: Kinds.kin().used[q] = Kinds.uses(q) + 1; if Kinds.uses(q) == Kinds.USES: Game.tell("Something in you is ready to change", "skill")
+	Book.learn(2)
 	p.spend(cost(k)); cd[k] = float(D[k].cd) * Game.mod("law_wait") if k != "call" else 1.0; Game.s.town["used_" + k] = int(Game.s.town.get("used_" + k, 0)) + 1; Game.changed.emit(); return true
 func _no() -> bool: Sfx.play("empty"); return false
 func world() -> Node: return p.get_parent()

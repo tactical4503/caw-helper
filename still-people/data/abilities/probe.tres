@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "gain"
+args = {"x": 34}
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2")
+op = "vuln"
+args = {"k": 1.5, "t": 10.0}
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("2")
+op = "hold"
+args = {"t": 0.7}
+
+[sub_resource type="Resource" id="e3"]
+script = ExtResource("2")
+op = "hurt"
+args = {"dmg": 5, "post": 12}
+
+[resource]
+script = ExtResource("1")
+id = "probe"
+title = "Take a Sample"
+icon = "ab_probe"
+text = "Close work. It gives you a third of your signal, and for ten seconds everything you do to them counts half as much again."
+rule = "You have to touch them."
+classes = PackedStringArray("alien")
+slot = "regular"
+mode = "instant"
+cost = 0.0
+breath = 0.0
+wait = 11.0
+needs = PackedStringArray()
+aim = "front"
+reach = 1.9
+arc = 45.0
+time = 0.0
+clip = "pin_jab"
+sound = "fork_tap"
+effects = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3")])
+branches = Array[Dictionary]([{"n": "Full physical", "d": "You keep some of what you take: it mends you.", "set": {}, "add": [{"op": "heal", "hp": 22}]}, {"n": "Results", "d": "You also learn where all of their friends are.", "set": {}, "add": [{"op": "reveal", "t": 12.0}]}])
+rank = 2
+law = ""
+seen = ""

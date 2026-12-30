@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "anchor"
+args = {"t": 60.0}
+
+[resource]
+script = ExtResource("1")
+id = "cards"
+title = "Turned Card"
+icon = "ab_cards"
+text = "Leave a card face down. Use it again, up to a minute later, and you are standing on it."
+rule = "It only knows the one place."
+classes = PackedStringArray("occultist")
+slot = "move"
+mode = "instant"
+cost = 8.0
+breath = 0.0
+wait = 1.5
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = "use"
+sound = "paper"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Two of a kind", "d": "You can go back and forth until the minute is up.", "set": {"0.keep": true}, "add": []}, {"n": "The Tower", "d": "Something falls where you were standing.", "set": {"0.fall": [{"op": "hurt", "dmg": 18, "post": 60}]}, "add": []}])
+rank = 1
+law = ""
+seen = ""

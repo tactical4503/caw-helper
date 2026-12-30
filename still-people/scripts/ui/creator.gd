@@ -259,14 +259,7 @@ func _t_colors() -> void:
 	for s: String in ["top", "outer", "bottom", "hood", "cape", "shoe_l", "glove_l", "hat", "m_shell", "badge"]: if part(s).get("id", "") != "": L.append([SLOTN[s].trim_prefix("Left ").capitalize(), part(s).get("c1", "#888888"), func(x: String) -> void: setp(s, "c1", x, s + "c1")]); if s in ["top", "outer", "bottom", "m_shell"]: L.append([SLOTN[s] + " trim", part(s).get("c2", "#555555"), func(x: String) -> void: setp(s, "c2", x, s + "c2")])
 	colors_for(L); opts.add_child(Ui.label("Shuffle picks one family of colours for everything you are wearing.", 14, Ui.ASH, null, true))
 func _picks(D: Dictionary, cur: String, fn: Callable) -> void: for k: String in D: var b = Ui.button(D[k], func() -> void: push(); fn.call(k); apply(); refresh(), 0, true); b.button_pressed = cur == k; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; opts.add_child(b)
-func _t_kind() -> void:
-	opts.add_child(Ui.label("What sort of thing you are. This one does change how you play: small rules that always hold, and one power that is yours.", 15, Ui.BONE, null, true)); var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 6); f.add_theme_constant_override("v_separation", 6); opts.add_child(f); var k0: String = r.persona.get("kind", "human")
-	for k: String in Kinds.D:
-		var b := Button.new(); b.custom_minimum_size = Vector2(76, 84); b.tooltip_text = Kinds.D[k].n; b.add_child(Ui.at(Ui.icon(Kinds.D[k].icon, 48), 4, 2, 4, 24)); var l = Ui.label(Kinds.D[k].n, 12); l.position = Vector2(2, 62); l.size = Vector2(72, 18); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(l)
-		if k == k0: b.add_theme_stylebox_override("normal", Ui.edge(Color(Ui.VIOLET, .3), "bottom", Ui.VIOLET, 3))
-		b.pressed.connect(func() -> void: push("kind"); r.persona.kind = k; apply(); refresh()); f.add_child(b)
-	var K: Dictionary = Kinds.D[k0]; var w: Dictionary = Kinds.LAWS[K.law]; opts.add_child(Ui.text("heading", K.n)); opts.add_child(Ui.text("body", K.d, true)); opts.add_child(Ui.text("label", "Your power: " + w.n)); opts.add_child(Ui.text("body", "%s %s" % [w.d, w.rule], true)); opts.add_child(Ui.text("label", "What it can turn into"))
-	for e: Array in K.evo: opts.add_child(Ui.text("name", e[1])); opts.add_child(Ui.text("body", e[2], true, Color.TRANSPARENT, 16))
+func _t_kind() -> void: stage.view = "body"; PowersUi.booth(self)
 func _t_personality() -> void: opts.add_child(Ui.label("How you stand about when nobody needs you, and what the neighbours remember. It never changes how you fight.", 15, Ui.BONE, null, true)); _picks(Recipe.NATURES, r.persona.get("nature", "plain"), func(k: String) -> void: r.persona.nature = k; stage.m.set_base(CharacterModel.IDLES[k]))
 func _t_voice() -> void:
 	opts.add_child(Ui.label("A murmur, not words. Captions carry the words.", 15, Ui.BONE, null, true)); var D := {}; for v: String in Recipe.VOICES: D[v] = v.capitalize()

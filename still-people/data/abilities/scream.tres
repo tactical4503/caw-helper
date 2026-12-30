@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "hold"
+args = {"t": [0.8, 2.8], "clip": "hushed"}
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2")
+op = "hurt"
+args = {"dmg": [2, 14], "post": [10, 45]}
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("2")
+op = "noise"
+args = {"r": [10, 26]}
+
+[sub_resource type="Resource" id="e3"]
+script = ExtResource("2")
+op = "puff"
+args = {"col": "#e0c060", "d": 2.2}
+
+[resource]
+script = ExtResource("1")
+id = "scream"
+title = "The Big Number"
+icon = "ab_scream"
+text = "Hold to draw it in, let go to sing. The longer you held it, the further it goes and the longer they stand there with their hands over their ears."
+rule = "The whole street hears the last note."
+classes = PackedStringArray("animatronic")
+slot = "regular"
+mode = "charged"
+cost = 20.0
+breath = 0.0
+wait = 8.0
+needs = PackedStringArray()
+aim = "front"
+reach = 8.5
+arc = 45.0
+time = 1.2
+clip = "bell_toll"
+sound = "bell_toll"
+effects = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3")])
+branches = Array[Dictionary]([{"n": "Feedback", "d": "It cracks masks: much more harm to anyone wearing one.", "set": {"1.mask": 3.0}, "add": []}, {"n": "Singalong", "d": "All round you, not just in front.", "set": {"aim": "around", "reach": 6}, "add": []}])
+rank = 1
+law = ""
+seen = "singing, if that is what it was"

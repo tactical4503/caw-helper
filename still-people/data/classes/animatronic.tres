@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ClassDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "animatronic"
+title = "Animatronic"
+icon = "class_animatronic"
+text = "Eleven years on a stage at a pizza place, two in a lock-up. You still know all the words."
+plays = "Tin takes a beating. Plan the night round where the sockets are."
+gauge = {"n": "Charge", "max": 100, "start": 100, "d": "Does not come back by itself. Stand by a television, radio or lamp, or use House Current."}
+mods = {"harm": 0.82, "noise": 1.3, "speed": 0.96}
+traits = Array[Dictionary]([{"id": "tin", "n": "Tin", "d": "Blows land on tin: nearly a fifth less harm, and nails hardly scratch."}, {"id": "stage", "n": "Stage doors", "d": "Shut doors open when you run at them."}])
+flaw = {"id": "drain", "n": "Batteries not included", "d": "Moving runs you down. Flat, you walk like a wardrobe and nothing works."}
+paths = Array[Dictionary]([{"id": "p_construct", "n": "Animated Construct", "d": "While wound, nothing can make you flinch.", "evos": ["construct"], "mods": {}}, {"id": "p_clockwork", "n": "Eight-Day Clock", "d": "Moving no longer runs you down, and letting go of the spring spends only half of it.", "evos": ["clockwork"], "mods": {}}, {"id": "p_headliner", "n": "Headliner", "d": "Everyone who has to stand and watch you gives you charge.", "evos": ["headliner"], "mods": {}}])
+clip = ""
+tint = "#e0c060"

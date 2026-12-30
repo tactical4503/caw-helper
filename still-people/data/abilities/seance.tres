@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "raise"
+args = {"t": 25.0, "dmg": 10.0, "post": 18.0}
+
+[resource]
+script = ExtResource("1")
+id = "seance"
+title = "Seance"
+icon = "ab_seance"
+text = "Somebody who has been put down gets up again and does as you ask for twenty-five seconds."
+rule = "There must be one near. They only do it once."
+classes = PackedStringArray("occultist")
+slot = "regular"
+mode = "summon"
+cost = 25.0
+breath = 0.0
+wait = 16.0
+needs = PackedStringArray()
+aim = "dead"
+reach = 8.0
+arc = 30.0
+time = 0.0
+clip = "hush"
+sound = "tune_white"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Good company", "d": "Up to three of them.", "set": {"0.n": 3}, "add": []}, {"n": "Last words", "d": "They tell you where everyone is first.", "set": {}, "add": [{"op": "reveal", "t": 15.0, "r": 35.0}]}])
+rank = 1
+law = ""
+seen = "talking to somebody on the ground, who answered"

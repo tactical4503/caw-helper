@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "pal"
+args = {"role": "sister", "mesh": "me", "n": 3, "t": 22.0, "dmg": 20.0, "post": 40.0, "speed": 6.5}
+
+[resource]
+script = ExtResource("1")
+id = "sisters"
+title = "Sisters"
+icon = "ab_sisters"
+text = "Three more of you. They only move when nobody is looking, and they do not stop at an arm's length."
+rule = "Keep your eyes off them. They are shy."
+classes = PackedStringArray("doll")
+slot = "ult"
+mode = "summon"
+cost = 4.0
+breath = 0.0
+wait = 75.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = "wave"
+sound = "tune_white"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Six of you", "d": "Three more.", "set": {"0.n": 6}, "add": []}, {"n": "Hand-me-downs", "d": "You can go into them with Thread, and they stay half a minute longer.", "set": {"0.t": 52.0, "0.body": true}, "add": []}])
+rank = 6
+law = ""
+seen = "standing in four places"

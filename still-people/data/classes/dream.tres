@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ClassDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "dream"
+title = "Dream Entity"
+icon = "class_dream"
+text = "Somebody on this street is asleep, and you are what they are dreaming about."
+plays = "Stay calm and slow and the place does as you say. Panic and it is only a street."
+gauge = {"n": "Lucidity", "max": 100, "start": 50, "d": "Rises when you are still, crouched or walking. Falls when you run or are hurt."}
+mods = {"law_cost": 0.9, "speed": 0.96, "grav": 0.88}
+traits = Array[Dictionary]([{"id": "drift", "n": "Drift", "d": "You fall a little slowly and your steps are soft."}, {"id": "unsure", "n": "Not quite there", "d": "People take longer to be sure they saw you."}])
+flaw = {"id": "waking", "n": "Easily woken", "d": "Being hurt knocks a quarter of your lucidity out of you."}
+paths = Array[Dictionary]([{"id": "p_architect", "n": "Spatial Architect", "d": "Spare Room goes where you are looking, and it is wider.", "evos": ["architect"], "mods": {}}, {"id": "p_nurse", "n": "Night Nurse", "d": "Anyone in the Spare Room for three seconds goes to sleep.", "evos": ["sleepwalker"], "mods": {}}, {"id": "p_witness", "n": "Witness", "d": "Look Away works on everyone you can see, and when it ends they fall over.", "evos": ["unblinking", "testimony"], "mods": {}}])
+clip = ""
+tint = "#8070c0"

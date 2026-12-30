@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "zone"
+args = {"r": 4.0, "t": 3.0, "col": "#60c8c0", "suck": 5.0, "end": [{"op": "hurt", "dmg": 14, "post": 45}]}
+
+[resource]
+script = ExtResource("1")
+id = "well"
+title = "Well"
+icon = "ab_well"
+text = "For three seconds everything within four metres of a spot falls towards it, and then remembers which way down is."
+rule = "It does not care whose furniture it is."
+classes = PackedStringArray("alien")
+slot = "regular"
+mode = "instant"
+cost = 30.0
+breath = 0.0
+wait = 14.0
+needs = PackedStringArray()
+aim = "point"
+reach = 14.0
+arc = 30.0
+time = 0.0
+clip = "throw"
+sound = "tune_blue"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Deeper", "d": "Six metres.", "set": {"0.r": 6.0}, "add": []}, {"n": "Slow clock", "d": "Whoever was in it moves at half speed for six seconds.", "set": {"0.end": [{"op": "hurt", "dmg": 14, "post": 45}, {"op": "slow", "k": 0.45, "t": 6.0}]}, "add": []}])
+rank = 1
+law = ""
+seen = "doing something to the air"

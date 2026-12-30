@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ClassDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cyborg"
+title = "Cyborg"
+icon = "class_cyborg"
+text = "About a third of you is under warranty. The rest was a lorry accident on Route 9."
+plays = "You can do nearly everything, one thing after another, until the needle is in the red."
+gauge = {"n": "Heat", "max": 100, "start": 0, "fill": true, "d": "Everything you do adds to it. It falls by itself. Full, you shut down for five seconds with the vents open."}
+mods = {"law_wait": 0.8, "heal": 0.7, "post": 1.1}
+traits = Array[Dictionary]([{"id": "servo", "n": "Servos", "d": "You jump and mantle higher, and heavy blows break balance more."}, {"id": "clockspeed", "n": "Clock speed", "d": "Powers come back a fifth sooner."}])
+flaw = {"id": "vents", "n": "Runs hot", "d": "Full heat shuts every power for five seconds, loudly. Medicine hardly takes."}
+paths = Array[Dictionary]([{"id": "p_deadfreq", "n": "Dead Frequency", "d": "The sets hum a note that hurts whoever comes to look.", "evos": ["deadfreq"], "mods": {}}, {"id": "p_rerun", "n": "Rerun", "d": "Whoever last saw you do something now remembers it as television.", "evos": ["rerun"], "mods": {}}, {"id": "p_radiator", "n": "Radiator", "d": "Heat falls twice as fast.", "evos": ["radiator"], "mods": {}}])
+clip = ""
+tint = "#80a0b8"

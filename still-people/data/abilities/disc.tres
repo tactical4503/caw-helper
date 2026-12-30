@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "pal"
+args = {"role": "orbit", "mesh": "p_saucer", "t": 18.0, "dmg": 6.0, "post": 14.0, "every": 1.4, "r": 8.0}
+
+[resource]
+script = ExtResource("1")
+id = "disc"
+title = "Little Disc"
+icon = "ab_disc"
+text = "It goes round you for eighteen seconds and stings whoever is nearest."
+rule = "It cannot see round corners."
+classes = PackedStringArray("alien")
+slot = "regular"
+mode = "summon"
+cost = 25.0
+breath = 0.0
+wait = 20.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = "throw"
+sound = "tune_blue"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Flotilla", "d": "Three of them, a little slower each.", "set": {"0.n": 3, "0.every": 2.2}, "add": []}, {"n": "Escort", "d": "It also stops one shot or blow, and is used up.", "set": {"0.block": true}, "add": []}])
+rank = 4
+law = ""
+seen = "with something going round them"

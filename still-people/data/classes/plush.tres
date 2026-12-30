@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ClassDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "plush"
+title = "Plush"
+icon = "class_plush"
+text = "Loved nearly to pieces, and then not collected. Soft all the way through."
+plays = "Go up the wall. Take the blow and let it bounce. Be very small, then be very large."
+gauge = {"n": "Stuffing", "max": 100, "start": 100, "d": "Soaks up a third of every blow. Comes back when you rest, faster on a bed, a sofa or a chair."}
+mods = {"noise": 0.6, "dmg": 0.9}
+traits = Array[Dictionary]([{"id": "soft", "n": "Soft", "d": "Your steps are quieter and no fall hurts."}, {"id": "fluff", "n": "Fluff", "d": "A third of every blow comes out of the stuffing instead of you."}])
+flaw = {"id": "flammable", "n": "Keep away from sharp edges", "d": "Blades and nails do a quarter more to you, and with no stuffing left you hit like a pillow."}
+paths = Array[Dictionary]([{"id": "p_comfort", "n": "Comforter", "d": "Hug mends you twice as much and puts people to sleep.", "evos": ["comfort"], "mods": {}}, {"id": "p_grip", "n": "Climber", "d": "Walls and ceilings cost half as much, and you are half as fast again on them.", "evos": ["grip"], "mods": {}}, {"id": "p_overstuffed", "n": "Overstuffed", "d": "Half as much stuffing again.", "evos": ["overstuffed"], "mods": {}}])
+clip = ""
+tint = "#b89060"

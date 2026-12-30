@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "self"
+args = {"id": "flat", "t": 999, "mods": {"speed": 0.6, "expo": 0.3, "noise": 0.2}, "flags": ["slip", "nohit", "low"], "tint": "", "end": [], "squash": 0.16, "h": 0.42, "r": 0.24}
+
+[resource]
+script = ExtResource("1")
+id = "flat"
+title = "Pressed Flat"
+icon = "ab_flat"
+text = "Let the air out. Flat as a rug: harder to see, able to pass under a shut door or lie along a wall until you say so."
+rule = "Slow, and a rug cannot hit anybody."
+classes = PackedStringArray("plush")
+slot = "regular"
+mode = "toggle"
+cost = 2.0
+breath = 0.0
+wait = 2.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = ""
+sound = "cloth"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Doormat", "d": "Anyone who steps on you goes over.", "set": {"0.near": {"r": 0.9, "fx": [{"op": "lean", "x": 220.0}]}}, "add": []}, {"n": "Bath mat", "d": "Nearly walking speed.", "set": {"0.mods.speed": 0.9}, "add": []}])
+rank = 3
+law = ""
+seen = "lying in the road like a rug"

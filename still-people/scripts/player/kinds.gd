@@ -1,24 +1,8 @@
 class_name Kinds
 extends Node
-## What sort of thing you are. A kind is a temperament (small standing rules, good and bad) and one power nobody lent you.
-## Use the power enough and it can become one of two other things. After two such changes there is room for half of somebody else.
-const D := {
-	human = {n = "Human", icon = "kind_human", law = "wind", m = {heal = 1.4, breath = .95}, d = "Mints work better on you. Nothing else does.", evo = [["revenant", "Revenant", "Once a day, dying is only a sit-down."], ["neighbor", "Good Neighbor", "Second Wind also talks down anyone who is looking for you but has not found you."]]},
-	killer = {n = "Killer", icon = "kind_killer", law = "mark", m = {dmg = 1.15, expo = 1.15}, d = "You hit harder. People notice you sooner.", evo = [["slow", "Slow Walker", "At a walk you make no sound at all."], ["butcher", "Butcher's Hour", "Put down the one you marked and the mark moves on by itself, with your breath back."]]},
-	alien = {n = "Alien", icon = "kind_alien", law = "light", m = {law_cost = .85, harm = 1.15}, d = "Powers cost you less breath. You bruise like fruit.", evo = [["entity", "Signal Entity", "While light, you can push off the air once."], ["visitor", "Long Visitor", "Anyone close by when you go light comes up with you, and is put down hard."]]},
-	deity = {n = "Deity", icon = "kind_deity", law = "kneel", m = {post = 1.25, speed = .96}, d = "You break people's balance. You do not hurry.", evo = [["falsegod", "False God", "Every bent knee gives you breath."], ["household", "Household God", "When they stand up again they have forgotten why they were cross."]]},
-	mechanical = {n = "Mechanical", icon = "kind_mechanical", law = "wound", m = {harm = .85, noise = 1.3}, d = "Blows land on tin. You rattle.", evo = [["construct", "Animated Construct", "While wound, nothing can make you flinch."], ["clockwork", "Eight-Day Clock", "Letting go spends only half of what you stored."]]},
-	entertainer = {n = "Entertainer", icon = "kind_entertainer", law = "applause", m = {breath = .85, post = .9}, d = "Your breath lasts. Your blows are for show.", evo = [["illusion", "Living Illusion", "Somebody who looks like you is standing in the light."], ["ringmaster", "Ringmaster", "The first to step into the light is struck stiff by it."]]},
-	phantom = {n = "Phantom", icon = "kind_phantom", law = "thin", m = {expo = .8, dmg = .85}, d = "Hard to see. Hard to take seriously.", evo = [["deadair", "Dead Air", "For four seconds after, nobody can see or hear you."], ["poltergeist", "Poltergeist", "The furniture comes through after you, angry."]]},
-	hunter = {n = "Hunter", icon = "kind_hunter", law = "snare", m = {noise = .75, law_wait = 1.1}, d = "Soft feet. Powers take longer to come back.", evo = [["trapper", "Trapper", "Three wires at once instead of one."], ["bloodhound", "Bloodhound", "When a wire is sprung you see everybody, through everything, for eight seconds."]]},
-	witness = {n = "Witness", icon = "kind_witness", law = "look", m = {susp = .8, dmg = .9}, d = "People take a moment longer to be sure of you.", evo = [["unblinking", "Unblinking", "It works on everyone you can see at once."], ["testimony", "Testimony", "When you look away, whoever you held falls over."]]},
-	broadcast = {n = "Broadcast", icon = "kind_broadcast", law = "airwave", m = {law_wait = .8, heal = .7}, d = "Powers come back sooner. Medicine hardly takes.", evo = [["deadfreq", "Dead Frequency", "The sets hum a note that hurts whoever comes to look."], ["rerun", "Rerun", "Whoever last saw you do something now remembers it as television."]]},
-	dreamer = {n = "Dreamer", icon = "kind_dreamer", law = "nap", m = {law_cost = .9, speed = .95}, d = "Powers cost less. You are never quite awake.", evo = [["architect", "Spatial Architect", "You set the bedroom down where you are looking, and it is wider."], ["sleepwalker", "Night Nurse", "Anyone in it for three seconds goes to sleep."]]},
-	host = {n = "Host", icon = "kind_host", law = "passenger", m = {heal = .8, regen = 1.25}, d = "Two sets of lungs. Medicine is shared.", evo = [["dual", "Dual Vessel", "Two of them get out."], ["symbiote", "Symbiote", "What it takes from them, it brings to you."]]},
-	saint = {n = "Saint", icon = "kind_saint", law = "vow", m = {harm = .9, dmg = .85}, d = "You can take it. You would rather not give it.", evo = [["protector", "Impossible Protector", "What strikes you during the vow goes back where it came from."], ["martyr", "Martyr", "Every blow you took during the vow mends you after it."]]},
-	doll = {n = "Doll", icon = "kind_doll", law = "limp", m = {expo = .85, breath = 1.12}, d = "Overlooked. Easily winded.", evo = [["marionette", "Marionette", "You can be dragged along slowly without anyone minding."], ["porcelain", "Porcelain", "The first person to come close gets a fright they feel."]]},
-	collector = {n = "Collector", icon = "kind_collector", law = "fetch", m = {speed = 1.04, post = .92}, d = "Quick hands and feet. Not much weight behind them.", evo = [["curator", "Curator", "Fetch pulls the balance out of anyone it cannot rob."], ["magpie", "Magpie", "Two things at a time."]]},
-	nobody = {n = "Nobody", icon = "kind_nobody", law = "borrow", m = {susp = .75, harm = 1.1}, d = "Who? Nobody guards you either.", evo = [["undefined", "Undefined", "The first blow you strike does not spoil the face."], ["everybody", "Everybody", "While you wear a face, whatever you do was done by them."]]}}
+## The older laws at work, and the questions other systems ask about your class. What the classes are is in data/classes; Book reads it.
+## What the sixteen kinds of the older versions are called now.
+const WAS := {killer = "slasher", hunter = "slasher", deity = "occultist", saint = "occultist", mechanical = "animatronic", entertainer = "mastermind", host = "mastermind", phantom = "apparition", nobody = "apparition", witness = "dream", dreamer = "dream", broadcast = "cyborg", collector = "mutant"}
 const LAWS := {
 	wind = {n = "Second Wind", cost = 0, cd = 40.0, d = "Get all your breath back, and mend for five seconds.", rule = "Not while you are being hit."},
 	mark = {n = "The Mark", cost = 15, cd = 10.0, d = "Put a cross on someone. Your next blow on them does double and goes through a raised guard.", rule = "You have to see them to mark them."},
@@ -38,44 +22,58 @@ const LAWS := {
 	borrow = {n = "Borrowed Face", cost = 35, cd = 30.0, d = "Look exactly like the nearest person for thirty seconds. Nobody suspects them.", rule = "It comes off when you hit someone."},
 	call = {n = "The Call", cost = 30, cd = 20.0, d = "A telephone starts to ring where you are looking. Somebody always answers. Use it again and it is you, standing there.", rule = "It rings nine times."},
 	hush = {n = "Folded Quiet", cost = 25, cd = 20.0, d = "For ten seconds nothing you do makes a sound.", rule = "You will not hear them either."}}
-const USES := 5
 var p: Player; var L: Laws; var busy := {}; var grav := 1.0; var stored := 0.0; var let_go := -999; var marked: NPC; var _tag: Label3D; var wires: Array = []; var gaze: Array = []; var room := {}; var spot := {}; var pals: Array = []; var blows := 0; var bell := {}; var face_of := ""; var kicked := false; var ghosted := 0.0; var first := true
 func _init(pl: Player, l: Laws) -> void: p = pl; L = l; name = "Kinds"
 # ---- who you are
+static func now(k: String) -> String: return k if Book.is_cls(k) else str(WAS.get(k, "human"))
 static func kin() -> Dictionary:
-	if not Game.s.has("kin") or not Game.s.kin.has("used"): Game.s.kin = {used = {}, got = [], evo = {}, half = ""}
-	return Game.s.kin
-static func id() -> String: var k: String = Game.s.recipe.get("persona", {}).get("kind", "human"); return k if D.has(k) else "human"
-static func half() -> String: var h: String = kin().half; return h if D.has(h) and h != id() else ""
-## what a standing rule comes to for you: your own in full, the other half at half strength
-static func m(k: String) -> float: var h := half(); return float(D[id()].m.get(k, 1.0)) * (lerpf(1.0, D[h].m.get(k, 1.0), .5) if h != "" else 1.0)
+	var K: Variant = Game.s.get("kin"); if not K is Dictionary: K = {}; Game.s.kin = K
+	if not K.has("path"): _bring_over(K)
+	return K
+## a file from before there were classes: what you had grown into comes along
+static func _bring_over(K: Dictionary) -> void:
+	var evo: Dictionary = K.get("evo", {}); var got: Array = K.get("got", []); var used: Dictionary = K.get("used", {}); K.path = {}; K.xp = {}; K.up = {}; K.slots = {}; K.sets = {}; K.gauge = {}; K.got = []
+	for q: String in used: var c := now(q); K.xp[c] = int(K.xp.get(c, 0)) + int(used[q]) * 6
+	for e: String in got: for c: String in Book.ORDER: for P: Dictionary in Book.cls(c).paths: if P.evos.has(e) and not K.got.has(P.id): K.got.append(P.id)
+	for q: String in evo: var c := now(q); for P: Dictionary in Book.cls(c).paths: if P.evos.has(evo[q]): K.path[c] = P.id; K.xp[c] = maxi(int(K.xp.get(c, 0)), Book.need(3))
+	K.half = now(K.half) if K.get("half", "") != "" else ""; K.erase("evo"); K.erase("used")
+static func id() -> String: return now(Game.s.recipe.get("persona", {}).get("kind", "human"))
+static func half() -> String: var h: String = kin().half; return h if h != "" and h != id() else ""
+static func path(c := id()) -> Dictionary:
+	var w: String = kin().path.get(c, ""); if w == "": return {}
+	for P: Dictionary in Book.cls(c).paths: if P.id == w: return P
+	return {}
+## what a standing rule comes to for you: your own class in full, the other half at half strength, and whatever is on you just now
+static func m(k: String) -> float:
+	var h := half(); var x: float = float(Book.cls(id()).mods.get(k, 1.0)) * float(path().get("mods", {}).get(k, 1.0)) * (lerpf(1.0, float(Book.cls(h).mods.get(k, 1.0)), .5) if h != "" else 1.0)
+	var p = Game.player as Player; return x * p.laws.pw.mod(k) if p and is_instance_valid(p) and p.laws else x
 static func own() -> Array:
-	var a := [D[id()].law]; if half() != "": a.append(D[half()].law)
+	var a := []; for q: Ability in Book.all().values(): if q.law != "" and q.classes.size() and Book.mine(q) and Book.why_not(q.id) == "": a.append(q.law)
 	return a
-static func has(e: String) -> bool: return kin().evo.values().has(e) and (evo_of(id()) == e or (half() != "" and evo_of(half()) == e))
-static func evo_of(k: String) -> String: return kin().evo.get(k, "")
-static func evo_name(e: String) -> String:
-	for k: String in D: for q: Array in D[k].evo: if q[0] == e: return q[1]
-	return ""
-static func uses(k: String) -> int: return int(kin().used.get(k, 0))
-static func title() -> String: var e := evo_of(id()); var h := half(); return (evo_name(e) if e != "" else str(D[id()].n)) + ((", half " + str(D[h].n).to_lower()) if h != "" else "")
-## "" when it can be taken, otherwise why not
+static func has(e: String) -> bool: return path().get("evos", []).has(e) or (half() != "" and path(half()).get("evos", []).has(e))
+static func title() -> String: var P := path(); var h := half(); return (str(P.n) if P.size() else Book.cls(id()).title) + ((", half " + Book.cls(h).title.to_lower()) if h != "" else "")
+## the first way to go comes at rank 3, the second at 6, the third at 9. "" when it can be taken, otherwise why not
 static func why_not(k: String, e: String) -> String:
 	if kin().got.has(e): return ""
-	if uses(k) < USES: return "%s, %d more times" % [LAWS[D[k].law].n, USES - uses(k)]
+	var n := 0; for P: Dictionary in Book.cls(k).paths: if kin().got.has(P.id): n += 1
+	if Book.rank(k) < 3 * (n + 1): return "%s rank %d" % [Book.cls(k).title, 3 * (n + 1)]
 	return "" if Game.s.points > 0 else "A skill point"
 static func become(k: String, e: String) -> bool:
 	if why_not(k, e) != "": return false
-	if not kin().got.has(e): Game.s.points -= 1; kin().got.append(e); Game.note("I am turning into something: %s." % evo_name(e))
-	kin().evo[k] = "" if evo_of(k) == e else e; if kin().evo[k] == "": kin().evo.erase(k)
+	if not kin().got.has(e):
+		Game.s.points -= 1; kin().got.append(e); for P: Dictionary in Book.cls(k).paths: if P.id == e: Game.note("I am turning into something: %s." % P.n)
+	if kin().path.get(k, "") == e: kin().path.erase(k)
+	else: kin().path[k] = e
 	Game.changed.emit(); return true
-static func can_half() -> bool: return kin().got.size() >= 2
-static func take_half(k: String) -> void: if can_half(): kin().half = "" if kin().half == k else k; sync(); Game.changed.emit()
-## the power that comes with the kind sits beside the borrowed ones
+static func can_half() -> bool: return Book.rank() >= 4 or kin().got.size() >= 2
+static func take_half(k: String) -> void:
+	if not can_half(): return
+	kin().half = "" if kin().half == k else k; sync(); Game.changed.emit()
+## laws that come with the class sit beside the borrowed ones, and the slots are put right
 static func sync() -> void:
-	var A: Array = Game.s.laws; for k: String in D: if A.has(D[k].law) and not own().has(D[k].law): A.erase(D[k].law)
-	for l: String in own(): if not A.has(l): A.append(l)
-	if not A.has(Game.s.law): Game.s.law = own()[0]
+	var A: Array = Game.s.laws; var mine := own(); for q: Ability in Book.all().values(): if q.law != "" and q.classes.size() and A.has(q.law) and not mine.has(q.law): A.erase(q.law)
+	for l: String in mine: if not A.has(l): A.append(l)
+	Book.fill()
 # ---- what other systems ask
 func on(k: String) -> bool: return busy.get(k, 0.0) > 0
 func unseen() -> bool: return p.state == "limp" or ghosted > 0

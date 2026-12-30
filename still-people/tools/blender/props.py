@@ -128,5 +128,6 @@ p = P('bicycle', .5); [T(p, lambda q: q.cyl((0, 0, -.015), .32, .03, BK, 12), 0,
 p = P('rake', .3); p.cyl((0, 0, 0), .014, 1.5, WD, 4); [p.tube([(0, 0, .12), (x, .03, 0)], .006, MT, 3) for x in (-.2, -.12, -.04, .04, .12, .2)]
 # --- the street: what people leave outside
 import town_props; town_props.build(P, D, globals())
+import power_props; power_props.build(P, D, globals())
 for q in D.values(): q.build()
 export('props', ROOT)

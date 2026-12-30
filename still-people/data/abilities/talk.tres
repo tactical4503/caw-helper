@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "calm"
+args = {"people": true}
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2")
+op = "say"
+args = {"t": ["It's only me. From the office.", "You're tired. Go and sit down.", "We've met. You were kind about it."]}
+
+[resource]
+script = ExtResource("1")
+id = "talk"
+title = "Talk Them Down"
+icon = "ab_talk"
+text = "Hold to talk. Finish the sentence and whoever is looking for you decides it was nothing. Works on a frightened resident too."
+rule = "Not on anyone already swinging, and not on anyone who has stopped being a person."
+classes = PackedStringArray("human")
+slot = "regular"
+mode = "charged"
+cost = 22.0
+breath = 0.0
+wait = 10.0
+needs = PackedStringArray()
+aim = "any"
+reach = 9.0
+arc = 26.0
+time = 1.1
+clip = "talk"
+sound = "vox_low_1"
+effects = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1")])
+branches = Array[Dictionary]([{"n": "Salesman", "d": "Works even mid-chase, if they are human.", "set": {"0.chase": true}, "add": []}, {"n": "Bedside manner", "d": "Everyone near them hears it too.", "set": {"0.r": 6.0}, "add": []}])
+rank = 1
+law = ""
+seen = ""

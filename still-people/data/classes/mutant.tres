@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ClassDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "mutant"
+title = "Mutant"
+icon = "class_mutant"
+text = "It started as a rash. The doctor has moved away."
+plays = "Hit, eat, grow. You mend yourself as long as something is feeding it."
+gauge = {"n": "Biomass", "max": 100, "start": 40, "d": "Comes from every blow you land and everything you eat. Turns into health by itself. Starves slowly."}
+mods = {"speed": 1.04, "dmg": 1.05, "susp": 1.1}
+traits = Array[Dictionary]([{"id": "regrow", "n": "Regrowth", "d": "With biomass in hand, your wounds close by themselves."}, {"id": "sinew", "n": "Sinew", "d": "Every blow you land feeds it."}])
+flaw = {"id": "hunger", "n": "Hunger", "d": "Empty, you slow down and medicine does half. Residents find you hard to look at."}
+paths = Array[Dictionary]([{"id": "p_curator", "n": "Collector", "d": "Fetch brings two things at once, and pulls the balance out of anyone it cannot rob.", "evos": ["curator", "magpie"], "mods": {}}, {"id": "p_brood", "n": "Brood", "d": "Everything you hatch lasts half as long again.", "evos": ["brood"], "mods": {}}, {"id": "p_regrowth", "n": "Second Growth", "d": "You mend twice as fast.", "evos": ["regrowth"], "mods": {}}])
+clip = ""
+tint = "#90a040"

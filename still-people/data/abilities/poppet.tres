@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "link"
+args = {"t": 15.0, "k": 0.7}
+
+[resource]
+script = ExtResource("1")
+id = "poppet"
+title = "Poppet"
+icon = "ab_poppet"
+text = "A small one of them, with a pin in it. For fifteen seconds whatever you do to anybody happens to them as well."
+rule = "One at a time."
+classes = PackedStringArray("occultist")
+slot = "regular"
+mode = "instant"
+cost = 20.0
+breath = 0.0
+wait = 12.0
+needs = PackedStringArray()
+aim = "foe"
+reach = 16.0
+arc = 20.0
+time = 0.0
+clip = "tend"
+sound = "place"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Two pins", "d": "What is done to you happens to them too.", "set": {"0.back": 0.6}, "add": []}, {"n": "Long stitch", "d": "Thirty seconds.", "set": {"0.t": 30.0}, "add": []}])
+rank = 1
+law = ""
+seen = ""

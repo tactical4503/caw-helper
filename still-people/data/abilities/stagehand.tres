@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "pal"
+args = {"role": "decoy", "mesh": "Relief", "t": 25.0, "noise": 15.0, "speed": 4.0, "keep": 20}
+
+[resource]
+script = ExtResource("1")
+id = "stagehand"
+title = "Stagehand"
+icon = "ab_stagehand"
+text = "Walks to where you point, drops something heavy, and says it was the wind. People come. They keep them talking."
+rule = "Twenty-five seconds, then their break."
+classes = PackedStringArray("mastermind")
+slot = "regular"
+mode = "summon"
+cost = 20.0
+breath = 0.0
+wait = 10.0
+needs = PackedStringArray()
+aim = "point"
+reach = 18.0
+arc = 30.0
+time = 0.0
+clip = "wave"
+sound = "phone_ring"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Double", "d": "They are dressed as you.", "set": {"0.mesh": "me"}, "add": []}, {"n": "Trapdoor", "d": "The first person to reach them goes through the floor for five seconds.", "set": {"0.trap": 5.0}, "add": []}])
+rank = 2
+law = ""
+seen = ""

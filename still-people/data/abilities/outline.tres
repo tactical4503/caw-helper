@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "self"
+args = {"id": "outline", "t": 2.5, "mods": {}, "flags": ["nohurt"], "tint": "", "end": [], "ghost": [0.6, 0.7, 1.2], "stumble": 60.0}
+
+[resource]
+script = ExtResource("1")
+id = "outline"
+title = "Outline"
+icon = "ab_outline"
+text = "For two and a half seconds you are only the edge of a person. Blows go through, and so does whoever threw them."
+rule = "Short. Pick the moment."
+classes = PackedStringArray("apparition")
+slot = "guard"
+mode = "instant"
+cost = 18.0
+breath = 0.0
+wait = 11.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = ""
+sound = "paper"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Tracing paper", "d": "Five seconds.", "set": {"0.t": 5.0}, "add": []}, {"n": "Cold hands", "d": "Whoever swings through you is slow for six seconds.", "set": {"0.chill": [{"op": "slow", "k": 0.45, "t": 6.0}]}, "add": []}])
+rank = 1
+law = ""
+seen = "letting a fist go through them"

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "climb"
+args = {"drain": 3.0}
+
+[resource]
+script = ExtResource("1")
+id = "climb"
+title = "Wall and Ceiling"
+icon = "ab_climb"
+text = "Felt holds to anything. Walk up the wall you are facing, across the ceiling, and down again."
+rule = "It takes stuffing while you are up, and you fall when it runs out."
+classes = PackedStringArray("plush")
+slot = "move"
+mode = "form"
+cost = 4.0
+breath = 0.0
+wait = 1.5
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = ""
+sound = "cloth"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Velcro", "d": "Costs a third as much.", "set": {"0.drain": 1.0}, "add": []}, {"n": "Drop in", "d": "Let go above somebody and they break your fall.", "set": {"0.drop": {"r": 1.6, "fx": [{"op": "hurt", "dmg": 22, "post": 90}, {"op": "hold", "t": 1.5}]}}, "add": []}])
+rank = 1
+law = ""
+seen = "on the ceiling"

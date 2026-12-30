@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "self"
+args = {"id": "plate", "t": 7.0, "mods": {"harm": 0.33, "speed": 0.85}, "flags": ["noflinch"], "tint": "#805030", "end": [], "vent": true}
+
+[resource]
+script = ExtResource("1")
+id = "plate"
+title = "Blast Plate"
+icon = "ab_plate"
+text = "Seven seconds behind plate. A third of the harm gets in, and when it opens the heat you were carrying goes out in all directions."
+rule = "You are slower under it."
+classes = PackedStringArray("cyborg")
+slot = "guard"
+mode = "instant"
+cost = 10.0
+breath = 0.0
+wait = 18.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = ""
+sound = "shell"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Hinged", "d": "You are not slower under it.", "set": {"0.mods.speed": 1.0}, "add": []}, {"n": "Furnace door", "d": "It comes out much hotter.", "set": {"0.vent": 2.0}, "add": []}])
+rank = 1
+law = ""
+seen = ""

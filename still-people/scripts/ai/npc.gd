@@ -74,7 +74,7 @@ func _sense(d: float) -> void:
 		return
 	if state == "held" or scripted: return
 	var rng: float = lerpf(3.2, cfg.sight, p.expo); var cone := 62.0 if mind == "routine" else 100.0; var tgt: Node3D = null
-	if not p.dead and p.control and not p.laws.own.unseen() and _sight(p, rng, cone): tgt = p
+	if not p.dead and p.control and not p.laws.own.unseen() and not p.laws.pw.unseen() and global_position.distance_to(p.global_position) < p.laws.pw.looks_like() and _sight(p, rng, cone): tgt = p
 	for e: Node in get_tree().get_nodes_in_group("echo"): if _sight(e, 13.0, 100) and (tgt == null or e.global_position.distance_to(global_position) < p.global_position.distance_to(global_position)): tgt = e
 	if tgt:
 		var q := tgt.global_position.distance_to(global_position); var gain = ((1.0 - q / (rng + 2.0)) * 2.6 + .25) * (Kinds.m("susp") if tgt == p else 1.0)
@@ -86,6 +86,7 @@ func _sense(d: float) -> void:
 		elif susp > .35 and mind == "routine": set_mind("look"); last_seen = tgt.global_position; bark("notice")
 	else: susp = maxf(susp - d * (.09 if mind != "routine" else .22), 0.0)
 func _sight(t: Node3D, rng: float, cone: float) -> bool:
+	if pl() and pl().laws.pw.blind(self): return false
 	var v := t.global_position - global_position; if v.length() > rng or absf(v.y) > 3.2: return false
 	v.y = 0; if v.length() > 1.1 and rad_to_deg(fwd().angle_to(v)) > cone: return false
 	return clear_to(t.chest()) or (t is Player and clear_to(t.eye()))
@@ -249,14 +250,15 @@ func can_flinch(h: Dictionary) -> bool: return kind != "alma" and not (state == 
 func receive(h: Dictionary) -> String:
 	if has_meta("kid"): return "none" # not here, not ever
 	if not hostile and h.from is Player: hostile_hit(); return "none"
-	if h.from is Player: pl().laws.own.on_hit(self, h)
+	if h.from is Player: pl().laws.own.on_hit(self, h); pl().laws.pw.on_hit(self, h)
 	if h.kind == "melee" and mind in ["routine", "look"] and hostile: h.dmg *= 2.2; h.post *= 2.0
 	if dead: return "none"
 	if h.get("arm", {}).get("shell", 0.0) > 0 and Recipe.has_mask(model.recipe): h.dmg *= 1.5; h.post *= h.arm.shell
 	if h.get("arm", {}).get("surprise", 0.0) > 0 and mind in ["routine", "look"]: h.dmg *= h.arm.surprise
 	if duel and hp - h.dmg <= 1: hp = 1; yield_(); return "hit"
 	if kind == "alma": if shell > 0: h.dmg *= .45; shell -= h.dmg * .8; if shell <= 0: Sfx.play("shell", chest()); Fx.burst(get_parent(), eye(), "#e0a040", 24); say("Oh. It's bright in here.", 3)
-	return super(h)
+	var r := super(h); if h.from is Player and r in ["hit", "break", "kill"] and not h.kind in ["power", "mirror"]: pl().laws.pw.landed(self, h.dmg)
+	return r
 signal yielded(n: NPC)
 func yield_() -> void: if duel: duel = false; blocking = false; frozen = true; hostile = false; model.play("kneel"); Sfx.play("stagger", chest()); remove_from_group("foe"); add_to_group("res"); yielded.emit(self)
 func hostile_hit() -> void: if mind != "flee": set_mind("flee"); goal = _near(global_position + (global_position - pl().global_position).normalized() * 9, 2); say("Get OFF me! Who ARE you?", 3); Game.witness(title, "hit me"); Game.rep("trust", -1); Game.rep("fear", 1)

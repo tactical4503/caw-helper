@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "self"
+args = {"id": "redline", "t": 10.0, "mods": {"speed": 1.3, "dmg": 1.25}, "flags": ["cool", "noflinch"], "tint": "#a02010", "end": [{"op": "gain", "x": -100}], "near": {"r": 14.0, "fx": [{"op": "slow", "k": 0.5, "t": 0.4}]}}
+
+[resource]
+script = ExtResource("1")
+id = "redline"
+title = "Redline"
+icon = "ab_redline"
+text = "Ten seconds with the governor off. Nothing heats you up, you are a third faster, and everyone else looks slow."
+rule = "Then you overheat, all at once."
+classes = PackedStringArray("cyborg")
+slot = "ult"
+mode = "instant"
+cost = 0.0
+breath = 0.0
+wait = 80.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = "cheer"
+sound = "breaker"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Overbored", "d": "Sixteen seconds.", "set": {"0.t": 16.0}, "add": []}, {"n": "Bypass", "d": "You do not overheat after.", "set": {"0.end": []}, "add": []}])
+rank = 6
+law = ""
+seen = "moving faster than you ought to be able to"

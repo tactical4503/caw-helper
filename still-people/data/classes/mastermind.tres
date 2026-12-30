@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ClassDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "mastermind"
+title = "Mastermind"
+icon = "class_mastermind"
+text = "You have never lifted anything heavier than a telephone. Other people do that."
+plays = "Hire, place, point. You lose the moment somebody gets as far as you."
+gauge = {"n": "Influence", "max": 100, "start": 60, "d": "Grows by itself, faster near residents. Everyone you keep takes up some of it."}
+mods = {"dmg": 0.75, "post": 0.8, "susp": 0.9}
+traits = Array[Dictionary]([{"id": "payroll", "n": "On the payroll", "d": "Your people wait for you, follow you through doors, and leave when their time is up."}, {"id": "manners", "n": "Good manners", "d": "Residents near you top up your influence."}])
+flaw = {"id": "desk", "n": "Desk job", "d": "Your own blows do a quarter less, and break balance less."}
+paths = Array[Dictionary]([{"id": "p_ringmaster", "n": "Ringmaster", "d": "The first person to step into your spotlight has to stay there, and a likeness of you stands in it.", "evos": ["ringmaster", "illusion"], "mods": {}}, {"id": "p_dual", "n": "Second Shadow", "d": "Two shadows get up instead of one, and what they take comes to you.", "evos": ["dual", "symbiote"], "mods": {}}, {"id": "p_chair", "n": "The Chair", "d": "Your people take up half as much influence.", "evos": ["chair"], "mods": {}}])
+clip = ""
+tint = "#8a70c0"

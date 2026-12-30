@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "glass"
+args = {"r": 60.0}
+
+[resource]
+script = ExtResource("1")
+id = "glass"
+title = "In the Glass"
+icon = "ab_glass"
+text = "Step into the nearest mirror or television and out of another one, the one you are facing."
+rule = "Both have to be real."
+classes = PackedStringArray("apparition")
+slot = "regular"
+mode = "instant"
+cost = 20.0
+breath = 0.0
+wait = 8.0
+needs = PackedStringArray()
+aim = "set"
+reach = 4.0
+arc = 30.0
+time = 0.0
+clip = ""
+sound = "tune_white"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Reflection", "d": "Whoever is near when you come out freezes.", "set": {}, "add": [{"op": "near", "r": 5.0, "fx": [{"op": "hold", "t": 2.0}]}]}, {"n": "Any shiny thing", "d": "You can start from anywhere. The other end still has to be glass.", "set": {"aim": "self", "needs": []}, "add": []}])
+rank = 2
+law = ""
+seen = "climbing out of a television"

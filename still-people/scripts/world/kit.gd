@@ -41,6 +41,15 @@ func solid(c: Vector3, s: Vector3, yaw := 0.0) -> void:
 	var cs := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = s; cs.shape = b; cs.transform = M * Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), c); body.add_child(cs)
 func ramp(a: Vector3, b: Vector3, w: float) -> void: # walkable slope, a and b on the surface centre line
 	var d := b - a; var cs := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(w, .3, d.length()); cs.shape = s; var z := -d.normalized(); var x := Vector3.UP.cross(z).normalized(); var y := z.cross(x); cs.transform = M * Transform3D(Basis(x, y, z), (a + b) / 2 - y * .15); body.add_child(cs)
+## roofs: solid from above for whoever can get up there, nothing to anybody below, and not part of the walking map
+const ROOF := 16
+var top: StaticBody3D
+func deck(quads: Array) -> void:
+	if top == null: top = StaticBody3D.new(); top.collision_layer = ROOF; top.collision_mask = 0; top.name = "roof"; body.add_child(top)
+	var F := PackedVector3Array(); for q: Array in quads: for t: Array in [[0, 1, 2], [0, 2, 3]]:
+		var a: Vector3 = M * q[t[0]]; var b: Vector3 = M * q[t[1]]; var c: Vector3 = M * q[t[2]]; if (b - a).cross(c - a).length() < .01: continue
+		F.append_array([a, b, c] if (a - c).cross(a - b).y > 0 else [a, c, b])
+	var s := ConcavePolygonShape3D.new(); s.set_faces(F); var cs := CollisionShape3D.new(); cs.shape = s; top.add_child(cs)
 static var _size := {}
 static func _tiny(key: String, sv: Vector3) -> bool:
 	if not _size.has(key):
@@ -123,11 +132,13 @@ func gable2(x0: float, x1: float, z0: float, z1: float, y: float, h: float, laye
 	var xm := (x0 + x1) / 2; var run := (x1 - x0) / 2; var k := (run + over) / run
 	for s in [-1, 1]:
 		var e := Vector3(s * (run + over), -h * k, 0); var n := Vector3(s * h, run, 0).normalized(); var L := Vector3(0, 0, z1 - z0 + over * 2); var o := Vector3(xm, y + h, z0 - over); grid(o, L, e, n, layer, tint, .5, 1.5); grid(o - Vector3(0, .08, 0), L, e, -n, "wood", Color("#6a6058"), .5, 3); grid(o + e, L, Vector3(0, -.14, 0), Vector3(s, 0, 0), "wood", trim, .5, 3)
+		deck([[o, o + L, o + L + e, o + e]])
 		for q: Array in [[z0 - over, -1.0], [z1 + over, 1.0]]: grid(Vector3(xm, y + h, q[0]), e, Vector3(0, -.16, 0), Vector3(0, 0, q[1]), "wood", trim, .5, 3)
 	for q: Array in [[z0 - T, -1.0], [z1 + T, 1.0]]: quad4(Vector3(x0 - T, y, q[0]), Vector3(xm, y + h, q[0]), Vector3(xm, y + h, q[0]), Vector3(x1 + T, y, q[0]), Vector3(0, 0, q[1]), wl, wt)
 func hip(x0: float, x1: float, z0: float, z1: float, y: float, h: float, inset: float, layer: String, tint: Color, over := .5) -> void:
 	x0 -= over; x1 += over; z0 -= over; z1 += over; var zm := (z0 + z1) / 2; var a := Vector3(x0, y, z0); var b := Vector3(x1, y, z0); var c := Vector3(x1, y, z1); var d := Vector3(x0, y, z1); var r0 := Vector3(x0 + inset, y + h, zm); var r1 := Vector3(x1 - inset, y + h, zm)
 	for q: Array in [[a, b, r1, r0], [c, d, r0, r1], [b, c, r1, r1], [d, a, r0, r0]]: var n: Vector3 = (q[1] - q[0] as Vector3).cross(q[2] - q[0]).normalized(); n = n if n.y > 0 else -n; quad4(q[0], q[1], q[2], q[3], n, layer, tint)
+	deck([[a, b, r1, r0], [c, d, r0, r1], [b, c, r1, r1], [d, a, r0, r0]])
 	grid(a, Vector3(x1 - x0, 0, 0), Vector3(0, 0, z1 - z0), Vector3.DOWN, "wood", Color("#6a6058"), .5, 4); for q: Array in [[a, Vector3(x1 - x0, 0, 0), Vector3(0, 0, -1)], [d, Vector3(x1 - x0, 0, 0), Vector3(0, 0, 1)], [a, Vector3(0, 0, z1 - z0), Vector3(-1, 0, 0)], [b, Vector3(0, 0, z1 - z0), Vector3(1, 0, 0)]]: grid(q[0] + Vector3(0, .1, 0), q[1], Vector3(0, -.22, 0), q[2], "wood", Color("#cfc6b4"), .5, 4)
 func rail(a: Vector3, b: Vector3, tint: Color, h := .92, post := true) -> void: # balusters between two points at the same height
 	var d := b - a; var L := d.length(); if L < .1: return
@@ -142,6 +153,7 @@ func gable(x0: float, x1: float, z0: float, z1: float, y: float, h: float, layer
 	var zm := (z0 + z1) / 2; var run := (z1 - z0) / 2; var k := (run + over) / run
 	for s in [-1, 1]:
 		var e := Vector3(0, -h * k, s * (run + over)); var n := Vector3(0, run, s * h).normalized(); grid(Vector3(x0 - over, y + h, zm), Vector3(x1 - x0 + over * 2, 0, 0), e, n, layer, tint, .5, 1.5); grid(Vector3(x0 - over, y + h - .08, zm), Vector3(x1 - x0 + over * 2, 0, 0), e, -n, "wood", Color("#6a6058"), .5, 3)
+		var o := Vector3(x0 - over, y + h, zm); var L := Vector3(x1 - x0 + over * 2, 0, 0); deck([[o, o + L, o + L + e, o + e]])
 		grid(Vector3(x0 - over, y + h - h * k, zm + s * (run + over)), Vector3(x1 - x0 + over * 2, 0, 0), Vector3(0, -.14, 0), Vector3(0, 0, s), "wood", Color("#cfc6b4"), .5, 3)
 	for q: Array in [[x0 - T, -1.0], [x1 + T, 1.0]]:
 		var B: Buf = bufs[0]; var i := B.P.size(); var n := Vector3(q[1], 0, 0); var t := [Vector3(q[0], y, z0 - T), Vector3(q[0], y + h, zm), Vector3(q[0], y, z1 + T)]

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "self"
+args = {"id": "saw", "t": 99, "mods": {"speed": 0.7, "noise": 2.0}, "flags": ["nohit"], "tint": "", "end": [], "clip": "aim", "saw": {"reach": 1.9, "arc": 50.0, "every": 0.2, "fx": [{"op": "hurt", "dmg": 7, "post": 9}], "noise": 9.0}}
+
+[resource]
+script = ExtResource("1")
+id = "saw"
+title = "Bone Saw"
+icon = "ab_saw"
+text = "Hold it against somebody. It does not stop until you do or it gets too hot."
+rule = "Loud, and it heats up fast."
+classes = PackedStringArray("cyborg")
+slot = "regular"
+mode = "sustained"
+cost = 18.0
+breath = 0.0
+wait = 1.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 6.0
+clip = ""
+sound = "breaker"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Cold cut", "d": "Half the heat.", "set": {"cost": 9}, "add": []}, {"n": "Ripper", "d": "What it cuts keeps bleeding.", "set": {"0.saw": {"reach": 1.9, "arc": 50.0, "every": 0.2, "fx": [{"op": "hurt", "dmg": 7, "post": 9}, {"op": "bleed", "x": 12.0}], "noise": 9.0}}, "add": []}])
+rank = 1
+law = ""
+seen = "with a saw where a hand should be"

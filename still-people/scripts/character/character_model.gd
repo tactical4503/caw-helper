@@ -55,6 +55,22 @@ func _seat(m: Node3D, left: bool) -> void:
 static func gear_mesh(id: String, p := {}) -> ArrayMesh:
 	var g = BodyBuilder.new(Recipe.blank()); g._gear(id, p, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false, 0); var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = g.V; a[Mesh.ARRAY_NORMAL] = g.N; a[Mesh.ARRAY_TEX_UV] = g.U; a[Mesh.ARRAY_TEX_UV2] = g.U2; a[Mesh.ARRAY_COLOR] = g.C; a[Mesh.ARRAY_CUSTOM0] = g.C0; a[Mesh.ARRAY_CUSTOM1] = g.C1; a[Mesh.ARRAY_CUSTOM2] = g.C2
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, BodyBuilder.FMT); return m
+## the head by itself, for people who can put theirs down; and everybody else's idea of the rest
+func only_head() -> void: mi.mesh = _part(true); whole = mi.mesh; slim = mi.mesh; sh.visible = false; can_far = false
+var _none: ArrayMesh; var _kept: Array = []
+func nohead(x: bool) -> void:
+	if x == (_kept.size() > 0) or whole == null: return
+	if x: _kept = [whole, slim]; whole = _part(false); slim = whole
+	else: whole = _kept[0]; slim = _kept[1]; _kept = []
+	mi.mesh = slim if is_far else whole
+func _part(head: bool) -> ArrayMesh:
+	var a := whole.surface_get_arrays(0); var B: PackedInt32Array = a[Mesh.ARRAY_BONES]; var W: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var n: int = B.size() / (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(); var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())); var o := PackedInt32Array(); var up := [3, 4, 17]
+	for i in range(0, ix.size(), 3):
+		var w := 0.0; for j in n: if B[ix[i] * n + j] in up: w += W[ix[i] * n + j]
+		if (w > .5) == head: o.append_array([ix[i], ix[i + 1], ix[i + 2]])
+	a[Mesh.ARRAY_INDEX] = o; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, BodyBuilder.FMT); m.custom_aabb = whole.custom_aabb; return m
+var _off := ""
+func set_held2(id: String) -> void: if id != _off: _off = id; set_held(id, true)
 func play(c: String, rate := 1.0) -> void: clip = c; clip_t = 0.0; clip_rate = rate; _acc = 1.0
 func stop() -> void: clip = ""
 func set_base(c: String) -> void:

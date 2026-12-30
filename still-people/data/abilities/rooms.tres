@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "misplace"
+args = {"d": 20.0}
+
+[resource]
+script = ExtResource("1")
+id = "rooms"
+title = "Wrong Room"
+icon = "ab_rooms"
+text = "They walk into the next room and it is somewhere else: twenty metres away, facing the wrong way."
+rule = "They will walk back, eventually, and with questions."
+classes = PackedStringArray("dream")
+slot = "regular"
+mode = "instant"
+cost = 32.0
+breath = 0.0
+wait = 16.0
+needs = PackedStringArray()
+aim = "foe"
+reach = 13.0
+arc = 20.0
+time = 0.0
+clip = "hush"
+sound = "door_open"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Wrong house", "d": "Forty metres.", "set": {"0.d": 40.0}, "add": []}, {"n": "Whole party", "d": "Everybody within four metres of them.", "set": {"0.r": 4.0}, "add": []}])
+rank = 2
+law = ""
+seen = ""

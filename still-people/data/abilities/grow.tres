@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "self"
+args = {"id": "grow", "t": 999, "mods": {"dmg": 1.35, "post": 1.4, "reach": 1.35, "speed": 0.95}, "flags": [], "tint": "", "end": [], "size": 1.12}
+
+[resource]
+script = ExtResource("1")
+id = "grow"
+title = "Growth Spurt"
+icon = "ab_grow"
+text = "Bigger arms until you say stop. Hits harder and reaches further."
+rule = "It eats biomass the whole time."
+classes = PackedStringArray("mutant")
+slot = "regular"
+mode = "toggle"
+cost = 3.2
+breath = 0.0
+wait = 2.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = "charge"
+sound = "stagger"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Callus", "d": "A quarter less harm, too.", "set": {"0.mods.harm": 0.75}, "add": []}, {"n": "Efficient", "d": "Eats half as much.", "set": {"cost": 1.6}, "add": []}])
+rank = 2
+law = ""
+seen = "getting bigger"

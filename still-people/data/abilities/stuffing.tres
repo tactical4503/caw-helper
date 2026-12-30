@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "self"
+args = {"id": "stuffing", "t": 6.0, "mods": {}, "flags": ["soft"], "tint": "", "end": [], "shove": 5.0}
+
+[resource]
+script = ExtResource("1")
+id = "stuffing"
+title = "Soft Landing"
+icon = "ab_stuffing"
+text = "For six seconds blows cost you stuffing instead of blood, and whoever lands one bounces off."
+rule = "When the stuffing is gone it is only you."
+classes = PackedStringArray("plush")
+slot = "guard"
+mode = "instant"
+cost = 8.0
+breath = 0.0
+wait = 14.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = ""
+sound = "cloth"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Spare fluff", "d": "Costs half as much stuffing.", "set": {"0.rate": 0.5}, "add": []}, {"n": "Pins left in", "d": "It also pricks them.", "set": {"0.thorns": 9.0}, "add": []}])
+rank = 1
+law = ""
+seen = ""

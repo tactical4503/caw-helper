@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ClassDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "apparition"
+title = "Apparition"
+icon = "class_apparition"
+text = "There was a person here. Some of it did not get the message."
+plays = "The dark is a door. Being believed in is a meal. Choose when they see you."
+gauge = {"n": "Presence", "max": 100, "start": 45, "d": "Fills while someone is looking at you or afraid, and slowly in the dark. Bright light thins it."}
+mods = {"susp": 0.8, "harm": 1.1, "noise": 0.5, "dmg": 0.9}
+traits = Array[Dictionary]([{"id": "hover", "n": "No footsteps to speak of", "d": "Half the noise, and nothing at all when crouched."}, {"id": "thin", "n": "Hard to place", "d": "People need longer to be sure of you."}])
+flaw = {"id": "faint", "n": "Faint", "d": "Under strong light your presence drains and you take more harm."}
+paths = Array[Dictionary]([{"id": "p_poltergeist", "n": "Poltergeist", "d": "Going through a wall wakes the furniture on the other side.", "evos": ["poltergeist"], "mods": {}}, {"id": "p_deadair", "n": "Dead Air", "d": "Nobody can see or hear you for four seconds after going through a wall.", "evos": ["deadair"], "mods": {}}, {"id": "p_nobody", "n": "Nobody", "d": "The first blow you strike does not spoil a borrowed face, and whatever you do in it was done by them.", "evos": ["undefined", "everybody"], "mods": {}}])
+clip = ""
+tint = "#a0b0d8"

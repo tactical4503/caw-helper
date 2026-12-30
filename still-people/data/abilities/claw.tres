@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "bolt"
+args = {"col": "#c0b080"}
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2")
+op = "pull"
+args = {"to": 1.2}
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("2")
+op = "hurt"
+args = {"dmg": 6, "post": 30}
+
+[sub_resource type="Resource" id="e3"]
+script = ExtResource("2")
+op = "hold"
+args = {"t": 0.9}
+
+[resource]
+script = ExtResource("1")
+id = "claw"
+title = "Prize Claw"
+icon = "ab_claw"
+text = "The arm goes out nine metres and brings back whoever is on the end of it."
+rule = "It lets go when they get here. They always do."
+classes = PackedStringArray("animatronic")
+slot = "regular"
+mode = "instant"
+cost = 16.0
+breath = 0.0
+wait = 6.0
+needs = PackedStringArray()
+aim = "foe"
+reach = 9.5
+arc = 20.0
+time = 0.0
+clip = "throw"
+sound = "swing_heavy"
+effects = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3")])
+branches = Array[Dictionary]([{"n": "Every time a winner", "d": "It also empties their pockets.", "set": {}, "add": [{"op": "rob"}]}, {"n": "Drop", "d": "They are let go of from a height.", "set": {}, "add": [{"op": "lift", "h": 2.2, "t": 0.7, "dmg": 16.0}]}])
+rank = 1
+law = ""
+seen = "with an arm longer than a car"

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "thread"
+args = {"r": 30.0}
+
+[resource]
+script = ExtResource("1")
+id = "thread"
+title = "Thread"
+icon = "ab_thread"
+text = "Go into another body that was made, not born: a mannequin, a sister, or the one you left behind. The old one stands empty where you were."
+rule = "There has to be one within thirty metres that you are facing."
+classes = PackedStringArray("doll")
+slot = "regular"
+mode = "instant"
+cost = 2.0
+breath = 0.0
+wait = 6.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = ""
+sound = "cloth"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Spare", "d": "With no other body about, you leave a copy first: the first use sets it down, the second takes you to it.", "set": {"0.spare": true}, "add": []}, {"n": "Slam the door", "d": "The body you leave falls on whoever is nearest.", "set": {"0.drop": [{"op": "hurt", "dmg": 10, "post": 60}, {"op": "push", "v": 3.0}]}, "add": []}])
+rank = 4
+law = ""
+seen = "standing very still, and then being somebody else"

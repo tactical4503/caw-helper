@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "lift"
+args = {"h": 3.0, "t": 2.4, "dmg": 18.0}
+
+[resource]
+script = ExtResource("1")
+id = "lift"
+title = "Up You Come"
+icon = "ab_lift"
+text = "One person goes up three metres, stays there, and comes down."
+rule = "Under a ceiling it is not as far."
+classes = PackedStringArray("alien")
+slot = "regular"
+mode = "instant"
+cost = 20.0
+breath = 0.0
+wait = 8.0
+needs = PackedStringArray()
+aim = "foe"
+reach = 14.0
+arc = 20.0
+time = 0.0
+clip = "hush"
+sound = "fork_up"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "And left a bit", "d": "While they are up they follow where you look.", "set": {"0.steer": true}, "add": []}, {"n": "Group booking", "d": "Everybody near them too.", "set": {"0.r": 3.5}, "add": []}])
+rank = 1
+law = ""
+seen = "lifting somebody without touching them"

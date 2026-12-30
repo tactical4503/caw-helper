@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/powers/ability.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/powers/effect.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+op = "zone"
+args = {"r": 7.0, "t": 12.0, "col": "#e0b060", "mine": {"heal": 5.0, "flags": ["noflinch"]}, "every": 1.5, "fx": [{"op": "neighbours", "dmg": 9, "post": 26}]}
+
+[resource]
+script = ExtResource("1")
+id = "home"
+title = "Home Ground"
+icon = "ab_home"
+text = "This is your street. For twelve seconds, inside seven metres, you mend, nothing makes you flinch, and every neighbour near enough throws whatever is on the windowsill."
+rule = "With nobody living nearby it is only you."
+classes = PackedStringArray("human")
+slot = "ult"
+mode = "instant"
+cost = 70.0
+breath = 0.0
+wait = 70.0
+needs = PackedStringArray()
+aim = "self"
+reach = 0.0
+arc = 30.0
+time = 0.0
+clip = "cheer"
+sound = "place_alder"
+effects = Array[ExtResource("2")]([SubResource("e0")])
+branches = Array[Dictionary]([{"n": "Block captain", "d": "They throw twice as often.", "set": {"0.every": 0.75}, "add": []}, {"n": "Porch light", "d": "People you never met join in: it works with no neighbours about.", "set": {"0.fx": [{"op": "neighbours", "dmg": 9, "post": 26, "anyone": true}]}, "add": []}])
+rank = 6
+law = ""
+seen = "being stuck up for by half the street"

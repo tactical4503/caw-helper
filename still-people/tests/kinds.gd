@@ -1,12 +1,29 @@
 extends "res://tests/story.gd"
-## Every kind, its power, both things it can become, the fittings, and the running leap and slide. kinds.tscn <dir> <a|b|c|moves>
+## The sixteen older laws, each under the class that has it now and both paths that change it, the fittings, and the running leap and slide. kinds.tscn <dir> <a|b|c|moves>
+## what each was called before -> its law, and the two ways it could change
+const K0 := {human = ["wind", "revenant", "neighbor"],
+	killer = ["mark", "slow", "butcher"],
+	alien = ["light", "entity", "visitor"],
+	deity = ["kneel", "falsegod", "household"],
+	mechanical = ["wound", "construct", "clockwork"],
+	entertainer = ["applause", "illusion", "ringmaster"],
+	phantom = ["thin", "deadair", "poltergeist"],
+	hunter = ["snare", "trapper", "bloodhound"],
+	witness = ["look", "unblinking", "testimony"],
+	broadcast = ["airwave", "deadfreq", "rerun"],
+	dreamer = ["nap", "architect", "sleepwalker"],
+	host = ["passenger", "dual", "symbiote"],
+	saint = ["vow", "protector", "martyr"],
+	doll = ["limp", "marionette", "porcelain"],
+	collector = ["fetch", "curator", "magpie"],
+	nobody = ["borrow", "undefined", "everybody"]}
 var tw: Town
 func _ready() -> void:
 	await boot(); var how: String = args[1]; ui = main.ui; ui.auto = true; Game.slot = 1 + ["a", "b", "c", "moves"].find(how) % 3; Game.erase(Game.slot); Game.s = Game.fresh(); Game.s.recipe = Recipe.presets()["Relief"]; await main.new_game(); p = main.player; st = main.story; p.bot = {stick = Vector2.ZERO}
 	for k: String in ["met_june", "receiver", "filed", "j_done"]: Game.setf(k)
 	Game.s.ending = "perform"; Game.s.hour = 14.0; st.go("free"); tw = st.town; await secs(.5); if how == "moves": await moves()
 	else:
-		var K := Kinds.D.keys(); var n := {a = 0, b = 6, c = 11}[how] as int; if args.size() > 2: await kind(args[2]); finish(); return
+		var K := K0.keys(); var n := {a = 0, b = 6, c = 11}[how] as int; if args.size() > 2: await kind(args[2]); finish(); return
 		for i in range(n, {a = 6, b = 11, c = 16}[how]): await kind(K[i])
 	finish()
 func spot() -> void: # an empty stretch of road, everything reset
@@ -16,9 +33,10 @@ func spot() -> void: # an empty stretch of road, everything reset
 func foe(o: Vector3, awake := false) -> NPC:
 	var n := st.who("dummy%d" % randi(), "foot", p.global_position + o, 0.0, "coat"); n.scripted = not awake; n.home_yaw = n.look_yaw(p.global_position); n.facing = n.home_yaw; return n
 func cast(k: String) -> bool: p.laws.cd = {}; p.stam = 200; return p.laws.cast(k)
-func evo(k: String, i: int) -> void: Kinds.kin().used[k] = 9; Game.s.points = 9; Kinds.kin().evo.erase(k); ok(Kinds.become(k, Kinds.D[k].evo[i][0]), "%s becomes %s" % [k, Kinds.D[k].evo[i][1]])
+func evo(k: String, i: int) -> void:
+	var c := Kinds.now(k); Game.s.points = 9; Kinds.kin().path.erase(c); for P: Dictionary in Book.cls(c).paths: if P.evos.has(K0[k][i + 1]): ok(Kinds.become(c, P.id) or Kinds.path().id == P.id, "%s becomes %s" % [Book.cls(c).title, P.n])
 func kind(k: String) -> void:
-	Game.s.recipe.persona.kind = k; p.apply_look(); var l: String = Kinds.D[k].law; ok(Game.s.laws.has(l) and Kinds.id() == k, "a %s has %s" % [k, Kinds.LAWS[l].n]); Kinds.kin().evo.erase(k); var W := p.laws.own
+	Game.s.recipe.persona.kind = Kinds.now(k); Kinds.kin().xp[Kinds.now(k)] = Book.need(10); p.apply_look(); var l: String = K0[k][0]; ok(Game.s.laws.has(l) and Kinds.id() == Kinds.now(k), "%s has %s" % [Kinds.id(), Kinds.LAWS[l].n]); Kinds.kin().path.erase(Kinds.now(k)); var W := p.laws.own
 	for v in 3:
 		await spot(); if v: evo(k, v - 1)
 		var a: NPC; var b: NPC; var good := false; var x := 0.0
@@ -78,8 +96,8 @@ func kind(k: String) -> void:
 			"nobody":
 				a = foe(Vector3(0, 0, -5)); good = cast(l) and W.passing(); await secs(.3); await shot("borrow"); a.mind = "chase"; if v == 2: Game.s.witnesses = []; Game.witness("June", "fighting"); good = good and Game.s.witnesses.is_empty()
 				a.global_position = p.global_position + p.fwd() * 1.5; p.bot = {stick = Vector2.ZERO, light = 2}; await frames(3); p.bot = {stick = Vector2.ZERO}; await secs(.5); good = good and W.passing() == (v == 1)
-		ok(good, "%s works%s" % [Kinds.LAWS[l].n, "" if v == 0 else " as " + Kinds.D[k].evo[v - 1][1]])
-	if k == "human": Kinds.kin().got = ["revenant", "neighbor"]; Kinds.take_half("killer"); ok(Game.s.laws.has("mark") and absf(Kinds.m("dmg") - 1.075) < .001, "half of a killer: its power, and half its temper"); ok(Recipe.sanitize(Game.s.recipe).persona.kind == k, "the kind is saved with the look"); Kinds.take_half("killer"); ok(not Game.s.laws.has("mark"), "and given back")
+		ok(good, "%s works%s" % [Kinds.LAWS[l].n, "" if v == 0 else " as " + K0[k][v]])
+	if k == "human": Kinds.take_half("slasher"); ok(Game.s.laws.has("mark") and absf(Kinds.m("dmg") - 1.075) < .001, "half of a slasher: its power, and half its temper"); ok(Recipe.sanitize(Game.s.recipe).persona.kind == Kinds.now(k), "the class is saved with the look"); Kinds.take_half("slasher"); ok(not Game.s.laws.has("mark"), "and given back")
 func press_(a: String) -> void: p.bot[a] = 2; await get_tree().physics_frame; await get_tree().physics_frame; p.bot.erase(a)
 func moves() -> void:
 	await spot(); p.yaw = PI / 2; p.facing = PI / 2; p.stam = 200; p.bot = {stick = Vector2(0, -1), sprint = 1}; await secs(.7); var a := p.global_position; p.bot.jump = 2; await frames(2); p.bot.jump = 0; ok(p.state == "leap", "a running jump"); var top := 0.0; var t := 0.0
