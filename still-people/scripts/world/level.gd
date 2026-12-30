@@ -8,43 +8,60 @@ var homes := {}; var sets: Array = []; var chatter: Array = []; var terraces: Ar
 static func c(h: String) -> Color: return Color(h)
 func _init() -> void: _rng.seed = 1998
 func build() -> void:
-	LightField.clear(); _office(); _ranch("a", -26, false, {siding = "siding", st = "#ffffff", roof = "#8a7f86", hall = ["paper_green", "#ffffff"], liv = ["paper_brown", "#fff0dc"], bed = ["paper_rose", "#ffffff"], carpet = "#ffffff"}); _split(); _ranch("c", 16, true, {siding = "siding_cream", st = "#ffffff", roof = "#a08a78", hall = ["panel", "#e8d8c8"], liv = ["paper_blue", "#ffffff"], bed = ["panel", "#ffffff"], carpet = "#c8b0a0"}); _jubilee(); _late = true; Orchard.build(self); _late = false; for q: Array in _walls: (q[0] as Kit).room(q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8])
-	_outdoors(); _doors()
+	LightField.clear(); Plan._lines = {}; placed(_spot("o", Vector3(-46, 0, -9)), _office); placed(_spot("a", Vector3(-26, 0, -11)), func() -> void: _ranch("a", -26, false, {siding = "siding", st = "#ffffff", roof = "#8a7f86", hall = ["paper_green", "#ffffff"], liv = ["paper_brown", "#fff0dc"], bed = ["paper_rose", "#ffffff"], carpet = "#ffffff"})); placed(_spot("b", Vector3(-6, 0, -11)), _split); placed(_spot("c", Vector3(16, 0, -11)), func() -> void: _ranch("c", 16, true, {siding = "siding_cream", st = "#ffffff", roof = "#a08a78", hall = ["panel", "#e8d8c8"], liv = ["paper_blue", "#ffffff"], bed = ["panel", "#ffffff"], carpet = "#c8b0a0"})); _jubilee(); _late = true; Orchard.build(self); Streets.build(self); _late = false
+	for q: Array in _walls: Kit.M = q[9]; (q[0] as Kit).room(q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8])
+	Kit.M = Transform3D.IDENTITY; Ground.build(self); _doors()
 	for k: Kit in kits.values(): add_child(k); k.attach()
 	for id: String in homes: lights_on(id, true)
 	_sky(); add_child(nav); set_time("dusk")
 	if ResourceLoader.exists("res://assets/nav.res"): nav.navigation_mesh = load("res://assets/nav.res")
+## Draws a building somewhere other than where it was drafted. Its rooms, doors, seats, lamps and named spots all go with it.
+func placed(T: Transform3D, fn: Callable) -> void:
+	var had := marks.duplicate(); var hh := homes.keys(); var n := [seats.size(), beds.size(), hides.size(), sets.size()]; var yaw := T.basis.get_euler().y; Kit.M = T; fn.call(); Kit.M = Transform3D.IDENTITY
+	for k: String in marks: if not had.has(k): marks[k] = [T * (marks[k][0] as Vector3), marks[k][1], yaw]
+	for i in 4:
+		var A: Array = [seats, beds, hides, sets][i]; for j in range(n[i], A.size()):
+			A[j][0] = T * (A[j][0] as Vector3); if i < 2: A[j][1] = float(A[j][1]) + yaw
+	for k: String in homes: if not hh.has(k): homes[k].box = T * (homes[k].box as AABB)
+## the plan's transform for a building whose front centre was drafted at fc, facing south (or north)
+func _spot(id: String, fc: Vector3, north := false) -> Transform3D: return Plan.house(id) * Transform3D(Basis(Vector3.UP, PI if north else 0.0), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -fc)
 func kit(z: String) -> Kit:
 	if not kits.has(z): kits[z] = Kit.new(z, 34.0 if not z.begins_with("j_hall") else 60.0)
 	return kits[z]
-func out(x: float, z := 0.0) -> Kit:
-	var id := "out%d" % floori((x + 60) / 24) if z < 24 else "out%d_%d" % [floori((x + 60) / 24), floori(z / 24)]
-	if not kits.has(id): var k := Kit.new(id, 0.0 if z < 24 else 105.0); k.zone = "out"; kits[id] = k
+func out(x: float, z := 0.0) -> Kit: # one 24 m square of outdoors
+	var w := Kit.M * Vector3(x, 0, z); var id := "out%d_%d" % [floori(w.x / 24), floori(w.z / 24)]
+	if not kits.has(id): var k := Kit.new(id, 118.0); k.zone = "out"; kits[id] = k
 	return kits[id]
-func zone_at(p: Vector3) -> String:
-	for r: Array in rects: if p.x >= r[1] and p.x <= r[2] and p.z >= r[3] and p.z <= r[4] and p.y > r[5] - .4 and p.y < r[6] - .1: return r[0]
-	return "out"
-func ceiling(p: Vector3) -> float:
-	for r: Array in rects: if p.x >= r[1] and p.x <= r[2] and p.z >= r[3] and p.z <= r[4] and p.y > r[5] - .4 and p.y < r[6]: return r[6]
-	return INF
+var _cells := {}; var _celled := 0
+## every room that could hold this spot, and the spot as that room was drafted
+func _rooms(p: Vector3) -> Array:
+	if _celled != rects.size():
+		_celled = rects.size(); _cells = {}
+		for r: Array in rects:
+			var T := (r[8] as Transform3D).affine_inverse(); var b := T * AABB(Vector3(r[1], r[5], r[3]), Vector3(r[2] - r[1], r[6] - r[5], r[4] - r[3]))
+			for i in range(floori(b.position.x / 8), floori(b.end.x / 8) + 1): for j in range(floori(b.position.z / 8), floori(b.end.z / 8) + 1): _cells.get_or_add(Vector2i(i, j), []).append(r)
+	return _cells.get(Vector2i(floori(p.x / 8), floori(p.z / 8)), [])
+func room_at(p: Vector3, up := .1) -> Array:
+	for r: Array in _rooms(p):
+		if p.y > r[5] - .4 and p.y < r[6] - up: var q := (r[8] as Transform3D) * p; if q.x >= r[1] and q.x <= r[2] and q.z >= r[3] and q.z <= r[4]: return r
+	return []
+func zone_at(p: Vector3) -> String: var r := room_at(p); return r[0] if r.size() else "out"
+func ceiling(p: Vector3) -> float: var r := room_at(p, 0.0); return r[6] if r.size() else INF
 func surface_at(p: Vector3) -> String:
-	for r: Array in rects: if p.x >= r[1] and p.x <= r[2] and p.z >= r[3] and p.z <= r[4] and p.y > r[5] - .4 and p.y < r[6] - .1: return r[7]
+	var r := room_at(p); if r.size(): return r[7]
 	if p.y > .9: return "wood" if ground_y(p) < .5 else "grass"
-	if absf(p.z) < 6.6 and p.x < 58: return "asphalt"
-	if p.z > 6.5 and (absf(p.z - 56) < 6.5 or p.z < 52 and (p.x < -53 or (p.x > 51 and p.x < 58))): return "asphalt"
-	if p.x > 53 and p.x < 77 and p.z > -15 and p.z < 15: return "asphalt"
-	return "gravel" if p.z < -31.5 else "grass"
+	return {lawn = "grass", soil = "gravel", dirt = "gravel", sidewalk = "asphalt"}.get(Plan.surface(Vector2(p.x, p.z)), Plan.surface(Vector2(p.x, p.z)))
 var _late := false; var _walls: Array = [] # while homes are being drawn, walls wait until every door is known
 func rm(z: String, x0: float, x1: float, z0: float, z1: float, y: float, h: float, s: Dictionary, o: String, foot := "wood") -> Kit:
-	rects.append([z, x0, x1, z0, z1, y, y + h, foot]); var k := kit(z); if _late: _walls.append([k, x0, x1, z0, z1, y, h, s, ops[o]])
+	rects.append([z, x0, x1, z0, z1, y, y + h, foot, Kit.M.affine_inverse()]); var k := kit(z); if _late: _walls.append([k, x0, x1, z0, z1, y, h, s, ops[o], Kit.M])
 	else: k.room(x0, x1, z0, z1, y, h, s, ops[o])
 	return k
 func op(o: String, ax: String, at: float, mid: float, w: float, lo := 0.0, hi := 2.1, tr := true) -> void: ops[o].append(Kit.Op.new(ax, at, mid, w, lo, hi, tr))
 var _dq: Array = []
-func door(id: String, ax: String, at: float, mid: float, w: float, y: float, h: float, zones: Array, layer := "door", tint := "#ffffff", o := {}) -> void: _dq.append([id, ax, at, mid, w, y, h, layer, tint, zones, o])
+func door(id: String, ax: String, at: float, mid: float, w: float, y: float, h: float, zones: Array, layer := "door", tint := "#ffffff", o := {}) -> void: _dq.append([id, ax, at, mid, w, y, h, layer, tint, zones, o, Kit.M])
 func _doors() -> void:
-	for q: Array in _dq: var d = Door.new().setup(q[1], q[2], q[3], q[4], q[5], q[6], q[7], c(q[8]), q[9]); d.name = "door_" + q[0]; d.locked = q[10].get("locked", false); d.lock_text = q[10].get("text", "Locked."); d.title = q[10].get("title", "Door"); d.key = q[10].get("key", ""); add_child(d); doors[q[0]] = d
-func lamp(p: Vector3, hex: String, r: float, pw: float, z: Variant, g := "") -> void: LightField.add(p, hex, r, pw, z if z is Array else [z], g)
+	for q: Array in _dq: var d = Door.new().setup(q[1], q[2], q[3], q[4], q[5], q[6], q[7], c(q[8]), q[9]); d.name = "door_" + q[0]; d.locked = q[10].get("locked", false); d.lock_text = q[10].get("text", "Locked."); d.title = q[10].get("title", "Door"); d.key = q[10].get("key", ""); d.own = q[10].get("own", false); d.turn(q[11]); d.vis.visibility_range_end = 64.0; add_child(d); doors[q[0]] = d
+func lamp(p: Vector3, hex: String, r: float, pw: float, z: Variant, g := "") -> void: LightField.add(Kit.M * p, hex, r, pw, z if z is Array else [z], g)
 func ceil_light(z: Variant, x: float, y: float, zz: float, hex := "#ffd9a0", r := 7.0, pw := 1.5, g := "", tube := false) -> void:
 	var z0: String = z[0] if z is Array else z; kit(z0).prop("tube_light" if tube else "ceiling_lamp", Vector3(x, y - (.02 if tube else 0.0), zz), 0, {col = false}); lamp(Vector3(x, y - .55, zz), hex, r, pw, z, g)
 const F := {n = 0.0, s = 180.0, e = -90.0, w = 90.0}
@@ -79,13 +96,13 @@ func _ranch(p: String, cx: float, mir: bool, st: Dictionary) -> void:
 	P.call("bath", "basin", 5.45, 8.0, "r"); P.call("bath", "washer", 7.55, 9.5, "l", {c = "#d8e0d8"}); ceil_light(p + "_bath", X.call(6.5), 2.6, Z.call(8.6), "#c8f0d8", 4.5, 1.2); kit(p + "_bath").panel(Vector3(X.call(5.13), 1.25, Z.call(8.0)), .5, .7, fc.call("r"), "win_dark", c("#a0b8b8"))
 	P.call("lau", "washer", 8.55, 8.2, "r"); P.call("lau", "washer", 8.55, 9.0, "r", {c = "#e8e0c8"}); P.call("lau", "boxes", 12.4, 9.3, "l"); P.call("lau", "workbench", 12.5, 7.9, "l"); P.call("lau", "ladder", 9.9, 9.8, "f", {inset = .1}); ceil_light(p + "_lau", X.call(10.5), 2.6, Z.call(8.3), "#ffd090", 5.0, 1.0)
 	# outside
-	var k := out(cx); k.shell(cx - 6.5, cx + 6.5, -21, -11, 0, 2.75, st.siding, c(st.st), .5, ops[p]); k.gable(cx - 6.5, cx + 6.5, -21, -11, 2.7, 1.9, "shingle", c(st.roof), st.siding, c(st.st))
+	foot(cx - 6.6, cx + 6.6, -21.1, -10.9); var k := out(cx, -16); k.shell(cx - 6.5, cx + 6.5, -21, -11, 0, 2.75, st.siding, c(st.st), .5, ops[p]); k.gable(cx - 6.5, cx + 6.5, -21, -11, 2.7, 1.9, "shingle", c(st.roof), st.siding, c(st.st))
 	win(k, X.call(2.6), .95, -10.86, 1.6, 1.2, "s", "win_lit", "#ffffff", true); win(k, X.call(9.0), 1.1, -10.86, 1.2, 1.0, "s", "win_blinds", "#ffffff", true); win(k, X.call(1.1), 1.0, -21.14, 1.2, 1.1, "n", "win_dark"); win(k, X.call(6.5), 1.4, -21.14, .7, .6, "n", "win_lit", "#c8f0d8", true); win(k, X.call(-.14), 1.0, -15, 1.2, 1.1, "e" if mir else "w", "win_dark")
 	k.panel(Vector3(X.call(6.75), 1.5, -10.85), .5, .34, F.s, "sign_nine", W, 0); k.block(Vector3(X.call(5.8), .06, -10.1), Vector3(1.8, .12, 1.6), "concrete", c("#c0b8b0")); k.prop("trash_can", Vector3(X.call(12.4), 0, -10.3), 0)
 	lamp(Vector3(X.call(5.0), 2.3, -10.4), "#ff9c50", 6.5, 1.5, "out", "porch"); k.prop("ceiling_lamp", Vector3(X.call(5.0), 2.6, -10.75), 0, {col = false, s = .7}); lamp(Vector3(X.call(2.6), 1.4, -9.6), "#ffb060", 5.5, .9, "out"); lamp(Vector3(X.call(11.2), 2.2, -21.7), "#a8e0c8", 6.0, 1.0, "out")
 	marks[p + "_porch"] = [Vector3(X.call(5.8), .12, -9.7), "out"]; marks[p + "_liv"] = [Vector3(X.call(3.8), 0, Z.call(2.6)), p + "_liv"]; marks[p + "_hall"] = [Vector3(X.call(9.0), 0, Z.call(5.9)), p + "_hall"]; marks[p + "_bed"] = [Vector3(X.call(3.4), 0, Z.call(8.2)), p + "_bed"]; marks[p + "_lau"] = [Vector3(X.call(10.6), 0, Z.call(8.0)), p + "_lau"]; marks[p + "_yard"] = [Vector3(X.call(6.5), 0, -26), "out"]; marks[p + "_wash"] = [Vector3(X.call(8.55), .95, Z.call(8.6)), p + "_lau"]; hides.append([Vector3(X.call(.6), 0, Z.call(9.6)), p + "_bed"])
 func _split() -> void: # house B: the split-level Kit grew up in
-	var x0 := -12.5; var o := "b"; var Z := func(w: float) -> float: return -11.0 - w
+	foot(-12.6, -4.4, -21.1, -10.9); foot(-4.5, .6, -17.1, -10.9); var x0 := -12.5; var o := "b"; var Z := func(w: float) -> float: return -11.0 - w
 	op(o, "z", -11, x0 + 6.4, 1.0, 0, 2.1); op(o, "x", x0 + 8, -12.6, .95, 0, 2.1); op(o, "z", -17, x0 + 5.75, 1.3, 1.4, 3.5); op(o, "z", -17, x0 + 7.25, 1.3, -1.2, .9); op(o, "z", -11, x0 + 10.4, 3.0, 0, 1.0, false); op(o, "z", -17, x0 + 2.5, 1.0, 1.4, 3.5); op(o, "z", -17, x0 + 2.5, 1.0, -1.2, .9); op(o, "x", x0 + 8, -19.4, 1.2, 2.2, 3.4); op(o, "z", -17, x0 + 10.6, 1.0, 0, 2.1)
 	var vio := [["paper_rose", c("#d8c0e8"), 9, .55]]; var f := rm("b_foyer", x0 + 5, x0 + 8, -17, -11, -1.2, 5.2, {floor = "hardwood", ceil = "plaster", bands = vio, skip = "f"}, o)
 	rects[-1][7] = "wood"; f.grid(Vector3(x0 + 5, 0, -14), Vector3(3, 0, 0), Vector3(0, 0, 3), Vector3.UP, "hardwood", c("#e0c0b0"), .5); f.solid(Vector3(x0 + 6.5, -.15, -12.5), Vector3(3, .3, 3)); f.steps(x0 + 5.1, x0 + 6.45, -14, -17, 0, 1.4, 8, "carpet_violet", W); f.steps(x0 + 6.55, x0 + 7.9, -14, -17, 0, -1.2, 7, "hardwood", c("#a09080")); f.block(Vector3(x0 + 6.5, .5, -15.5), Vector3(.1, 2.6, 3), "panel", c("#c8a898"), .6)
@@ -97,20 +114,20 @@ func _split() -> void: # house B: the split-level Kit grew up in
 	var g := rm("b_gar", x0 + 8, x0 + 13, -17, -11, 0, 2.7, {floor = "concrete", ceil = "wood_dark", bands = [["concrete", c("#a8a0a0"), 9, .5]]}, o, "concrete"); g.prop("workbench", Vector3(x0 + 12.5, 0, -14.2), 90); g.prop("pegboard", Vector3(x0 + 12.85, 1.15, -14.2), 90, {col = false}); g.prop("car_blue", Vector3(x0 + 10.6, 0, -14.4), 180, {s = .78}); g.prop("crate", Vector3(x0 + 8.6, 0, -16.3), 0); g.prop("ladder", Vector3(x0 + 12.75, 0, -11.9), 90, {inset = .1}); ceil_light("b_gar", x0 + 9.2, 2.7, -14.0, "#d8e8ff", 6, 1.2, "", true)
 	g.panel(Vector3(x0 + 10.4, 1.0, -11.13), 3.0, 1.6, F.n, "garage", c("#8a8090"))
 	door("b_front", "z", -11, x0 + 6.4, 1.0, 0, 2.1, ["out", "b_foyer"], "door", "#a598c8", {title = "Number nine"}); door("b_gar", "x", x0 + 8, -12.6, .95, 0, 2.1, ["b_foyer"], "door_plain", "#c8b8c8"); door("b_bed", "z", -17, x0 + 2.5, 1.0, 1.4, 2.1, ["b_up"], "door_plain", "#c8b8e8", {title = "Your room"}); door("b_lau", "z", -17, x0 + 2.5, 1.0, -1.2, 2.1, ["b_den"], "door_service", "#b0a090"); door("b_back", "z", -17, x0 + 10.6, 1.0, 0, 2.1, ["out", "b_gar"], "door_service", "#c0b8c0", {title = "Garage door"})
-	var k := out(-6); var s := "siding_violet"; k.shell(x0, x0 + 8, -21, -11, 0, 4.1, s, W, .5, ops[o]); k.gable(x0, x0 + 8, -21, -11, 4.05, 1.8, "shingle", c("#706478"), s, W); k.shell(x0 + 8.1, x0 + 13, -17, -11, 0, 2.8, s, W, .5, ops[o]); k.grid(Vector3(x0 + 8, 2.8, -17.4), Vector3(5.4, 0, 0), Vector3(0, .0, 6.9), Vector3.UP, "shingle", c("#706478"), .5, 1.5); k.block(Vector3(x0 + 10.6, 2.86, -10.6), Vector3(5.5, .16, .12), "wood", c("#cfc6b4"), .5, false)
+	var k := out(-6, -16); var s := "siding_violet"; k.shell(x0, x0 + 8, -21, -11, 0, 4.1, s, W, .5, ops[o]); k.gable(x0, x0 + 8, -21, -11, 4.05, 1.8, "shingle", c("#706478"), s, W); k.shell(x0 + 8.1, x0 + 13, -17, -11, 0, 2.8, s, W, .5, ops[o]); k.grid(Vector3(x0 + 8, 2.8, -17.4), Vector3(5.4, 0, 0), Vector3(0, .0, 6.9), Vector3.UP, "shingle", c("#706478"), .5, 1.5); k.block(Vector3(x0 + 10.6, 2.86, -10.6), Vector3(5.5, .16, .12), "wood", c("#cfc6b4"), .5, false)
 	k.panel(Vector3(x0 + 10.4, 1.0, -10.86), 3.0, 1.6, F.s, "garage", c("#c8c0d8")); win(k, x0 + 2.8, 2.3, -10.86, 1.3, 1.2, "s", "win_lit", "#d0a0ff", true); win(k, x0 + 2.4, .3, -10.86, 1.0, .5, "s", "win_dark"); win(k, x0 + 4.2, 2.3, -21.14, 1.4, 1.1, "n", "win_lit", "#ffffff", true); win(k, x0 - .14, 2.3, -14, 1.2, 1.1, "w", "win_dark"); k.panel(Vector3(x0 + 7.3, 1.5, -10.85), .5, .34, F.s, "sign_nine"); k.block(Vector3(x0 + 6.4, .06, -10.1), Vector3(1.8, .12, 1.6), "concrete", c("#c0b8b0")); lamp(Vector3(x0 + 5.6, 2.3, -10.3), "#c090ff", 6.5, 1.5, "out", "porch"); lamp(Vector3(x0 + 2.8, 2.6, -9.5), "#b080ff", 5.0, .9, "out"); k.prop("ceiling_lamp", Vector3(x0 + 5.6, 2.7, -10.75), 0, {col = false, s = .7}); lamp(Vector3(x0 + 10.6, 2.3, -17.8), "#a8e0c8", 6, .9, "out")
 	for q: Array in [["b_porch", x0 + 6.4, .12, -9.7, "out"], ["b_phone", x0 + 7.4, 2.1, -17.6, "b_up"], ["b_bedside", x0 + 4.55, 2.35, -13.75, "b_bed"], ["b_hall", x0 + 6.5, 0, -12.6, "b_foyer"], ["b_up", x0 + 5.8, 1.4, -18.8, "b_up"], ["b_den", x0 + 4.5, -1.2, -18.6, "b_den"], ["b_bed", x0 + 2.8, 1.4, -14.6, "b_bed"], ["b_lau", x0 + 2.6, -1.2, -14.4, "b_lau"], ["b_gar", x0 + 8.9, 0, -15.0, "b_gar"], ["b_yard", x0 + 6, 0, -26, "out"], ["b_bench", x0 + 12.3, 1.05, -14.2, "b_gar"]]: marks[q[0]] = [Vector3(q[1], q[2], q[3]), q[4]]
 func _office() -> void:
-	var o := "o"; op(o, "z", -9, -45.0, 1.1); op(o, "z", -14.5, -49.4, 1.0); op(o, "z", -19, -43.0, 1.0)
+	foot(-51.1, -40.9, -19.1, -8.9); var o := "o"; op(o, "z", -9, -45.0, 1.1); op(o, "z", -14.5, -49.4, 1.0); op(o, "z", -19, -43.0, 1.0)
 	var k := rm("o_front", -51, -41, -14.5, -9, 0, 3.0, {floor = "checker", ceil = "ceiling", bands = [["wain_teal", W, 1.05, .8], ["paper_green", c("#f0f0d8"), 9, .55]]}, o, "lino"); k.prop("desk_counter", Vector3(-46.2, 0, -12.5), 180); k.prop("desk_counter", Vector3(-44.2, 0, -12.5), 180); k.prop("copier", Vector3(-42.0, 0, -14.0), 180); k.prop("filing", Vector3(-47.6, 0, -14.1), 180); k.prop("filing", Vector3(-46.8, 0, -14.1), 180); k.prop("postcard_rack", Vector3(-41.7, 0, -10.2), 90); k.prop("folding_chair", Vector3(-50.4, 0, -10.2), -90); k.prop("folding_chair", Vector3(-50.4, 0, -10.9), -90); k.prop("payphone", Vector3(-50.7, 0, -12.6), -90); k.prop("radio", Vector3(-46.9, 1.08, -12.55), 180, {col = false, s = .6}); k.prop("table_lamp", Vector3(-43.6, 1.08, -12.6), 180, {col = false}); k.panel(Vector3(-44.6, 1.3, -14.37), 1.8, 1.2, F.s, "map"); k.panel(Vector3(-41.13, 1.4, -12.6), 1.2, .9, F.w, "cork"); k.panel(Vector3(-50.87, 1.3, -10.4), .8, 1.0, F.e, "poster_phone"); win(k, -48.4, .9, -9.13, 2.6, 1.6, "n", "win_blinds", "#c8c0b0"); ceil_light("o_front", -46, 3.0, -11.6, "#fff0b8", 9, 1.5, "", true); lamp(Vector3(-43.6, 1.9, -12.4), "#ffb060", 5, 1.3, "o_front"); lamp(Vector3(-50.2, 1.9, -12.6), "#a8f0c8", 3.5, .8, "o_front")
 	var b := rm("o_back", -51, -41, -19, -14.5, 0, 3.0, {floor = "hardwood", ceil = "ceiling", bands = [["wain_teal", c("#c0d8d0"), 1.05, .8], ["paper_brown", W, 9, .55]]}, o); b.prop("photo_booth", Vector3(-48.3, 0, -18.2), 180); b.prop("wardrobe", Vector3(-46.0, 0, -18.6), 180); b.prop("coat_rack", Vector3(-44.6, 0, -18.5), 180, {inset = .2}); b.prop("workbench", Vector3(-41.6, 0, -16.6), 90); b.prop("pegboard", Vector3(-41.14, 1.1, -16.6), 90, {col = false}); b.prop("shoe_shelf", Vector3(-50.6, 0, -16.0), -90); b.prop("armchair_green", Vector3(-45.4, 0, -15.2), 0); b.prop("floor_lamp", Vector3(-50.4, 0, -18.4), 0, {inset = .2}); ceil_light("o_back", -46.4, 3.0, -16.6, "#ffc080", 8, 1.6); lamp(Vector3(-50, 1.9, -18), "#ff9060", 4.5, 1.0, "o_back")
 	door("o_front", "z", -9, -45.0, 1.1, 0, 2.1, ["out", "o_front"], "door", "#c89868", {title = "Address Office"}); door("o_back", "z", -14.5, -49.4, 1.0, 0, 2.1, ["o_front"], "door_plain", "#d8c8a8", {title = "Fitting room"}); door("o_rear", "z", -19, -43.0, 1.0, 0, 2.1, ["out", "o_back"], "door_service", "#c0c0b0", {title = "Rear door"})
-	var e := out(-46); e.shell(-51, -41, -19, -9, 0, 4.9, "brick", c("#e8c8b8"), .5, ops[o]); e.grid(Vector3(-51.1, 4.9, -19.1), Vector3(10.2, 0, 0), Vector3(0, 0, 10.2), Vector3.UP, "asphalt", c("#80787c"), .5, 2); e.panel(Vector3(-46, 3.3, -8.8), 5.2, 1.25, F.s, "sign_office", W, 1); win(e, -48.4, .9, -8.86, 2.6, 1.6, "s", "win_blinds", "#ffe8c0", true); win(e, -42.6, 1.0, -8.86, 1.1, 1.4, "s", "win_lit", "#ffffff", true); e.block(Vector3(-46, 2.7, -8.45), Vector3(10, .1, 1.1), "enamel", c("#7aa898"), .5, false); e.prop("mailbox", Vector3(-43.6, 0, -7.4), 180); lamp(Vector3(-45.4, 2.4, -7.6), "#ffd890", 9, 1.8, "out", ""); lamp(Vector3(-48.4, 1.6, -7.6), "#ffe0a0", 6, 1.0, "out")
+	var e := out(-46, -14); e.shell(-51, -41, -19, -9, 0, 4.9, "brick", c("#e8c8b8"), .5, ops[o]); e.grid(Vector3(-51.1, 4.9, -19.1), Vector3(10.2, 0, 0), Vector3(0, 0, 10.2), Vector3.UP, "asphalt", c("#80787c"), .5, 2); e.panel(Vector3(-46, 3.3, -8.8), 5.2, 1.25, F.s, "sign_office", W, 1); win(e, -48.4, .9, -8.86, 2.6, 1.6, "s", "win_blinds", "#ffe8c0", true); win(e, -42.6, 1.0, -8.86, 1.1, 1.4, "s", "win_lit", "#ffffff", true); e.block(Vector3(-46, 2.7, -8.45), Vector3(10, .1, 1.1), "enamel", c("#7aa898"), .5, false); e.prop("mailbox", Vector3(-43.6, 0, -7.4), 180); lamp(Vector3(-45.4, 2.4, -7.6), "#ffd890", 9, 1.8, "out", ""); lamp(Vector3(-48.4, 1.6, -7.6), "#ffe0a0", 6, 1.0, "out")
 	for q: Array in [["office_phone", -50.6, 1.3, -12.6, "o_front"], ["june", -45.0, 0, -13.4, "o_front"], ["booth", -48.3, 0, -17.2, "o_back"], ["office_in", -46.0, 0, -10.6, "o_front"], ["office_board", -41.4, 1.6, -12.6, "o_front"], ["office_bench", -41.8, 1.1, -16.6, "o_back"], ["office_out", -45.0, 0, -7.8, "out"], ["office_wardrobe", -46.0, 1.2, -18.2, "o_back"], ["spawn", -46.6, 0, -16.4, "o_back"]]: marks[q[0]] = [Vector3(q[1], q[2], q[3]), q[4]]
 
 # ---------------------------------------------------------------- Jubilee Lanes
 func _jubilee() -> void:
-	var o := "j"; for q: Array in [["x", 76, 0, 2.2, 0, 2.4], ["x", 82, 0, 4.0, 0, 2.7], ["z", 5, 79, 1.1, 0, 2.1], ["x", 82, 10.6, 1.0, 0, 2.1], ["z", -5, 79, 1.1, 0, 2.1], ["x", 76, -9.2, 1.2, .95, 2.0], ["x", 82, -10.6, 1.0, 0, 2.1], ["z", -8, 86.5, 2.6, 0, 2.4], ["x", 92, -10.6, 1.0, 0, 2.1], ["z", -13, 100, 1.1, 0, 2.1], ["z", -8, 107, 1.1, 0, 2.1], ["x", 105, 7.2, 1.0, 0, 2.1], ["z", 8, 84.4, 1.0, 0, 2.1]]: op(o, q[0], q[1], q[2], q[3], q[4], q[5])
+	foot(75.9, 109.1, -13.1, 13.1); var o := "j"; for q: Array in [["x", 76, 0, 2.2, 0, 2.4], ["x", 82, 0, 4.0, 0, 2.7], ["z", 5, 79, 1.1, 0, 2.1], ["x", 82, 10.6, 1.0, 0, 2.1], ["z", -5, 79, 1.1, 0, 2.1], ["x", 76, -9.2, 1.2, .95, 2.0], ["x", 82, -10.6, 1.0, 0, 2.1], ["z", -8, 86.5, 2.6, 0, 2.4], ["x", 92, -10.6, 1.0, 0, 2.1], ["z", -13, 100, 1.1, 0, 2.1], ["z", -8, 107, 1.1, 0, 2.1], ["x", 105, 7.2, 1.0, 0, 2.1], ["z", 8, 84.4, 1.0, 0, 2.1]]: op(o, q[0], q[1], q[2], q[3], q[4], q[5])
 	op(o, "x", 105, 0, 12.4, .1, 1.3, false)
 	var red := [["wain_red", W, 1.05, .7], ["wood", c("#a86848"), 9, .5]]; var L := {floor = "carpet_lanes", ceil = "ceiling", ctint = c("#a08878"), bands = red}
 	var k := rm("j_lobby", 76, 82, -5, 5, 0, 3.2, L, o, "carpet"); k.prop("postcard_rack", Vector3(76.6, 0, 3.8), -90); k.prop("vending", Vector3(76.7, 0, -4.2), -90); k.prop("lane_seat", Vector3(76.7, 0, 2.6), -90) if false else null; k.prop("payphone", Vector3(81.7, 0, 4.0), 90); k.panel(Vector3(76.13, 1.3, 2.4), 1.4, 1.1, F.e, "sign_circles"); k.panel(Vector3(78.6, 1.5, -4.87), .8, 1.0, F.s, "sign_missing") if false else null; k.panel(Vector3(80.9, 1.3, -4.87), .8, 1.1, F.s, "poster_league"); ceil_light("j_lobby", 79, 3.2, -1.5, "#ff9a60", 8, 1.6, "j_main"); ceil_light("j_lobby", 79, 3.2, 3, "#ff9a60", 7, 1.2, "j_main"); lamp(Vector3(77.4, 1.6, -4.0), "#60e0ff", 4, 1.1, "j_lobby", "j_main")
@@ -137,9 +154,9 @@ func _jubilee() -> void:
 	k.prop("mech_board", Vector3(107.0, 0, 12.5), 0); k.prop("speaker", Vector3(108.7, 2.0, 4), 90, {col = false}); k.prop("pin_deck", Vector3(108.6, 0, -2), 90); k.prop("ladder", Vector3(108.75, 0, 1.5), 90, {inset = .1}); for z: float in [-5, 1, 7]: ceil_light("j_pins", 107.4, 3.4, z, "#ff9858", 6, 1.1, "j_main", true)
 	lamp(Vector3(107.2, 2.2, 11.4), "#ffe0a0", 5, 1.5, "j_pins")
 	door("j_shoe", "z", 5, 79, 1.1, 0, 2.1, ["j_lobby"], "door_plain", "#d89070"); door("j_staff", "x", 82, 10.6, 1.0, 0, 2.1, ["j_shoe"], "door_service", "#c8b0a0", {title = "Staff"}); door("j_lock", "z", -5, 79, 1.1, 0, 2.1, ["j_lobby"], "door_plain", "#90b8b0", {title = "Lockers"}); door("j_lb", "x", 82, -10.6, 1.0, 0, 2.1, ["j_lock"], "door_service", "#b0a898"); door("j_bs", "x", 92, -10.6, 1.0, 0, 2.1, ["j_bar"], "door_service", "#a89888", {title = "Service"}); door("j_alley", "z", -13, 100, 1.1, 0, 2.1, ["out", "j_serv"], "door_service", "#c0b8b0", {title = "Service door", locked = true, text = "Bolted from inside. A coin on the fire escape might bring someone out.", key = "alley"}); door("j_sp", "z", -8, 107, 1.1, 0, 2.1, ["j_serv"], "door_service", "#a8a0a0", {title = "Pin corridor"}); door("j_ph", "x", 105, 7.2, 1.0, 0, 2.1, ["j_hall"], "door_service", "#a88878", {title = "Pin corridor"}); door("j_off", "z", 8, 84.4, 1.0, 0, 2.1, ["j_hall"], "door_plain", "#c89868", {title = "A. Voss, Manager"}); door("j_front", "x", 76, 0, 2.2, 0, 2.4, ["out", "j_lobby"], "door", "#c85848", {title = "Jubilee Lanes", locked = true, text = "Closed. The sign says OPEN."})
-	var e := out(88); for q: Array in [[76, 92], [92, 109]]: pass
+	var e := out(88)
 	for i in 2:
-		var kx := out([80.0, 100.0][i]); var x0: float = [76.0, 92.0][i]; var x1: float = [92.0, 109.0][i]; var b := [["brick", c("#d8a898"), 6.2, .5]]; var ao := func(p: Vector3) -> float: return clampf(.55 + p.y * .4, .55, 1.0)
+		var kx := out([80.0, 100.0][i], 1); var x0: float = [76.0, 92.0][i]; var x1: float = [92.0, 109.0][i]; var b := [["brick", c("#d8a898"), 6.2, .5]]; var ao := func(p: Vector3) -> float: return clampf(.55 + p.y * .4, .55, 1.0)
 		if i == 0: kx.wall("x", 75.9, 76, -13.1, 13.1, 0, 5.6, -1, b, ops[o], ao)
 		else: kx.wall("x", 109.1, 109, -13.1, 13.1, 0, 5.6, 1, b, ops[o], ao)
 		kx.wall("z", -13.1, -13, x0 - .1, x1 + .1, 0, 5.6, -1, b, ops[o], ao); kx.wall("z", 13.1, 13, x0 - .1, x1 + .1, 0, 5.6, 1, b, ops[o], ao); kx.grid(Vector3(x0, 5.6, -13.1), Vector3(x1 - x0, 0, 0), Vector3(0, 0, 26.2), Vector3.UP, "asphalt", c("#706468"), .4, 3)
@@ -148,81 +165,29 @@ func _jubilee() -> void:
 	e.block(Vector3(75.3, .45, -9.2), Vector3(1.0, .9, 1.4), "crate" if false else "wood", c("#a08870"), .6); lamp(Vector3(73.6, 3.6, 0), "#ff5a48", 13, 2.4, "out", "j_sign"); lamp(Vector3(73.4, 4.4, 7), "#ff3850", 11, 1.7, "out", "j_sign"); lamp(Vector3(74.6, 1.8, 0), "#ffb070", 6, 1.3, "out", "j_sign"); lamp(Vector3(100, 2.5, -14.2), "#ffd080", 7, 1.5, "out"); out(100).prop("ceiling_lamp", Vector3(100, 2.8, -13.4), 0, {col = false})
 	for q: Array in [["j_door", 73.6, 0, 0, "out"], ["j_lobby", 79, 0, 0, "j_lobby"], ["j_window", 75.2, .9, -9.2, "out"], ["j_alley", 100, 0, -14.6, "out"], ["j_coat", 81.4, 1.2, -8.9, "j_lock"], ["j_score", 85.2, 1.1, 1.2, "j_hall"], ["j_wick", 84.4, 0, 1.2, "j_hall"], ["j_foul", 88.6, 0, -1.0, "j_hall"], ["j_alma", 98, 0, 0, "j_hall"], ["j_breaker", 96.0, 1.5, -12.5, "j_serv"], ["j_board", 107, 1.0, 12.1, "j_pins"], ["j_tape", 87.5, .95, 11.4, "j_off"], ["j_t1", 77.8, 1.15, 7.7, "j_shoe"], ["j_t2", 91.0, 1.3, -9.4, "j_bar"], ["j_t3", 97.6, 1.1, -8.7, "j_serv"], ["j_desk", 87.6, .95, 10.8, "j_off"], ["j_pin1", 107.6, 0, -4, "j_pins"], ["j_pin2", 107.6, 0, 4, "j_pins"], ["j_pin3", 99, 0, -10.6, "j_serv"], ["j_bar", 90, 0, -9.6, "j_bar"], ["j_exit_front", 72, 0, 0, "out"], ["j_dot", 80, 0, 1.6, "j_lobby"], ["j_dotgo", 78, 0, -2.4, "j_lobby"], ["busstop", 66, 0, 8.8, "out"]]: marks[q[0]] = [Vector3(q[1], q[2], q[3]), q[4]]
 
-# ---------------------------------------------------------------- outdoors
-var FOOT := [[-51.1, -40.9, -19.1, -8.9], [-32.6, -19.4, -21.1, -10.9], [-12.6, -4.4, -21.1, -10.9], [-4.5, .6, -17.1, -10.9], [9.4, 22.6, -21.1, -10.9], [75.9, 109.1, -13.1, 13.1]]
-func _in_foot(x: float, z: float) -> bool:
-	for r: Array in FOOT: if x > r[0] and x < r[1] and z > r[2] and z < r[3]: return true
-	return false
-func _strip(x0: float, x1: float, z0: float, z1: float, layer: String, tint: Color, uvm: float, step := 2.0, flag := 0, y := 0.0) -> void: # ground cut around buildings, split per chunk
-	var xs := [x0, x1]; var zs := [z0, z1]
-	for i in range(-3, 9): var q := -60.0 + i * 24; if q > x0 and q < x1: xs.append(q)
-	for q: float in [24, 48, 72]: if q > z0 and q < z1: zs.append(q)
-	for r: Array in FOOT: for v: float in [r[0], r[1]]: if v > x0 and v < x1 and r[3] > z0 and r[2] < z1: xs.append(v)
-	for r: Array in FOOT: for v: float in [r[2], r[3]]: if v > z0 and v < z1: zs.append(v)
-	xs.sort(); zs.sort()
-	for i in xs.size() - 1: for j in zs.size() - 1:
-		var a: float = xs[i]; var b: float = xs[i + 1]; var p: float = zs[j]; var q: float = zs[j + 1]
-		if b - a < .02 or q - p < .02 or _in_foot((a + b) / 2, (p + q) / 2): continue
-		var tn := func(v: Vector3) -> float: return .86 + .14 * sin(v.x * 1.7 + v.z * .9) * sin(v.z * 1.1 - v.x * .4)
-		out((a + b) / 2, (p + q) / 2).grid(Vector3(a, y, p), Vector3(b - a, 0, 0), Vector3(0, 0, q - p), Vector3.UP, layer, tint, uvm, step, flag, tn, Vector2(a, p) * uvm)
-## ground colliders between buildings, so cellars have somewhere to be
-func pads(z0: float, z1: float, x0 := -60.0, x1 := 58.0) -> Array:
-	var zs := [z0, z1]; var o := []; for r: Array in FOOT: for v: float in [r[2], r[3]]: if v > z0 and v < z1 and r[1] > x0 and r[0] < x1: zs.append(v)
+# ---------------------------------------------------------------- ground
+var FOOT: Array = [] # what buildings stand on: [x0, x1, z0, z1, transform]
+func foot(x0: float, x1: float, z0: float, z1: float) -> void: FOOT.append([x0, x1, z0, z1, Kit.M])
+## free ground inside a drafted rectangle, as rectangles, round whatever stands in the same draft
+func pads(z0: float, z1: float, x0: float, x1: float) -> Array:
+	var here := FOOT.filter(func(r: Array) -> bool: return r[4] == Kit.M and r[1] > x0 and r[0] < x1); var zs := [z0, z1]; var o := []; for r: Array in here: for v: float in [r[2], r[3]]: if v > z0 and v < z1: zs.append(v)
 	zs.sort()
 	for j in zs.size() - 1:
 		var a: float = zs[j]; var b: float = zs[j + 1]; if b - a < .02: continue
-		var cuts := FOOT.filter(func(r: Array) -> bool: return r[2] < (a + b) / 2 and r[3] > (a + b) / 2 and r[1] > x0 and r[0] < x1); cuts.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0]); var x := x0
+		var cuts := here.filter(func(r: Array) -> bool: return r[2] < (a + b) / 2 and r[3] > (a + b) / 2); cuts.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0]); var x := x0
 		for r: Array in cuts:
 			if r[0] > x: o.append([x, r[0], a, b])
 			x = maxf(x, r[1])
 		if x < x1: o.append([x, x1, a, b])
 	return o
-func ground_y(p: Vector3) -> float:
-	for t: Array in terraces: if p.x >= t[0] and p.x <= t[1] and p.z >= t[2] and p.z <= t[3]: return t[4]
+func ground_y(p: Vector3) -> float: # p as drafted
+	for t: Array in terraces: var q := (t[5] as Transform3D) * (Kit.M * p); if q.x >= t[0] and q.x <= t[1] and q.z >= t[2] and q.z <= t[3]: return t[4]
 	return 0.0
-func _outdoors() -> void:
-	_strip(-60, 58, -4, 4, "asphalt", c("#d0c8d8"), .4, 1.6, 2); _strip(-60, 58, 4, 6.5, "sidewalk", W, .5, 1.25, 2, .1); _strip(-60, 58, -6.5, -4, "sidewalk", W, .5, 1.25, 2, .1); _strip(58, 76, -13, 13, "asphalt", c("#d8d0d0"), .4, 1.6, 2)
-	for s in [-1, 1]: for i in 5: var x := -60.0 + i * 24; out(x + 12).grid(Vector3(x, .1, s * 4), Vector3(minf(24, 58 - x), 0, 0), Vector3(0, -.1, 0), Vector3(0, 0, -s), "concrete", W, .5, 3)
-	_strip(-60, 58, -31.5, -6.5, "grass", W, .4, 2.0);  _strip(58, 118, -31.5, -13, "asphalt", c("#a8a0a0"), .4, 2.4); _strip(58, 118, 13, 24, "grass", W, .4, 3); _strip(-60, 118, -37, -31.5, "dirt", W, .4, 2.4); _strip(109.1, 118, -13, 13, "grass", W, .4, 3); _strip(-41, 9, -37, -37, "dirt", W, .4)
-	for q: Array in [[-60, -12.6, -40, 24], [-12.6, -4.4, -40, -21.1], [-12.6, -4.4, -10.9, 24], [-4.4, 120, -40, 24]]: out(-6).solid(Vector3((q[0] + q[1]) / 2.0, -.25, (q[2] + q[3]) / 2.0), Vector3(q[1] - q[0], .5, q[3] - q[2]))
-	for z: float in [-5.25, 5.25]: out(0).solid(Vector3(-1, .05, z), Vector3(118, .1, 2.5))
-	for i in 14: var x := -56.0 + i * 8; out(x).grid(Vector3(x, .012, -.08), Vector3(3, 0, 0), Vector3(0, 0, .16), Vector3.UP, "enamel", c("#c8a850"), .5, 3)
-	# borders
-	for i in 30: var x := -57.0 + i * 6; for z: float in [-37.4, 24.4]: if z < 0 or x > 57: out(x).prop("hedge", Vector3(x, 0, z), 0, {s = Vector3(2.1, 2.3, 1.6), col = false})
-	out(-6).solid(Vector3(29, 3, -37.6), Vector3(180, 6, 1)); out(88).solid(Vector3(88, 3, 24.6), Vector3(60, 6, 1)); out(-59).solid(Vector3(-60.2, 3, -7), Vector3(1, 6, 64)); out(117).solid(Vector3(118, 3, -7), Vector3(1, 6, 64))
-	for z: float in [-34, -28, -22, -16, -10, -4, 2, 8, 14, 20]: out(-59).prop("fence", Vector3(-59.2, 0, z), 90, {s = Vector3(3, 1.6, 1), col = false}); out(117).prop("hedge", Vector3(117.4, 0, z), 90, {s = Vector3(2.1, 2.3, 1.6), col = false})
-	out(-59).prop("water_tower", Vector3(-70, 0, -24), 20, {col = false, s = 1.3})
-	# yards: fences between lots with gaps, shortcuts and cover
-	for q: Array in [[-38.5, -19], [-16, -22], [5, -20], [27, -20]]: for z: float in [-30.5, -28.5, -26.5, -24.5, -12.5]: if z != q[1]: out(q[0]).prop("fence", Vector3(q[0], 0, z), 90)
-	for q: Array in [[-36.5, -23], [-14.5, -1], [7, 23]]: var x: float = q[0]
-	for x: float in [-34.5, -32.5, -30.5, -23, -21, -18.5, -13.5, -11.5, -9.5, -2, 0, 2.5, 7.5, 9.5, 11.5, 19, 21, 23]: out(x).prop("fence", Vector3(x, 0, -31.4), 0)
-	for q: Array in [["tree_red", -36, -8.4, 0], ["tree", -17.8, -8.6, 40], ["tree_red", 4.4, -8.8, 80], ["tree_bare", 26, -9, 0], ["tree", -29, -26.5, 20], ["tree_bare", -9, -27.5, 60], ["tree_red", 13, -27, 200], ["tree_bare", -54, -12, 10], ["tree_red", -30, 9.0, 0], ["tree", -4, 9.2, 0], ["tree_bare", 20, 9.0, 0], ["tree_red", 46, 9.4, 100], ["tree", 34, -14, 0], ["tree_red", 44, -20, 60], ["tree_bare", 52, -10, 0], ["tree", 38, -27, 0], ["tree_red", 112, -4, 0]]: out(q[1]).prop(q[0], Vector3(q[1], 0, q[2]), q[3], {col = false}); out(q[1]).solid(Vector3(q[1], 1, q[2]), Vector3(.5, 2, .5))
-	for q: Array in [[-33.6, -9.6], [-24, -10.0], [-13.4, -9.8], [-1.8, -10.0], [9, -9.7], [18.6, -10.0], [23.6, -14], [-19, -23], [-3.6, -24], [6.4, -26], [30, -9], [41, -10], [57, -11], [59.4, 11], [48, -14], [73, -15.4], [66, -16.2]]: out(q[0]).prop("bush", Vector3(q[0], 0, q[1]), _rng.randf() * 360, {s = _rng.randf_range(.9, 1.3), inset = .3}); hides.append([Vector3(q[0], 0, q[1]), "out"])
-	for i in 60: var x := _rng.randf_range(-57, 115); var z := (_rng.randf_range(-31, -22.5) if i % 2 == 0 else (_rng.randf_range(-36.8, -36) if i % 3 == 0 else _rng.randf_range(7, 10.5))); if not _in_foot(x, z) and not (x > 58 and z > 0 and z < 13) and not (x > 72 and z > -31): out(x).prop("weeds", Vector3(x, 0, z), _rng.randf() * 360, {col = false, s = _rng.randf_range(.6, 1.2)})
-	for i in 26: var x := _rng.randf_range(-56, 56); var z := _rng.randf_range(-10.2, -7) if i % 2 == 0 else _rng.randf_range(6.8, 10); out(x).grid(Vector3(x, .015 + i * .0004, z), Vector3(2.4, 0, 0), Vector3(0, 0, 1.6), Vector3.UP, "leaves", W, .5, 2.4)
-	for q: Array in [["car", -37, 2.6, 90], ["car_blue", -16, -2.7, -90], ["car", 8, 2.7, 90], ["car", 33, -2.6, -90], ["car_blue", 62, -9, 0], ["car", 66.5, -9, 180], ["car", 70, 9.5, 180]]: out(q[1]).prop(q[0], Vector3(q[1], 0, q[2]), q[3])
-	for x: float in [-30, -10, 12, 36]: out(x).prop("mailbox", Vector3(x, .1, -6.2), 180)
-	for q: Array in [[-52, 1], [-34, -1], [-14, 1], [6, -1], [28, 1], [48, -1]]: var s: float = q[1]; out(q[0]).prop("street_light", Vector3(q[0], .1, s * 6.1), 0 if s > 0 else 180, {col = false}); out(q[0]).solid(Vector3(q[0], 1.5, s * 6.1), Vector3(.2, 3, .2)); lamp(Vector3(q[0], 5.3, s * 4.4), "#ff8a40" if int(q[0]) % 3 != 0 else "#7ae8c0", 14, 2.2, "out", "street")
-	for q: Array in [[60.5, 11], [60.5, -11.5], [74, -20]]: out(q[0]).prop("street_light", Vector3(q[0], 0, q[1]), 90 if q[1] == 11 else -90, {col = false}); lamp(Vector3(q[0], 5.2, q[1]), "#80e8c8", 13, 1.7, "out", "street")
-	for x: float in [-44, -20, 2, 24, 49.6]: out(x).prop("power_pole", Vector3(x, 0, 7.2), 90, {col = false}); out(x).solid(Vector3(x, 2, 7.2), Vector3(.3, 4, .3))
-	for x: float in [-20, 2, 24]: for z: float in [6.6, 7.8]: out(x).block(Vector3(x - 11, 7.4 - .35, z), Vector3(22, .03, .03), "enamel", c("#16141c"), .5, false)
-	out(-39).prop("payphone_post", Vector3(-39.2, .1, -5.8), 180); marks.street_phone = [Vector3(-39.2, 1.3, -5.6), "out"]; lamp(Vector3(-39.2, 2.2, -5.3), "#a8f0d0", 4.5, 1.4, "out"); out(66).prop("payphone_post", Vector3(66, 0, -12.2), 180); marks.lot_phone = [Vector3(66, 1.3, -12.0), "out"]; lamp(Vector3(66, 2.2, -11.6), "#a8f0d0", 4.5, 1.4, "out")
-	for q: Array in [[-23, -26.5], [15, -25]]: out(q[0]).prop("laundry_line", Vector3(q[0], 0, q[1]), 20, {col = false})
-	for q: Array in [[96, -15.0, 0], [104, -15.2, 8]]: out(q[0]).prop("dumpster", Vector3(q[0], 0, q[1]), q[2]); hides.append([Vector3(q[0] + 1.6, 0, q[1]), "out"])
-	for q: Array in [["crate", 92, -14.6], ["trash_can", 90.6, -14.2], ["boxes", 88, -14.4], ["trash_can", -39.6, -14], ["crate", -52.4, -16]]: out(q[1]).prop(q[0], Vector3(q[1], 0, q[2]), _rng.randf() * 60)
-	out(66).block(Vector3(66, .5, 11.8), Vector3(3, .08, .5), "wood", W, .5); out(66).prop("fence", Vector3(66, 0, 12.6), 0); out(66).panel(Vector3(68.2, 1.2, 11.9), .8, .8, F.n, "sign_circles", W, 0); out(66).block(Vector3(68.2, .7, 11.96), Vector3(.08, 1.4, .08), "metal"); marks.dawn_bus = [Vector3(64, 0, 0), "out"]
-	# sealed south side
-	var cols := [["siding", "#c0c8c0"], ["siding_cream", "#c8c0b8"], ["siding_violet", "#b8b0c0"], ["siding", "#d0b8b0"]]
-	for i in 4:
-		var cx: float = [-38, -13, 11, 35][i]; var k := out(cx); k.shell(cx - 6, cx + 6, 11, 19, 0, 2.8, cols[i][0], c(cols[i][1]), .5, []); k.gable(cx - 6, cx + 6, 11, 19, 2.75, 2.0, "shingle", c("#6a6068"), cols[i][0], c(cols[i][1])); k.panel(Vector3(cx + 1, 0, 10.86), 1.0, 2.1, F.n, "door", c("#8a7a78")); k.panel(Vector3(cx + 1, 1.0, 10.82), .8, .5, F.n, "sign_sealed"); win(k, cx - 2.4, .95, 10.86, 1.5, 1.2, "n", "win_dark"); win(k, cx + 4, 1.0, 10.86, 1.1, 1.1, "n", "win_dark"); k.block(Vector3(cx + 1, .06, 10.2), Vector3(1.8, .12, 1.5), "concrete", c("#a8a0a0"))
-		if i == 1: win(k, cx - 2.4, .95, 10.84, 1.5, 1.2, "n", "eye_blinds"); lamp(Vector3(cx - 2.4, 1.6, 9.6), "#c8e8a0", 4, .7, "out")
-		k.solid(Vector3(cx, 2, 15), Vector3(12, 4, 8))
-	marks.watch_window = [Vector3(-15.4, 1.5, 10.9), "out"]
 func _sky() -> void:
 	var s := SphereMesh.new(); s.radius = 160; s.height = 190; s.radial_segments = 24; s.rings = 10; s.is_hemisphere = false; sky = MeshInstance3D.new(); sky.mesh = s; sky_mat.shader = preload("res://shaders/sky.gdshader"); sky.material_override = sky_mat; sky.custom_aabb = AABB(Vector3.ONE * -400, Vector3.ONE * 800); add_child(sky)
 const TIMES := {
 	dusk = {amb = "#8a7088", sun = "#f09868", dir = Vector3(-.75, .32, .3), fog = "#4a2a44", far = 95.0, inside = "#68586a", street = true}, night = {amb = "#4c5484", sun = "#5a6aa8", dir = Vector3(.4, .8, .3), fog = "#0e0c20", far = 70.0, inside = "#5a5068", street = true}, dawn = {amb = "#a098a4", sun = "#e8c0a8", dir = Vector3(.8, .3, .2), fog = "#8a7480", far = 120.0, inside = "#7a7078", street = false},
-	day = {amb = "#c4c8ce", sun = "#fff0d0", dir = Vector3(.3, .85, .35), fog = "#a8b4c0", far = 150.0, inside = "#8a8684", street = false}}
+	day = {amb = "#c4c8ce", sun = "#fff0d0", dir = Vector3(.3, .85, .35), fog = "#a8b4c0", far = 125.0, inside = "#8a8684", street = false}}
 ## Mid-play the change is spread out: the sky crosses over and rooms catch up one by one, nearest first.
 func drift(t: String) -> void:
 	if t == time: return
@@ -254,9 +219,9 @@ func _process(_d: float) -> void:
 		kits[n].bake(); kits[n].commit()
 func _cull(p: Vector3) -> void:
 	for id: String in homes:
-		var h: Dictionary = homes[id]; var b: AABB = h.box; var d := p.distance_to(p.clamp(b.position, b.end)); var on := d < 15.0; if on == h.get("on") and d > 26: continue
+		var h: Dictionary = homes[id]; var b: AABB = h.box; var d := p.distance_to(p.clamp(b.position, b.end)); var on: bool = d < h.get("far", 15.0); if on == h.get("on") and d > 32: continue
 		for n: String in h.kits:
-			var k: Kit = kits[n]; if d < 26 and k.stale and not _q.has(n): _q.append(n)
+			var k: Kit = kits[n]; if d < 32 and k.stale and not _q.has(n): _q.append(n)
 			if on and k.stale:
 				k.bake(); k.commit(); _q.erase(n)
 			k.mi.visible = on

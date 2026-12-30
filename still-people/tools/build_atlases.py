@@ -32,6 +32,7 @@ DECAL = {'hf_fixtures': 'door win_dark win_lit win_blinds mural books shoes tins
 TILE2 = {'hf_exterior2': 'siding_blue siding_ochre shingle_cedar stucco stone brick_tan brick_orange brick_white roof_red roof_green roof_slate deck gravel soil lawn pooltile',
          'hf_interior2': 'paper_circles paper_nursery paper_fern paper_swan paper_fruit paint_mint paint_mustard paint_pink vinyl_hex terracotta parquet carpet_beige rug_red rug_blue tile_pink attic'}
 DECAL2 = {'hf_fixtures2': 'door_blue door_green door_screen door_grand sash_dark sash_lit win_round win_lead portraits toys cabinet_cream mirror_cab tv_card tv_news frontpage door_motel'}
+DECAL3 = {'hf_signs2': 'sign_mart sign_suds sign_video sign_pizza sign_auto sign_union sign_thrift sign_arcade sign_ch9 sign_press sign_wire sign_stop win_goods win_goods_dark win_flat sign_closed'}
 KEEP_EDGE = {'rug_red', 'rug_blue', 'pooltile', 'tile_pink', 'terracotta', 'fence', 'garage', 'cardboard', 'door_plain', 'paper', 'cork', 'checker', 'checker_red', 'wain_red', 'wain_teal'}
 def world():
     W['white'] = np.full((N, N, 4), 255, np.uint8)
@@ -47,6 +48,9 @@ def world2(): # added later: appended so every earlier layer keeps its place and
         for s, names in table.items():
             for n, im in zip(names.split(), cells(s, inset=.012 if table is TILE2 else .018)):
                 a = np.asarray(im)[..., :3]; a = a if table is DECAL2 or n.startswith('rug') else seamless(a, ax=(1,) if n in KEEP_EDGE else (0, 1)); W[n] = np.dstack([np.clip(np.round(a / 6) * 6, 0, 255).astype(np.uint8), np.full((N, N), 255, np.uint8)])
+def world3(): # the town overhaul: shop signs and shop windows
+    for s, names in DECAL3.items():
+        for n, im in zip(names.split(), cells(s, inset=.018)): W[n] = np.dstack([np.clip(np.round(np.asarray(im)[..., :3] / 6) * 6, 0, 255).astype(np.uint8), np.full((N, N), 255, np.uint8)])
 def norm(g, lo=.35, hi=1.0): a, b = np.percentile(g, 2), np.percentile(g, 98); return np.clip(lo + (g - a) / (b - a + 1e-6) * (hi - lo), 0, 1.1)
 def put(n, r, g=None, b=None, a=None):
     z = np.zeros((N, N)); A[n] = np.dstack([np.clip(np.round(q * 40) / 40, 0, 1) * 255 for q in (r, z if g is None else g, z if b is None else b, z + 1 if a is None else a)]).astype(np.uint8)
@@ -161,4 +165,4 @@ def save(kind, d):
     names = list(d); rows = -(-len(names) // 8); s = np.zeros((rows * N, 8 * N, 4), np.uint8)
     for i, n in enumerate(names): s[i // 8 * N:i // 8 * N + N, i % 8 * N:i % 8 * N + N] = d[n]
     Image.fromarray(s).save(f'{OUT}/{kind}.png', optimize=True); json.dump(names, open(f'{OUT}/{kind}.json', 'w')); print(kind, len(names), 'layers')
-world(); world2(); actor(); actor2(); actor3(); save('world', W); save('actor', A); icons(); icons2(); icons3(); interface(); skies()
+world(); world2(); world3(); actor(); actor2(); actor3(); save('world', W); save('actor', A); icons(); icons2(); icons3(); interface(); skies()

@@ -7,6 +7,8 @@ class Op:
 class Buf:
 	var P := PackedVector3Array(); var N := PackedVector3Array(); var U := PackedVector2Array(); var L := PackedVector2Array(); var C := PackedColorArray(); var I := PackedInt32Array(); var G := PackedVector3Array()
 const T := .1
+## Where the thing being drawn stands. Everything is drafted square to its own front door and turned into place as it is written down.
+static var M := Transform3D.IDENTITY
 var zone := "out"; var bufs := [Buf.new(), Buf.new()]; var mi := MeshInstance3D.new(); var body := StaticBody3D.new(); var wet_mat: ShaderMaterial; var draw_far := 0.0
 var bounds := AABB(); var tris := 0
 func _init(z: String, far := 0.0) -> void: zone = z; name = z.validate_node_name(); draw_far = far; body.collision_layer = 1; body.collision_mask = 0
@@ -15,10 +17,10 @@ func _init(z: String, far := 0.0) -> void: zone = z; name = z.validate_node_name
 func grid(o: Vector3, A: Vector3, D: Vector3, n: Vector3, layer: String, tint := Color.WHITE, uvm := .5, step := 1.0, flag := 0, ao := Callable(), uv_o := Vector2.ZERO, fit := false) -> void:
 	var la := A.length(); var ld := D.length()
 	if la < .005 or ld < .005: return
-	var B: Buf = bufs[1 if flag == 2 else 0]; var nu := maxi(1, roundi(la / step)); var nv := maxi(1, roundi(ld / step)); var base := B.P.size(); var ly := Vector2(Lib.wl(layer), flag); var flip := D.cross(A).dot(n) < 0
+	var B: Buf = bufs[1 if flag == 2 else 0]; var nu := maxi(1, roundi(la / step)); var nv := maxi(1, roundi(ld / step)); var base := B.P.size(); var ly := Vector2(Lib.wl(layer), flag); var flip := D.cross(A).dot(n) < 0; var wn := M.basis * n
 	for j in nv + 1: for i in nu + 1:
 		var u := float(i) / nu; var v := float(j) / nv; var p := o + A * u + D * v; var c := tint; if ao.is_valid(): var k: float = ao.call(p); c = Color(tint.r * k, tint.g * k, tint.b * k)
-		B.P.append(p); B.N.append(n); B.U.append(Vector2(u, v) if fit else uv_o + Vector2(la * u, ld * v) * uvm); B.L.append(ly); B.C.append(c)
+		B.P.append(M * p); B.N.append(wn); B.U.append(Vector2(u, v) if fit else uv_o + Vector2(la * u, ld * v) * uvm); B.L.append(ly); B.C.append(c)
 	for j in nv: for i in nu:
 		var a := base + j * (nu + 1) + i; var q := [a, a + 1, a + nu + 2, a, a + nu + 2, a + nu + 1]; if flip: q = [a, a + nu + 2, a + 1, a, a + nu + 1, a + nu + 2]
 		B.I.append_array(PackedInt32Array(q))
@@ -30,17 +32,17 @@ func block(c: Vector3, s: Vector3, layer: String, tint := Color.WHITE, uvm := .5
 		grid(c + r * f[0], r * f[1], r * f[2], r * f[3], layer, tint, uvm, 2.0)
 	if col: solid(c, s, yaw)
 func solid(c: Vector3, s: Vector3, yaw := 0.0) -> void:
-	var cs := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = s; cs.shape = b; cs.position = c; cs.rotation_degrees.y = yaw; body.add_child(cs)
+	var cs := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = s; cs.shape = b; cs.transform = M * Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), c); body.add_child(cs)
 func ramp(a: Vector3, b: Vector3, w: float) -> void: # walkable slope, a and b on the surface centre line
-	var d := b - a; var cs := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(w, .3, d.length()); cs.shape = s; var z := -d.normalized(); var x := Vector3.UP.cross(z).normalized(); var y := z.cross(x); cs.transform = Transform3D(Basis(x, y, z), (a + b) / 2 - y * .15); body.add_child(cs)
+	var d := b - a; var cs := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(w, .3, d.length()); cs.shape = s; var z := -d.normalized(); var x := Vector3.UP.cross(z).normalized(); var y := z.cross(x); cs.transform = M * Transform3D(Basis(x, y, z), (a + b) / 2 - y * .15); body.add_child(cs)
 func prop(id: String, p: Vector3, yaw := 0.0, o := {}) -> void: # o: s scale, c tint, col bool, pitch
 	var key := "props/" + id; if not Lib.has_mesh(key): key = "gear/" + id
-	var s: Variant = o.get("s", 1.0); var sv: Vector3 = s if s is Vector3 else Vector3.ONE * s; var r := Basis.from_euler(Vector3(deg_to_rad(o.get("pitch", 0.0)), deg_to_rad(yaw), deg_to_rad(o.get("roll", 0.0)))) * Basis.from_scale(sv); var B: Buf = bufs[0]; var tint := Color(o.get("c", "#ffffff")); var bb := AABB(); var first := true; var nb := r.inverse().transposed()
+	var s: Variant = o.get("s", 1.0); var sv: Vector3 = s if s is Vector3 else Vector3.ONE * s; var r := Basis.from_euler(Vector3(deg_to_rad(o.get("pitch", 0.0)), deg_to_rad(yaw), deg_to_rad(o.get("roll", 0.0)))) * Basis.from_scale(sv); var B: Buf = bufs[0]; var tint := Color(o.get("c", "#ffffff")); var bb := AABB(); var first := true; var nb := M.basis * r.inverse().transposed()
 	for q: Dictionary in Lib.surfaces(key):
 		var lay: String = q.layer; if lay == "*": lay = "metal"
 		var ly := Vector2(Lib.wl(lay if Lib.world_layers.has(lay) else "white"), 1 if q.emit else 0); var c := (Color(q.color) if (q.color as String).begins_with("#") else Color("#b0a080")) * (Color.WHITE if q.emit else tint); var v: PackedVector3Array = q.v; var n: PackedVector3Array = q.n; var uv: PackedVector2Array = q.uv
 		for i in v.size():
-			B.I.append(B.P.size()); B.P.append(p + r * v[i]); B.N.append((nb * n[i]).normalized()); B.U.append(uv[i]); B.L.append(ly); B.C.append(c)
+			B.I.append(B.P.size()); B.P.append(M * (p + r * v[i])); B.N.append((nb * n[i]).normalized()); B.U.append(uv[i]); B.L.append(ly); B.C.append(c)
 			if first: bb = AABB(v[i], Vector3.ZERO); first = false
 			else: bb = bb.expand(v[i])
 	if o.get("col", true): var ins: float = o.get("inset", 0.0); solid(p + Basis(Vector3.UP, deg_to_rad(yaw)) * (bb.get_center() * sv), (bb.size * sv - Vector3(ins, 0, ins)).max(Vector3.ONE * .04), yaw)
@@ -97,7 +99,7 @@ static func around(x0: float, x1: float, z0: float, z1: float, h: Array) -> Arra
 	return [[x0, x1, z0, h[2]], [x0, x1, h[3], z1], [x0, h[0], h[2], h[3]], [h[1], x1, h[2], h[3]]].filter(func(q: Array) -> bool: return q[1] - q[0] > .02 and q[3] - q[2] > .02)
 func quad4(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, layer: String, tint: Color, uvm := .5) -> void: # any flat four-sided piece; texture runs level
 	var B: Buf = bufs[0]; var i := B.P.size(); var u := Vector3.UP.cross(n).normalized(); if u.length() < .1: u = Vector3.RIGHT
-	var v := n.cross(u); for p: Vector3 in [a, b, c, d]: B.P.append(p); B.N.append(n); B.U.append(Vector2(p.dot(u), -p.dot(v)) * uvm); B.L.append(Vector2(Lib.wl(layer), 0)); B.C.append(tint)
+	var v := n.cross(u); for p: Vector3 in [a, b, c, d]: B.P.append(M * p); B.N.append(M.basis * n); B.U.append(Vector2(p.dot(u), -p.dot(v)) * uvm); B.L.append(Vector2(Lib.wl(layer), 0)); B.C.append(tint)
 	var fl := (c - a).cross(b - a).dot(n) < 0; B.I.append_array(PackedInt32Array([i, i + 2, i + 1, i, i + 3, i + 2] if fl else [i, i + 1, i + 2, i, i + 2, i + 3]))
 func gable2(x0: float, x1: float, z0: float, z1: float, y: float, h: float, layer: String, tint: Color, wl: String, wt: Color, over := .45, trim := Color("#cfc6b4")) -> void: # ridge along z
 	var xm := (x0 + x1) / 2; var run := (x1 - x0) / 2; var k := (run + over) / run
@@ -125,7 +127,7 @@ func gable(x0: float, x1: float, z0: float, z1: float, y: float, h: float, layer
 		grid(Vector3(x0 - over, y + h - h * k, zm + s * (run + over)), Vector3(x1 - x0 + over * 2, 0, 0), Vector3(0, -.14, 0), Vector3(0, 0, s), "wood", Color("#cfc6b4"), .5, 3)
 	for q: Array in [[x0 - T, -1.0], [x1 + T, 1.0]]:
 		var B: Buf = bufs[0]; var i := B.P.size(); var n := Vector3(q[1], 0, 0); var t := [Vector3(q[0], y, z0 - T), Vector3(q[0], y + h, zm), Vector3(q[0], y, z1 + T)]
-		for v: Vector3 in t: B.P.append(v); B.N.append(n); B.U.append(Vector2(v.z, -v.y) * .5); B.L.append(Vector2(Lib.wl(wallL), 0)); B.C.append(wt)
+		for v: Vector3 in t: B.P.append(M * v); B.N.append(M.basis * n); B.U.append(Vector2(v.z, -v.y) * .5); B.L.append(Vector2(Lib.wl(wallL), 0)); B.C.append(wt)
 		var fl: bool = (t[2] - t[0] as Vector3).cross(t[1] - t[0]).dot(n) < 0; B.I.append_array(PackedInt32Array([i, i + 2, i + 1] if fl else [i, i + 1, i + 2]))
 func steps(x0: float, x1: float, za: float, zb: float, ya: float, yb: float, n: int, layer: String, tint: Color) -> void: # visual treads + ramp
 	for i in n:

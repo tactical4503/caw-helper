@@ -19,6 +19,7 @@ Source plates are in `assets/source/higgsfield`; `tools/build_atlases.py` cuts t
 | Face paint A, B | d7daf073-bc88-4cb8-be84-b5c0db3cdb7f, a63b79c3-5815-4f8f-b2f4-e165284f444f |
 | Eyes 2, mouths 2 | e25e71e5-bb39-4c2e-b978-45f57fd1f02a, 968de3e5-f990-4c55-8bd3-31fc53b52422 |
 | Silhouette and hair references | 47762ca4-e7d6-488c-8610-8c144de6702d, 58ea9b0a-2490-4469-8b0e-32e4be30c5ba |
+| Shop signs and shop windows (town overhaul) | c4a234b6-dcbe-4987-b80a-2b238f85ee13 |
 | Powers and kinds icons | 4ccd391a-0798-4f6c-abf3-4bbbf70b96de |
 
 Plates not listed (first exterior, interior, foliage, patterns, signs, optics, machines, faces, night, dusk and dawn skies) came from the same account; their job IDs were not recorded.

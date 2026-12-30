@@ -167,7 +167,7 @@ func go(to: Vector3, sp: float, d: float) -> Vector3:
 func _doors() -> void:
 	for q: Door in level.doors.values():
 		if absf(q.position.x - global_position.x) > 2 or absf(q.position.z - global_position.z) > 2 or absf(q.position.y - global_position.y) > .8: continue
-		if q.center().distance_to(global_position + Vector3.UP) < 1.25: var v = q.center() - global_position; v.y = 0; if velocity.normalized().dot(v.normalized()) > .2 or absf(q.ang) > .4: q.locked = false; q.push(global_position)
+		if q.center().distance_to(global_position + Vector3.UP) < 1.25: var v = q.center() - global_position; v.y = 0; if velocity.normalized().dot(v.normalized()) > .2 or absf(q.ang) > .4: q.locked = q.own; q.push(global_position)
 func _fight(d: float) -> Vector3:
 	var p = pl(); var v = p.global_position - global_position; v.y = 0; var q = v.length(); token -= d / maxi(1, get_tree().get_nodes_in_group("foe").size())
 	if p.dead: set_mind("routine"); susp = 0; return Vector3.ZERO

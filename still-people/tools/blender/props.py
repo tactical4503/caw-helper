@@ -119,5 +119,7 @@ p = P('organ_tv'); p.box((0, 0, .45), (1.25, .5, .8), WD).box((-.18, .255, .48),
 p = P('ice_machine'); p.box((0, 0, .85), (.9, .75, 1.7), 'enamel|#a8c8c0', front='vending!|#b0e8e0'); p = P('stone_post'); p.box((0, 0, .7), (.5, .5, 1.4), 'stone|#ffffff').box((0, 0, 1.45), (.62, .62, .1), 'stone|#d8d0c8').ball((0, 0, 1.68), .2, 'stone|#c8c0b8', 7, 5)
 p = P('bicycle', .5); [T(p, lambda q: q.cyl((0, 0, -.015), .32, .03, BK, 12), 0, y, .33, ry=90) for y in (-.5, .5)]; p.tube([(0, -.5, .33), (0, -.15, .33), (0, .35, .75), (0, -.22, .75), (0, -.15, .33)], .018, 'enamel|#c86030', 4).tube([(0, .5, .33), (0, .35, .9)], .016, 'enamel|#c86030', 4).tube([(-.24, .28, .95), (0, .35, .92), (.24, .28, .95)], .014, MT, 4).box((0, -.24, .8), (.12, .24, .05), BK)
 p = P('rake', .3); p.cyl((0, 0, 0), .014, 1.5, WD, 4); [p.tube([(0, 0, .12), (x, .03, 0)], .006, MT, 3) for x in (-.2, -.12, -.04, .04, .12, .2)]
+# --- the street: what people leave outside
+import town_props; town_props.build(P, D, globals())
 for q in D.values(): q.build()
 export('props', ROOT)

@@ -3,7 +3,8 @@ extends RefCounted
 ## Orchard Street, one block south of Alder. Six households, the yards they share, and what is under and over them.
 ## North side looks south from z = 44, south side looks north from z = 68, the road runs along z = 56.
 const LAWN := "#e8e4d0"
-static func build(l: Level) -> void: _ground(l); _finch(l); _harker(l); _reyes(l); _court(l); _ellery(l); _commons(l); _street(l)
+static func build(l: Level) -> void:
+	l.placed(l._spot("f", Vector3(-38.5, 0, 43)), _finch.bind(l)); l.placed(l._spot("h", Vector3(-16.7, 0, 43)), _harker.bind(l)); l.placed(l._spot("r", Vector3(26, 0, 41)), _reyes.bind(l)); l.placed(l._spot("k", Vector3(-31, 0, 69), true), _court.bind(l)); l.placed(l._spot("e", Vector3(32, 0, 74), true), _ellery.bind(l)); l.placed(l._spot("first", Vector3(1.5, 0, 43)), _first.bind(l)); l.placed(Transform3D(Basis.IDENTITY, Vector3(-5, 0, 3)), _commons.bind(l))
 static func c(h: String) -> Color: return Color(h)
 
 # ---- Mrs Finch: a bungalow that has not moved a chair since her husband went out for matches
@@ -97,7 +98,7 @@ static func _court(l: Level) -> void:
 
 # ---- the Ellery house: more rooms than people, and it has noticed
 static func _ellery(l: Level) -> void:
-	l.terraces.append([20.0, 44.0, 69.5, 91.0, 1.2]); var h = Home.new(l, "e", 41, 74, -1, 1.65); h.title = "The Ellery house"; h.trim = c("#8a8078"); var up := 3.2; var b := [13.0, 14.0, 7.6, 11.4]; var gold := {wain = "panel", wtint = "#8a6858"}
+	l.terraces.append([20.0, 44.0, 69.5, 91.0, 1.2, Kit.M.affine_inverse()]); var h = Home.new(l, "e", 41, 74, -1, 1.65); h.title = "The Ellery house"; h.trim = c("#8a8078"); var up := 3.2; var b := [13.0, 14.0, 7.6, 11.4]; var gold := {wain = "panel", wtint = "#8a6858"}
 	h.room("foy", 7, 11, 0, 7, 0, 6.2, h.style("checker", "paper_brown", "#d8b8a0", gold), "lino"); h.room("par", 0, 7, 0, 6, 0, 3.0, h.style("parquet", "velvet", "#c08090", gold)); h.room("lib", 0, 7, 6, 12, 0, 3.0, h.style("hardwood", "paper_green", "#a8b098", {wain = "panel", wtint = "#8a6858", ftint = "#a08878"})); h.room("din", 11, 18, 0, 6, 0, 3.0, h.style("parquet", "paper_swan", "#c8b0d0", gold)); h.room("kit", 11, 18, 6, 12, 0, 3.0, h.style("checker_red", "bath", "#d8d0c0", {hole = b}), "lino"); h.room("bk", 7, 11, 7, 12, 0, 3.0, h.style("hardwood", "paper_brown", "#b8a090"))
 	h.room("uh", 7, 11, 7, 12, up, 3.0, h.style("carpet_lanes", "paper_brown", "#c8a898"), "carpet"); h.room("nur", 0, 7, 0, 6, up, 3.0, h.style("hardwood", "paper_nursery", "#c8c0b0")); h.room("bed", 0, 7, 6, 12, up, 3.0, h.style("carpet_violet", "paper_rose", "#c0a0c8"), "carpet"); h.room("dol", 11, 18, 0, 6, up, 3.0, h.style("parquet", "paint_pink", "#c0a8a8")); h.room("mas", 11, 18, 6, 12, up, 3.0, h.style("carpet", "velvet", "#806090", {ftint = "#a08090"}), "carpet"); h.room("und", 8, 18, 1, 12, -2.9, 2.6, h.style("concrete", "stone", "#a8a0a8", {ceil = "wood_dark", chole = b}), "concrete")
 	h.stairs("foy", 8.2, 9.9, 1.9, 6.2, 0, up, "carpet_lanes", "#e8d0c8"); h.block(9.0, 6.6, up - .12, 3.8, .8, .24, "hardwood", "#a08878", true, "foy"); h.rail("foy", 7.15, 6.22, 8.2, 6.22, up, "#5a3a2a"); h.rail("foy", 9.9, 6.22, 10.85, 6.22, up, "#5a3a2a"); h.stairs("und", 13, 14, 11.4, 7.6, -2.9, 0, "stone", "#b8b0b0"); h.rail("kit", 12.98, 7.6, 12.98, 11.4, 0); h.rail("kit", 14.02, 7.6, 14.02, 11.4, 0)
@@ -122,6 +123,7 @@ static func _ellery(l: Level) -> void:
 	for u: float in [4.6, 13.4]: h.gable(u - .9, u + .9, 1.2, 4.4, 7.0, 1.1, "w", "roof_slate", "#a8a0b0", "stone", "#d8d0d0", .2); h.block(u, 2.6, 6.6, 1.8, 2.6, 1.0, "stone", "#d8d0d0", false); h.lit.panel(h.at(u, 1.12, 6.75), .9, .9, h.yaw("f"), "win_round", c("#ffc880"), 1); h.dark.panel(h.at(u, 1.12, 6.75), .9, .9, h.yaw("f"), "win_round", c("#7880a0"))
 	h.porch(5.6, 12.4, 2.6, 9.0, {posts = 4, pw = .36, pl = "stone", top = 3.0, stone = true, deck = "stone", skirt = "stone", rails = false, rail = "#c8c0b8", rl = "roof_slate", rt = "#a8a0b0", rise = .8, sw = 2.6}); l.lamp(h.at(9, -1.2, 2.4), "#ff9a50", 8, 1.7, "out", "porch"); l.lamp(h.at(3, -2.4, 1.6), "#8a70ff", 8, .9, "out"); l.lamp(h.at(15, -2.4, 1.6), "#8a70ff", 8, .9, "out"); h.mark("porch", 9, -1.8, "out"); l.marks.e_porch[0].y = h.by; h.mark("yard", 9, 14, "out"); l.marks.e_yard[0].y = 1.2
 	# terrace steps and gate
+	_terrace(l)
 	l.out(32, 68).steps(30.7, 33.3, 67.4, 69.5, 0, 1.2, 7, "stone", c("#c8c0c0")); for x: float in [29.9, 34.1]: l.out(x, 66).prop("stone_post", Vector3(x, 0, 67.0), 0); l.out(x, 69).prop("stone_post", Vector3(x, 1.2, 70.2), 0)
 	for x: float in [22.5, 24.5, 26.5, 28.4, 35.6, 37.5, 39.5, 41.5]: l.out(x, 70).prop("fence", Vector3(x, 1.2, 69.8), 0, {c = "#585060"})
 
@@ -139,42 +141,15 @@ static func _commons(l: Level) -> void:
 	k.prop("swing_set", Vector3(-3, 0, 76), 0, {col = false}); for x: float in [-4.5, -1.5]: k.solid(Vector3(x, 1, 76), Vector3(.2, 2, 1.6)); 
 	k.prop("picnic", Vector3(3, 0, 74), 15); k.prop("grill", Vector3(5.6, 0, 73.4), 0, {inset = .1}); k.prop("bench", Vector3(-6.8, 0, 72), 180); k.prop("laundry_line", Vector3(-2, 0, 88), 10, {col = false}); k.prop("laundry_line", Vector3(-10, 0, 88.5), -8, {col = false}); k.prop("doghouse", Vector3(14, 0, 77), 200); k.prop("bicycle", Vector3(1.2, 0, 71), 80, {col = false}); l.marks.swing = [Vector3(-3, 0, 74.8), "out"]; l.marks.picnic = [Vector3(3, 0, 72.7), "out"]; l.marks.picnic2 = [Vector3(1.2, 0, 74.6), "out"]; l.marks.picnic3 = [Vector3(4.9, 0, 74.9), "out"]; l.marks.grill = [Vector3(5.6, 0, 74.3), "out"]; l.marks.laundry = [Vector3(-2, 0, 86.8), "out"]; l.lamp(Vector3(3, 2.6, 74), "#ffb868", 7, 1.3, "out", "porch"); l.lamp(Vector3(-6, 2.6, 86), "#a070ff", 8, .8, "out")
 	# number nine, the first one. The lot burned in 1962; the door would not.
-	var d = l.out(2, 40); d.grid(Vector3(-3, .04, 34), Vector3(9, 0, 0), Vector3(0, 0, 9), Vector3.UP, "concrete", c("#8a8088"), .5, 1.5); for q: Array in [[1.5, 34.1, 9, .25], [-2.9, 38.5, .25, 9], [5.9, 38.5, .25, 9], [-1.6, 42.9, 2.8, .25], [4.4, 42.9, 3.0, .25]]: d.block(Vector3(q[0], .2, q[1]), Vector3(q[2], .4, q[3]), "stone", c("#8a8488"))
+static func _first(l: Level) -> void:
+	l.foot(0, 0, 0, 0); var d = l.out(2, 40); d.grid(Vector3(-3, .04, 34), Vector3(9, 0, 0), Vector3(0, 0, 9), Vector3.UP, "concrete", c("#8a8088"), .5, 1.5); for q: Array in [[1.5, 34.1, 9, .25], [-2.9, 38.5, .25, 9], [5.9, 38.5, .25, 9], [-1.6, 42.9, 2.8, .25], [4.4, 42.9, 3.0, .25]]: d.block(Vector3(q[0], .2, q[1]), Vector3(q[2], .4, q[3]), "stone", c("#8a8488"))
 	for x: float in [.55, 2.05]: d.block(Vector3(x, 1.15, 43), Vector3(.18, 2.3, .22), "wood_dark", c("#a08880"))
 	d.block(Vector3(1.3, 2.3, 43), Vector3(1.7, .18, .22), "wood_dark", c("#a08880")); d.panel(Vector3(1.3, 2.42, 42.86), .5, .34, 180, "sign_nine"); d.block(Vector3(1.3, .08, 43.9), Vector3(1.8, .16, 1.4), "stone", c("#a8a0a0")); d.prop("rocker", Vector3(4.2, .05, 36), 200); d.prop("fireplace", Vector3(1.4, .05, 34.6), 180, {s = 1.0}); d.prop("weeds", Vector3(-1, .05, 40), 0, {col = false}); d.prop("weeds", Vector3(3.6, .05, 41), 70, {col = false}); d.prop("tub", Vector3(-1.8, .05, 36.2), 0); l.lamp(Vector3(1.3, 1.7, 41.6), "#70a0ff", 6.5, 1.5, "out"); l.marks.first_nine = [Vector3(1.3, 0, 41.4), "out"]; l.marks.first_step = [Vector3(1.3, 0, 45.4), "out"]
 	l.door("first", "z", 43, 1.3, 1.3, 0, 2.2, ["out"], "door_grand", "#c8b8b0", {title = "Number nine", locked = true, text = "Locked, though there is nothing behind it. It is warm."})
 
-# ---- road, lots, fences, planting
-static func _ground(l: Level) -> void:
-	l._strip(-60, -53, 6.5, 52, "asphalt", c("#d0c8d8"), .4, 1.8, 2); l._strip(51, 58, 6.5, 52, "asphalt", c("#d0c8d8"), .4, 1.8, 2); l._strip(-60, 58, 52, 60, "asphalt", c("#d0c8d8"), .4, 1.6, 2)
-static func _late(l: Level) -> void: # after every footprint is known
-	l._strip(-53, 51, 6.5, 49.5, "lawn", c(LAWN), .4, 2.0); l._strip(-60, 58, 62.5, 97, "lawn", c(LAWN), .4, 2.2); l._strip(-53, 51, 49.5, 52, "sidewalk", c("#ffffff"), .5, 1.25, 2, .1); l._strip(-60, 58, 60, 62.5, "sidewalk", c("#ffffff"), .5, 1.25, 2, .1)
-	for q: Array in [[-1.0, 50.75, 104.0], [-1.0, 61.25, 118.0]]: l.out(0, q[1]).solid(Vector3(q[0], .05, q[1]), Vector3(q[2], .1, 2.5))
-	for q: Array in l.pads(24.0, 97.0): l.out(0, q[2] + 1).solid(Vector3((q[0] + q[1]) / 2, -.25, (q[2] + q[3]) / 2), Vector3(q[1] - q[0], .5, q[3] - q[2]))
-	for t: Array in l.terraces: # raised lawn with a stone edge, cut round the house
-		for q: Array in l.pads(t[2], t[3], t[0], t[1]): var k = l.out((q[0] + q[1]) / 2, (q[2] + q[3]) / 2); k.solid(Vector3((q[0] + q[1]) / 2, t[4] / 2, (q[2] + q[3]) / 2), Vector3(q[1] - q[0], t[4], q[3] - q[2])); k.grid(Vector3(q[0], t[4], q[2]), Vector3(q[1] - q[0], 0, 0), Vector3(0, 0, q[3] - q[2]), Vector3.UP, "lawn", c("#c8c0b8"), .4, 2.0, 0, Callable(), Vector2(q[0], q[2]) * .4)
-		var e = l.out(t[0] + 1, t[2]); e.grid(Vector3(t[0], t[4], t[2]), Vector3(t[1] - t[0], 0, 0), Vector3(0, -t[4], 0), Vector3(0, 0, -1), "stone", c("#b8b0b0"), .5, 1.5); e.grid(Vector3(t[0], t[4], t[2]), Vector3(0, 0, t[3] - t[2]), Vector3(0, -t[4], 0), Vector3(-1, 0, 0), "stone", c("#b8b0b0"), .5, 2); e.grid(Vector3(t[1], t[4], t[2]), Vector3(0, 0, t[3] - t[2]), Vector3(0, -t[4], 0), Vector3(1, 0, 0), "stone", c("#b8b0b0"), .5, 2)
-static func _street(l: Level) -> void:
-	_late(l); var rng := RandomNumberGenerator.new(); rng.seed = 62
-	for i in 12: var x := -48.0 + i * 8.4; l.out(x, 56).grid(Vector3(x, .012, 55.92), Vector3(3, 0, 0), Vector3(0, 0, .16), Vector3.UP, "enamel", c("#c8a850"), .5, 3)
-	# paths from pavement to doors
-	for q: Array in [[-38.8, 46.3, 49.5, 1.4], [-18.9, 46.0, 49.5, 1.7], [25.7, 43.0, 49.5, 1.3], [32.0, 62.5, 67.4, 2.4], [1.3, 45, 49.5, 1.2]]: l.out(q[0], q[1]).grid(Vector3(q[0] - q[3] / 2, .02, q[1]), Vector3(q[3], 0, 0), Vector3(0, 0, q[2] - q[1]), Vector3.UP, "sidewalk", c("#d8d0c8"), .5, 1.5)
-	l.out(-11, 46).grid(Vector3(-13.6, .02, 42), Vector3(4, 0, 0), Vector3(0, 0, 10), Vector3.UP, "gravel", c("#e0d8d0"), .4, 1.6); l.out(-30, 65).grid(Vector3(-42, .02, 62.5), Vector3(25, 0, 0), Vector3(0, 0, 4.6), Vector3.UP, "asphalt", c("#b8b0b8"), .4, 1.6)
-	for q: Array in [["car", -22.5, 64.6, 0], ["car_blue", -33.2, 64.6, 180], ["car", -11.6, 47.2, 0], ["car_blue", 14, 58.7, -90], ["car", -44, 53.4, 90]]: l.out(q[1], q[2]).prop(q[0], Vector3(q[1], 0, q[2]), q[3])
-	for q: Array in [[-50, 1], [-28, -1], [-8, 1], [12, -1], [36, 1], [48, -1]]: var s: float = q[1]; var z := 56 + s * 5.1; l.out(q[0], z).prop("street_light", Vector3(q[0], .1, z), 0 if s > 0 else 180, {col = false}); l.out(q[0], z).solid(Vector3(q[0], 1.5, z), Vector3(.2, 3, .2)); l.lamp(Vector3(q[0], 5.3, 56 + s * 3.4), "#ff8a40" if int(q[0]) % 3 != 0 else "#7ae8c0", 14, 2.2, "out", "street")
-	for q: Array in [[-54, 28], [54, 28]]: l.out(q[0], q[1]).prop("street_light", Vector3(q[0] + (1.6 if q[0] < 0 else -3.6), 0, q[1]), 90 if q[0] < 0 else -90, {col = false}); l.lamp(Vector3(q[0], 5.2, q[1]), "#ff9a50", 14, 1.9, "out", "street")
-	for x: float in [-46, -22, 4, 28, 46]: l.out(x, 51).prop("power_pole", Vector3(x, 0, 49.2), 90, {col = false}); l.out(x, 51).solid(Vector3(x, 2, 49.2), Vector3(.3, 4, .3))
-	for x: float in [-40.5, -16.8, 27.5, 29.6, -20.0]: l.out(x, 51).prop("mailbox", Vector3(x, .1, 49.9 if x not in [29.6, -20.0] else 62.1), 0 if x not in [29.6, -20.0] else 180)
-	# back fences with gaps: every yard has a way into the next
-	for q: Array in [[-31.5, 24], [-7.2, 30], [9.5, 24], [18.5, 32], [-46, 28]]: for i in 12: var z := 21.0 + i * 2; if z < 47 and absf(z - q[1]) > 1.6: l.out(q[0], z).prop("fence", Vector3(q[0], 0, z), 90)
-	for x: float in range(-52, 50, 2): if absf(x + 26) > 2.5 and absf(x + 2) > 2.5 and absf(x - 24) > 2.5: l.out(x, 22).prop("fence", Vector3(x + 1.0, 0, 21.4), 0)
-	for q: Array in [[-15.5, 86], [19.2, 80]]: for i in 14: var z := 64.0 + i * 2; if absf(z - q[1]) > 1.6 and not (q[0] > 0 and z < 69.5): l.out(q[0], z).prop("fence", Vector3(q[0], 0, z), 90)
-	for q: Array in [["tree_red", -48, 38, 0], ["tree", -28, 34, 40], ["tree_red", -27.6, 47.4, 10], ["tree_bare", -5.5, 47, 80], ["tree", 12.5, 41, 0], ["tree_red", 16, 30, 130], ["tree_red", 35.6, 46.6, 20], ["tree_bare", 44, 34, 0], ["tree", 46, 44, 60], ["tree_red", -46, 66, 0], ["tree", -47, 84, 30], ["tree_bare", -30, 86, 0], ["tree_red", -18, 90, 0], ["tree_bare", 22.4, 88.6, 0], ["tree_bare", 42.6, 72, 40], ["tree_bare", 42, 89, 90], ["tree_red", 49, 66, 0], ["tree", 50, 80, 0], ["tree_red", -14, 26, 0], ["tree", 30, 25.6, 0]]: var y = l.ground_y(Vector3(q[1], 0, q[2])); l.out(q[1], q[2]).prop(q[0], Vector3(q[1], y, q[2]), q[3], {col = false, s = rng.randf_range(.95, 1.3)}); l.out(q[1], q[2]).solid(Vector3(q[1], y + 1, q[2]), Vector3(.5, 2, .5))
-	for q: Array in [[-43.9, 45.2], [-33.2, 45.4], [-24.6, 45.4], [-9.0, 42.5], [21.2, 42.4], [30.8, 42.2], [-31, 40], [-8.6, 36], [18, 36], [37, 38], [-17, 67.5], [-43.4, 69], [-44, 79], [23.4, 72], [38, 71.4], [18, 66], [-13, 72], [16, 93], [-24, 93], [48, 90], [4, 92], [-36, 26], [40, 26]]: l.out(q[0], q[1]).prop("bush", Vector3(q[0], l.ground_y(Vector3(q[0], 0, q[1])), q[1]), rng.randf() * 360, {s = rng.randf_range(.9, 1.35), inset = .3}); l.hides.append([Vector3(q[0], 0, q[1]), "out"])
-	for i in 80:
-		var x := rng.randf_range(-50, 49); var z: float = [rng.randf_range(23, 33), rng.randf_range(46.5, 49), rng.randf_range(63, 67), rng.randf_range(84, 96)][i % 4]; if l._in_foot(x, z) or (z > 62 and x > 19): continue
-		if i % 2: l.out(x, z).prop("weeds", Vector3(x, 0, z), rng.randf() * 360, {col = false, s = rng.randf_range(.6, 1.2)})
-		else: l.out(x, z).grid(Vector3(x, .015 + i * .0004, z), Vector3(2.6, 0, 0), Vector3(0, 0, 1.8), Vector3.UP, "leaves", c("#ffffff"), .5, 2.6)
-	for i in 30: var x := -58.0 + i * 4.1; l.out(x, 96).prop("hedge", Vector3(x, 0, 97.4), 0, {s = Vector3(2.1, 2.5, 1.6), col = false})
-	for i in 19: var z := 26.0 + i * 4; l.out(-59, z).prop("hedge", Vector3(-59.6, 0, z), 90, {s = Vector3(2.1, 2.3, 1.4), col = false}); l.out(57, z).prop("hedge", Vector3(58.0, 0, z), 90, {s = Vector3(2.1, 2.3, 1.4), col = false})
-	l.out(0, 90).solid(Vector3(-1, 3, 97.6), Vector3(122, 6, 1)); l.out(-59, 60).solid(Vector3(-60.2, 3, 60), Vector3(1, 6, 78)); l.out(57, 60).solid(Vector3(58.6, 3, 60), Vector3(1, 6, 78)); l.marks.orchard_w = [Vector3(-50, .1, 50.8), "out"]; l.marks.orchard_e = [Vector3(48, .1, 50.8), "out"]; l.marks.orchard_s = [Vector3(10, .1, 61.2), "out"]; l.marks.orchard_n = [Vector3(8, .1, 50.8), "out"]; l.marks.corner_w = [Vector3(-52.2, 0, 24), "out"]; l.marks.corner_e = [Vector3(50.2, 0, 24), "out"]
+# ---- a raised lawn with a stone edge, cut round the house
+static func _terrace(l: Level) -> void:
+	var t: Array = l.terraces[-1]
+	for q: Array in l.pads(t[2], t[3], t[0], t[1]): var k = l.out((q[0] + q[1]) / 2, (q[2] + q[3]) / 2); k.solid(Vector3((q[0] + q[1]) / 2, t[4] / 2, (q[2] + q[3]) / 2), Vector3(q[1] - q[0], t[4], q[3] - q[2])); k.grid(Vector3(q[0], t[4], q[2]), Vector3(q[1] - q[0], 0, 0), Vector3(0, 0, q[3] - q[2]), Vector3.UP, "lawn", c("#c8c0b8"), .4, 2.0, 0, Callable(), Vector2(q[0], q[2]) * .4)
+	for e: Array in [[Vector3(t[0], t[4], t[2]), Vector3(t[1] - t[0], 0, 0), Vector3(0, 0, -1)], [Vector3(t[0], t[4], t[3]), Vector3(t[1] - t[0], 0, 0), Vector3(0, 0, 1)], [Vector3(t[0], t[4], t[2]), Vector3(0, 0, t[3] - t[2]), Vector3(-1, 0, 0)], [Vector3(t[1], t[4], t[2]), Vector3(0, 0, t[3] - t[2]), Vector3(1, 0, 0)]]: l.out(t[0] + 1, t[2]).grid(e[0], e[1], Vector3(0, -t[4], 0), e[2], "stone", c("#b8b0b0"), .5, 1.5)
+	l.foot(t[0], t[1], t[2], t[3])

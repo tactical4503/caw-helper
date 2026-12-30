@@ -52,6 +52,7 @@ func hang(r: String, side: String, p: float, y: float, w: float, h: float, layer
 		"l": u = q[0] + .125
 		"r": u = q[1] - .125
 	l.kit(id + "_" + r).panel(at(u, v, float(q[4]) + y), w, h, FACE[dir({f = "b", b = "f", l = "r", r = "l"}[side])], layer, Color(tint), glow)
+func kit_panel(r: String, u: float, v: float, y: float, w: float, h: float, layer: String, tint := "#ffffff") -> void: l.kit(id + "_" + r).panel(at(u, v, y), w, h, yaw("b"), layer, Color(tint))
 func rug(r: String, u: float, w: float, du: float, dw: float, layer: String, tint := "#ffffff") -> void: var a := sp(u - du / 2, u + du / 2, true); var b := sp(w - dw / 2, w + dw / 2, false); l.kit(id + "_" + r).grid(Vector3(a[0], by + float(rooms[r][4]) + .012, b[0]), Vector3(a[1] - a[0], 0, 0), Vector3(0, 0, b[1] - b[0]), Vector3.UP, layer, Color(tint), .5, 1.0, 0, Callable(), Vector2.ZERO, true)
 ## one window, both sides of the wall at once. Outside it has a lit and an unlit pane and the household decides which shows.
 func win(r: String, side: String, p: float, y: float, w: float, h: float, o := {}) -> void:
@@ -61,7 +62,7 @@ func win(r: String, side: String, p: float, y: float, w: float, h: float, o := {
 	if o.has("shut"): for q2 in [-1, 1]: k.panel(c + nv * .135 + Vector3(0, h / 2, 0) + along * q2 * (w / 2 + .23), .36, h, FACE[d], "door_plain", Color(o.shut))
 ## outside walls for one block of the plan
 func skin(u0: float, u1: float, w0: float, w1: float, y0: float, y1: float, layer: String, tint: String, base := "brick", bt := "#a89890") -> void:
-	var a := sp(u0, u1, true); var b := sp(w0, w1, false); var k := ext((u0 + u1) / 2, (w0 + w1) / 2); k.shell(a[0], a[1], b[0], b[1], by + y0, by + y1, layer, Color(tint), .5, ops); l.FOOT.append([a[0] - .1, a[1] + .1, b[0] - .1, b[1] + .1])
+	var a := sp(u0, u1, true); var b := sp(w0, w1, false); var k := ext((u0 + u1) / 2, (w0 + w1) / 2); k.shell(a[0], a[1], b[0], b[1], by + y0, by + y1, layer, Color(tint), .5, ops); l.foot(a[0] - .1, a[1] + .1, b[0] - .1, b[1] + .1)
 	if y0 <= 0 and y0 > -.1 and by > .02: var g = l.ground_y(at((u0 + u1) / 2, (w0 + w1) / 2)); k.shell(a[0] - .04, a[1] + .04, b[0] - .04, b[1] + .04, g, by + .02, base, Color(bt), .5, [])
 	for x: float in [a[0] - .1, a[1] + .1]: for z: float in [b[0] - .1, b[1] + .1]: k.block(Vector3(x, by + (y0 + y1) / 2, z), Vector3(.14, y1 - y0, .14), "wood", trim, .5, false)
 func gable(u0: float, u1: float, w0: float, w1: float, y: float, h: float, ridge: String, layer: String, tint: String, wl: String, wt: String, over := .45) -> void:
