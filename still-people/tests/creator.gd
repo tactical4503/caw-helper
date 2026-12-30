@@ -25,7 +25,7 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 7; var bad := 0
 	for i in 60:
 		var r := Recipe.randomize(full, rng); var m := CharacterModel.new(); add_child(m); m.queue_free(); m.set_recipe(r); var bb := m.mi.mesh.get_aabb(); if bb.size.y < 1.1 or bb.size.y > 3.2 or not bb.is_finite() or m.tris > 9000: bad += 1; print("odd ", bb, m.tris)
-	ok(bad == 0, "60 random looks build sanely"); main.ui.title(); await secs(.4); await press("New file"); await secs(.3); await press("File 3"); await secs(1.5); print(main.ui.where); c = main.ui.screen as Creator; ok(c != null, "creator opens"); if c == null: finish(); return
+	ok(bad == 0, "60 random looks build sanely"); main.ui.title(); await secs(.4); await press("New file"); await secs(.3); await to_booth(3); print(main.ui.where); c = main.ui.screen as Creator; ok(c != null, "creator opens"); if c == null: finish(); return
 	var j := func() -> String: return JSON.stringify(c.r)
 	var a: String = j.call(); c.shuffle(""); await frames(2); var b: String = j.call(); ok(a != b, "shuffle changes the look"); c._mode("advanced"); await frames(3); ok(j.call() == b, "Advanced shows the same look"); c._mode("simple"); await frames(3); ok(j.call() == b, "and back again, nothing lost"); await key(KEY_Z) if false else null; c.undo(); ok(j.call() == a, "undo"); c.redo(); ok(j.call() == b, "redo")
 	c.r.locks.append("masks"); var mk := JSON.stringify(Recipe.MASK_SLOTS.map(func(s: String) -> Variant: return c.r.slots.get(s))); for i in 5: c.shuffle("")

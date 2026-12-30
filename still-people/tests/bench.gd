@@ -3,7 +3,7 @@ extends Harness
 var c: Creator
 func js() -> String: return JSON.stringify(c.r)
 func _ready() -> void:
-	await boot(); Game.slot = 3; Game.erase(3); main.ui.title(); await secs(.4); await press("New file"); await secs(.3); await press("File 3"); await secs(1.5); c = main.ui.screen as Creator; ok(c != null, "booth opens")
+	await boot(); Game.slot = 3; Game.erase(3); main.ui.title(); await secs(.4); await press("New file"); await secs(.3); await to_booth(3); c = main.ui.screen as Creator; ok(c != null, "booth opens")
 	c.r = Recipe.sanitize(Recipe.presets()["Relief"]); c.apply(); c.refresh(); await secs(.3)
 	for t: String in Creator.SIMPLE: c.go(t); await secs(.15); ok(c.opts.get_child_count() > 0, "tab " + t)
 	c.go("clothing"); await secs(4); await shot("clothing"); var b0 := js(); ok(Bench.find("top", "dress", "Everything", "As filed").size() > 0, "search finds dresses"); var az := Bench.find("hair", "", "Everything", "A to Z"); ok(az.size() == Recipe.options("hair").size(), "sorting loses nothing")

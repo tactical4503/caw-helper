@@ -135,6 +135,7 @@ class Foot extends Control:
 		var n: Node = c
 		while n and n != stop:
 			if n.has_meta("help"): return n.get_meta("help")
+			var s := What.says(n); if s != "": return s
 			n = n.get_parent()
 		return ""
 	func _process(_d: float) -> void:

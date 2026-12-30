@@ -79,11 +79,13 @@ static func equip(i: int, k: String) -> bool:
 	S[i] = k; if Game.player and is_instance_valid(Game.player): Game.player.laws.pw.refit()
 	Game.changed.emit(); return true
 ## take out what no longer fits and put something in every empty slot that has a candidate
+## what you have just come to have goes into an empty slot by itself, once. A slot you emptied stays empty
 static func fill() -> void:
-	var S := slots(); for i in 7: if S[i] != "" and (why_not(S[i]) != "" or raw(S[i]).slot != SLOTS[i]): S[i] = ""
+	var met: Array = (Kinds.kin().get_or_add("met", {}) as Dictionary).get_or_add(Kinds.id(), []); var S := slots(); for i in 7: if S[i] != "" and (why_not(S[i]) != "" or raw(S[i]).slot != SLOTS[i]): S[i] = ""
 	for i in 7:
 		if S[i] != "": continue
-		for a: Ability in of(SLOTS[i]): if not S.has(a.id) and why_not(a.id) == "": S[i] = a.id; break
+		for a: Ability in of(SLOTS[i]): if not S.has(a.id) and not met.has(a.id) and why_not(a.id) == "": S[i] = a.id; break
+	for a: Ability in _a.values(): if not met.has(a.id) and why_not(a.id) == "": met.append(a.id)
 	if Game.player and is_instance_valid(Game.player) and Game.player.laws: Game.player.laws.pw.refit()
 ## a borrowed law goes straight into a slot when one is free
 static func lent(k: String) -> void: if has(k) and not slots().has(k): fill()

@@ -1,7 +1,7 @@
 extends Harness
 ## Opens the pages of the fitting booth and photographs them. booth <folder> simple|adv|gear
 func _ready() -> void:
-	await boot(); Game.slot = 3; Game.erase(3); main.ui.title(); await secs(.4); await press("New file"); await secs(.3); await press("File 3"); await secs(1.2); var c := main.ui.screen as Creator; c.r = Recipe.sanitize(Recipe.presets()["Low Star"]); c._bare(c.r); c.apply(); var k: String = args[1]
+	await boot(); Game.slot = 3; Game.erase(3); main.ui.title(); await secs(.4); await press("New file"); await secs(.3); await to_booth(3); var c := main.ui.screen as Creator; c.r = Recipe.sanitize(Recipe.presets()["Low Star"]); c._bare(c.r); c.apply(); var k: String = args[1]
 	if k == "simple":
 		for p in ["clothing", "hats", "masks", "shoes", "face"]: c.go(p); await _full(c); ok(c.opts.get_child_count() > 2, p + " page has contents"); await shot(p)
 	elif k == "adv":
