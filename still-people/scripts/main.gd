@@ -60,11 +60,12 @@ func _unhandled_input(e: InputEvent) -> void:
 func _physics_process(d: float) -> void:
 	if not running or player == null or get_tree().paused: return
 	var h = ui.hud; h.prompt = ""; h.prompt2 = ""
-	if not player.control or player.dead or player.state != "move" or player.aiming or story.talking or (story.town.den and story.town.den.ghost): _focus(null); return
+	if player.state == "hide" and player.control: h.prompt = "Get out"; h.prompt_at = player.cam.global_position - player.cam.global_basis.z * 1.5 - player.cam.global_basis.y * .5
+	if not player.control or player.dead or not player.state in ["move", "climb"] or player.aiming or story.talking or (story.town.den and story.town.den.ghost): _focus(null); return
 	_focus(_find()); if focus == null: use_down = false; return
 	h.prompt_at = focus.global_position if focus is Usable else (focus.center() + Vector3.UP * .2 if focus is Door else focus.chest())
 	if focus is Usable: h.prompt = focus.label()
-	elif focus is Door: h.prompt = focus.lock_text if focus.locked else ("Close the door" if focus.is_open() else "Open the door"); h.prompt2 = "" if focus.locked or focus.is_open() else "Hold to ease it open"
+	elif focus is Door: h.prompt = story.town.step.prompt(focus) if focus.locked and focus.own else focus.lock_text if focus.locked else ("Close the door" if focus.is_open() else "Open the door"); h.prompt2 = "" if focus.locked or focus.is_open() else "Hold to ease it open"
 	elif focus is NPC: h.prompt = "Quiet it" if focus.hostile else "Talk to " + focus.talk_label
 	if player.pressed("interact"): use_down = true; hold = 0; eased = false
 	if use_down:
@@ -73,6 +74,7 @@ func _physics_process(d: float) -> void:
 func _use() -> void:
 	if focus is Usable: focus.use()
 	elif focus is Door:
+		if focus.locked and focus.own and story.town.step.use(focus): return
 		if focus.locked: story.locked(focus)
 		if focus.use(player.global_position): Game.make_noise(focus.center(), 6.0 * (.6 if player.crouching else 1.0), "door", player)
 	elif focus is NPC and focus.hostile: _hush(focus)
@@ -88,6 +90,7 @@ func _find() -> Object:
 		return q + (0.0 if q < .5 else (1 - f.dot(v / q)) * 1.3)
 	for u: Usable in get_tree().get_nodes_in_group("usable"):
 		var s: float = sc.call(u.global_position, u.radius) + (.7 if u.minor else (-1.0 if u.major else 0.0)); if s < bs - .15 and u.ok() and (level.zone_at(u.global_position) == player.zone or s < 1.3): bs = s - .15; best = u
+	if player.state != "move": return best if best and best.key == "sill" else null
 	for n: Node in get_tree().get_nodes_in_group("res") + get_tree().get_nodes_in_group("foe"):
 		if n.dead or (n.hostile and not n.quietable()) or (not n.hostile and n.talk_label == "") or n.mind == "flee": continue
 		var s: float = sc.call(n.global_position, 1.35 if n.hostile else 2.2) - .4; if s < bs and (n.zone == player.zone or s < 1.6 and player.clear_to(n.chest())): bs = s; best = n

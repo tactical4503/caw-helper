@@ -95,12 +95,17 @@ static func plan(id: String, day: int, marks: Dictionary, d: Dictionary = Locals
 	return stops(d, o, marks, dis, r)
 ## being at home: everybody at something, and not everybody at the same thing
 static func home(id: String, d: Dictionary, day: int, zz: bool, marks: Dictionary) -> String:
-	if marks.has(d.home + "_up"): return ".up:up" # the flats are upstairs; the lobby is only the lobby
+	if Storeys.OF.has(id): return _flat(Storeys.OF[id], id, d, day, zz, marks)
 	if not marks.has(d.home + "_cook"): return ZZ if zz else IN
 	var H = Locals.house(d.home); var i = H.find(id); var kid: bool = d.age < 19
 	if zz: var up = H.filter(func(o: String) -> bool: return Locals.all()[o].age >= 19); var two: bool = marks.has(d.home + "_bed1") and (kid or up.find(id) > 0 and id == "opal" or up.find(id) > 1); return ".bed1:zz" if two else ".bed0:zz"
 	var eat := ".eat%d:sit*140" % (i % (3 if marks.has(d.home + "_eat2") else 2)); var A := [eat, ".sit:sit*120", ".dress:tend*30", ".sit:sit*90", ".sink:tend*25"] if kid else [".cook:tend*60", eat, ".sit:sit*170", ".stand:drink/w_mug*35", ".dress:tend*30", ".sink:wash/w_cloth*40"]
 	var o := ""; for k in A.size(): o += A[(k + i * 2 + day) % A.size()] + " "
+	return o.strip_edges()
+## the same, behind a numbered door
+static func _flat(k: String, id: String, d: Dictionary, day: int, zz: bool, marks: Dictionary) -> String:
+	var H := Locals.house(d.home).filter(func(o: String) -> bool: return Storeys.OF.get(o, "") == k); var i := H.find(id); if zz: return ".%s_bed%d:zz" % [k, 1 if i > 0 and marks.has("%s_%s_bed1" % [d.home, k]) else 0]
+	var A := [".%s_cook:tend*60", ".%s_eat" + str(i % 2) + ":sit*140", ".%s_sit:sit*170", ".%s_stand:drink/w_mug*35", ".%s_dress:tend*30", ".%s_sink:wash/w_cloth*40"]; var o := ""; for j in A.size(): o += A[(j + i * 2 + day) % A.size()] % k + " "
 	return o.strip_edges()
 static func _round(p: Vector3) -> float: # the order a postman would do it in: Alder out and back, Birch, then down to Orchard
 	if p.z < -30: return 1000.0 + p.x

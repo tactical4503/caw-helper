@@ -59,8 +59,9 @@ func on_death(_h: Dictionary) -> void: model.play("down")
 ## A kerb, a doorstep, a pavement edge: anything up to shin height is walked over, not walked into.
 func step_up(want: Vector3, d: float) -> void:
 	want.y = 0; if want.length() < .3 or not is_on_wall() or not is_on_floor(): return
-	var v := want.normalized() * maxf(want.length() * d, .06); var up := Vector3.UP * .34; if get_wall_normal().dot(want) > -.1 or test_move(global_transform, up): return
-	var T := global_transform.translated(up); if test_move(T, v): return
-	var hit := KinematicCollision3D.new(); if not test_move(T.translated(v), -up, hit) or hit.get_normal().y < .7: return
-	var y: float = .34 + hit.get_travel().y; if y > .015 and y < .32: global_position += v + Vector3.UP * (y + .005); velocity.x = want.x; velocity.z = want.z
+	var up := Vector3.UP * .34; if get_wall_normal().dot(want) > -.1 or test_move(global_transform, up): return
+	var T := global_transform.translated(up); for far: float in [maxf(want.length() * d, .06), .16, .26]: # a longer stride when the edge is a corner
+		var v := want.normalized() * far; if test_move(T, v): return
+		var hit := KinematicCollision3D.new(); if not test_move(T.translated(v), -up, hit) or hit.get_normal().y < .7: continue
+		var y: float = .34 + hit.get_travel().y; if y > .015 and y < .32: global_position += v + Vector3.UP * (y + .005); velocity.x = want.x; velocity.z = want.z; return
 func gravity(d: float) -> void: velocity.y = -.5 if is_on_floor() and velocity.y <= 0 else velocity.y - GRAV * float(Game.s.mods.get("grav", 1.0)) * d

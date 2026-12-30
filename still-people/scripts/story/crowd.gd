@@ -172,7 +172,8 @@ func _unseen(at: Vector3) -> bool:
 	return true
 func _reach(r: Dictionary) -> float: # how close you must be for them to be worth a body
 	if r.zone == "out": return SEE
-	var hm := level.home_at(r.pos); return minf(float(level.homes[hm].get("far", 20.0)) if level.homes.has(hm) else 24.0, 34.0)
+	var hm := level.home_at(r.pos); if level.indoors.has(r.zone): return 16.0 if level.home_at(p.global_position) == hm else 3.0
+	return minf(float(level.homes[hm].get("far", 20.0)) if level.homes.has(hm) else 24.0, 34.0)
 func _bodies(now: bool) -> void:
 	var c := p.global_position; var L := []; var have := 0
 	for id: String in R:
@@ -180,7 +181,7 @@ func _bodies(now: bool) -> void:
 		if r.n:
 			have += 1; var n: NPC = r.n; if n.scripted or n.frozen: continue
 			if q > far + 12.0 and _unseen(r.pos) or q > far + 30.0: _fold(id); have -= 1; continue
-			n.lite = q > (NEAR + 3.0 if n.lite else NEAR + 6.0) or Time.get_ticks_msec() < int(r.get("float", 0)); n.model.step_rate = 15 if q < 16 else 10 if q < 34 else 7; var hm := level.home_at(n.global_position); n.model.visible = hm == "" or level.homes[hm].get("on", false)
+			n.lite = q > (NEAR + 3.0 if n.lite else NEAR + 6.0) or Time.get_ticks_msec() < int(r.get("float", 0)); n.model.step_rate = 15 if q < 16 else 10 if q < 34 else 7; n.model.visible = level.shown(n.global_position + Vector3.UP * .1)
 		elif not r.gone and q < far and CharacterModel.have(id).size() > 0: L.append([q if r.zone == "out" else q * 1.8 + 6.0, id])
 	L.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0]); var made := 0
 	for q: Array in L:

@@ -11,14 +11,14 @@ static func build(l: Level, id: String) -> void:
 	var q: Dictionary = Plan.LOTS[id]; var k: String = q.k; var H := new(); H.l = l; H.id = id; H.q = q; H.rng.seed = id.hash(); H.w = q.w; H.d = q.d
 	l.placed(Plan.house(id), func() -> void:
 		H.h = Home.new(l, id, -H.w / 2, 0, 1, H.rng.randf_range(.25, .6) if k in ["bung", "cape", "two", "four", "manor"] else .12); H.h.trim = c(["#d8d0c0", "#efe8dc", "#c8c0b0", "#8a9088"][H.rng.randi() % 4]); H.call(k))
-var l: Level; var id := ""; var q: Dictionary; var h: Home; var w := 8.0; var d := 8.0; var rng := RandomNumberGenerator.new(); var K: Kit
+var l: Level; var id := ""; var q: Dictionary; var h: Home; var w := 8.0; var d := 8.0; var rng := RandomNumberGenerator.new(); var K: Kit; var panes: Array = []; var up_: Array = []; var rise_ := 2.75
 func pick(a: Array) -> Variant: return a[rng.randi() % a.size()]
 func neat() -> bool: return q.get("st", "") in ["neat", "still"]
 func empty() -> bool: return q.has("empty")
 # ---- pieces
 ## a pane on the outside wall. The lit one shows when somebody is up; now and then somebody is standing at it.
 func pane(side: String, p: float, y: float, ww: float, hh: float, who := false) -> void:
-	var n: Vector3 = Home.NV[{f = "s", b = "n", l = "w", r = "e"}[side]]; var at: Vector3 = {f = h.at(p, 0), b = h.at(p, d), l = h.at(0, p), r = h.at(w, p)}[side]; at.y = h.by + y; var yaw: float = Home.FACE[{f = "s", b = "n", l = "w", r = "e"}[side]]; var m := at + n * .13; var al := Vector3(absf(n.z), 0, absf(n.x)); var out := n.abs(); var shut: String = q.get("shut", "")
+	var n: Vector3 = Home.NV[{f = "s", b = "n", l = "w", r = "e"}[side]]; var at: Vector3 = {f = h.at(p, 0), b = h.at(p, d), l = h.at(0, p), r = h.at(w, p)}[side]; at.y = h.by + y; var yaw: float = Home.FACE[{f = "s", b = "n", l = "w", r = "e"}[side]]; var m := at + n * .13; var al := Vector3(absf(n.z), 0, absf(n.x)); var out := n.abs(); var shut: String = q.get("shut", ""); panes.append([side, p, y, ww, hh])
 	if q.has("ruin") or empty() and rng.randf() < .5: h.dark.panel(m, ww, hh, yaw, "fence", c("#8a8078")); h.lit.panel(m, ww, hh, yaw, "fence", c("#8a8078"))
 	else:
 		h.dark.panel(m, ww, hh, yaw, pick(["sash_dark", "sash_dark", "win_dark"])); h.lit.panel(m, ww, hh, yaw, pick(["sash_lit", "sash_lit", "win_lit", "win_blinds"]) if q.k != "apt" else "win_flat", c(pick(["#ffffff", "#ffffff", "#ffe8c0", "#c0d8ff"])), 1)
@@ -31,34 +31,45 @@ func figure(at: Vector3, al: Vector3, hh: float, _yaw: float) -> void:
 ## the front door, the room behind it, and the window that shows it
 func front(du: float, wu: float, o := {}) -> void:
 	var u0 := clampf(minf(du - .9, wu - 1.3), .12, w); var u1 := clampf(maxf(du + .9, wu + 1.3), 0, w - .12); if o.has("u0"): u0 = o.u0; u1 = o.u1
-	var dp: float = o.get("dp", 3.7); var y := 0.0; if empty():
-		h.dark.panel(h.at(du, -.13, 0), .95, 2.1, h.yaw("f"), "door_plain", c("#8a7a70")); h.lit.panel(h.at(du, -.13, 0), .95, 2.1, h.yaw("f"), "door_plain", c("#8a7a70")); if q.st == "wild": K.panel(h.at(du, -.15, 1.1), .7, .45, h.yaw("f"), "sign_sealed")
-		pane("f", wu, .9, 1.4, 1.15); return
-	var pp: String = pick(PAPER); h.room("in", u0, u1, 0, dp, y, 2.5, h.style(pick(FLOOR), pp, pick(["#ffffff", "#f0e8d8", "#e8e0e8"]), {wain = pick(["panel", "wain_teal"])} if rng.randf() < .4 else {}), "carpet"); var ww := 1.5
-	h.door("front", "w", 0, du, .95, 0, ["out", "in"], pick(DOORS), pick(["#ffffff", "#e8d0c0", "#d0e0d8", "#c8b8c8", "#e0c090"]), {title = title(), own = true, locked = true, text = "knock"})
-	h.op("w", 0, wu, ww, .85, 1.2, false); K.solid(h.at(wu, 0, 1.45), Vector3(ww, 1.2, .1)); for s in [-1, 1]: K.block(h.at(wu + s * (ww / 2 + .04), -.14, 1.45), Vector3(.09, 1.36, .08), "wood", h.trim, .5, false); h.kit_panel("in", wu + s * (ww / 2 - .12), .1, .8, .5, 1.35, pick(["curtain"]), pick(["#e0c0a0", "#a8c0b8", "#c8a0a8", "#c8c0a0"]))
+	var dp: float = o.get("dp", 3.7); var y := 0.0; var gone_ := empty(); if gone_:
+		if q.has("ruin"): h.dark.panel(h.at(du, -.13, 0), .95, 2.1, h.yaw("f"), "door_plain", c("#8a7a70")); h.lit.panel(h.at(du, -.13, 0), .95, 2.1, h.yaw("f"), "door_plain", c("#8a7a70"))
+		if q.st == "wild": K.panel(h.at(du, -.15, 1.1), .7, .45, h.yaw("f"), "sign_sealed")
+		pane("f", wu, .9, 1.4, 1.15); if q.has("ruin"): return
+	var was := rng; if gone_: rng = RandomNumberGenerator.new(); rng.seed = 9
+	var up := []; if o.has("up"): up = Storeys.well(o.up, wu > du, dp); u0 = .12 if wu < du else u0; u1 = float(o.up) - .12 if wu > du else u1
+	var pp: String = pick(PAPER); var st := h.style(pick(FLOOR), pp, pick(["#ffffff", "#f0e8d8", "#e8e0e8"]), {wain = pick(["panel", "wain_teal"])} if rng.randf() < .4 else {}); if up.size(): st.chole = [up[0], up[1], up[2], dp]; h.op("w", dp, (up[0] + up[1]) / 2, up[1] - up[0], 2.0, .6, false); rise_ = o.get("rise", 2.75); up_ = up
+	h.room("in", u0, u1, 0, dp, y, 2.5, st, "carpet"); var ww := 1.5
+	h.door("front", "w", 0, du, .95, 0, ["out", "in"], pick(DOORS), pick(["#ffffff", "#e8d0c0", "#d0e0d8", "#c8b8c8", "#e0c090"]) if not gone_ else "#8a7a70", {title = title(), own = true, locked = true, text = "knock"})
+	if gone_: _within(du, wu, dp, u0, u1); _behind(du, dp); rng = was; return
+	h.mark("wout", wu, -.7, "out"); h.mark("win", wu, .7, "in"); h.op("w", 0, wu, ww, .85, 1.2, false); K.solid(h.at(wu, 0, 1.45), Vector3(ww, 1.2, .1)); for s in [-1, 1]: K.block(h.at(wu + s * (ww / 2 + .04), -.14, 1.45), Vector3(.09, 1.36, .08), "wood", h.trim, .5, false); h.kit_panel("in", wu + s * (ww / 2 - .12), .1, .8, .5, 1.35, pick(["curtain"]), pick(["#e0c0a0", "#a8c0b8", "#c8a0a8", "#c8c0a0"]))
 	for yy: float in [.8, 2.1]: K.block(h.at(wu, -.14, yy), Vector3(ww + .26, .09, .12), "wood", h.trim, .5, false)
 	K.block(h.at(wu, -.02, 1.5), Vector3(ww, .035, .035), "wood", h.trim, .5, false)
-	# what they keep in it
+	_within(du, wu, dp, u0, u1); _behind(du, dp)
+## what they keep in it
+func _within(du: float, wu: float, dp: float, u0: float, u1: float) -> void:
+	if up_.size() and q.k != "duplex": wu += .6 if wu < du else -.6 # clear of the bottom step
 	var a := (u0 + u1) / 2; var far := u1 if wu < du else u0; var near := u0 if wu < du else u1; var kind: int = rng.randi() % 4
 	h.hang("in", "b", wu, 1.35, .9, .65, pick(["portraits", "postcards", "map", "mirror_cab", "poster_league"])); h.bulb("in", a, 1.9, pick(["#ffd098", "#ffc080", "#ffe0b0"]), 6.5, 1.5)
+	var tw := 1.0; if up_.size() and q.k != "duplex": near = up_[1] - .12 if wu < du else up_[0] + .12; tw = 2.35
+	if up_.size() and kind == 2: kind = 4
 	match kind:
-		0, 1: h.P("in", "sofa", wu, dp - .55, "f"); h.tv("in", near + (.5 if near < wu else -.5), 1.0, "r" if near < wu else "l", pick(SHOW)); h.P("in", "coffee_table", wu, dp - 1.7); h.light("in", near + (.9 if near < wu else -.9), 1.2, "#88b0e0", 3.6, .9, .9); h.mark("sit", wu + (.95 if du > wu else -.95), dp - 1.5, "in")
+		0, 1: h.P("in", "sofa", wu, dp - .55, "f"); h.tv("in", near + (.5 if near < wu else -.5), tw, "r" if near < wu else "l", pick(SHOW)); h.P("in", "coffee_table", wu, dp - 1.7); h.light("in", near + (.9 if near < wu else -.9), tw + .2, "#88b0e0", 3.6, .9, .9); h.mark("sit", wu + (.95 if du > wu else -.95), dp - 1.5, "in")
 		2: h.P("in", "table", wu, 1.75); h.P("in", "chair", wu, dp - 1.15, "f", {inset = .1}); h.P("in", "chair", wu, .85, "b", {inset = .1}); h.P("in", "bookshelf", wu, dp - .28, "f"); h.P("in", "radio", wu + .3, 1.75, "f", {y = .76, col = false, s = .7}); h.mark("sit", wu - .6, dp - 1.2, "in")
+		4: h.P("in", "table", wu, 2.45); h.P("in", "chair", wu - .82, 2.45, "r", {inset = .1}); h.P("in", "chair", wu + .82, 2.45, "l", {inset = .1}); h.P("in", "bookshelf", wu, dp - .28, "f"); h.P("in", "radio", wu + .3, 2.45, "f", {y = .76, col = false, s = .7}); h.mark("sit", wu + (.95 if du > wu else -.95), 1.6, "in")
 		3: h.P("in", "armchair_green" if rng.randf() < .5 else "armchair", wu + .5, dp - .7, "f"); h.P("in", "rocker", wu - .7, dp - .9, "f", {turn = -20}); h.P("in", "side_table", wu + 1.1, dp - .5, "f") if wu + 1.3 < u1 else null; h.tv("in", wu - .3, .5, "b", pick(SHOW)); h.light("in", wu, 1.3, "#88b0e0", 3.6, .8, .9); h.mark("sit", wu + .4, dp - 1.35, "in")
-	h.mark("stand", lerpf(du, wu, .5), .95, "in"); h.mark("hall", du, 1.5, "in"); l.homes[id].far = 25.0; _aim("stand", "f"); _behind(du, dp)
+	h.mark("stand", lerpf(du, wu, .5), .95, "in"); h.mark("hall", du, 1.5, "in"); l.homes[id].far = 25.0; _aim("stand", "f")
 func _aim(m: String, side: String) -> void: l.aims[id + "_" + m] = {b = 0.0, l = PI / 2, f = PI, r = -PI / 2}[side]
 func stack(u: float, wb: float, y1: float, layer := "brick", wide := .8) -> void: # one that comes up through the house only shows above the ceiling
 	if u < .3 or u > w - .3: h.chimney(u, wb, y1, layer, wide); return
-	K.block(h.at(u, wb, (2.62 + y1) / 2), Vector3(wide, y1 - 2.62, .6), layer, c("#d8c8c0"), .5, false); K.block(h.at(u, wb, y1), Vector3(wide + .14, .14, .74), "concrete", c("#a8a0a0"), .5, false)
+	var lo := 5.25 if q.k in ["two", "four", "duplex"] else 2.62; K.block(h.at(u, wb, (lo + y1) / 2), Vector3(wide, y1 - lo, .6), layer, c("#d8c8c0"), .5, false); K.block(h.at(u, wb, y1), Vector3(wide + .14, .14, .74), "concrete", c("#a8a0a0"), .5, false)
 ## what is behind the front room: somewhere to cook and eat, and somewhere to sleep. Measured from the outside wall on the front door's side.
 func _behind(du: float, dp: float) -> void:
 	var W := w if q.k != "manor" else 9.2; var left := du < W / 2; var ao := du - .1 if left else W - .1 - du; var kw := maxf(maxf(4.35, ao + .72), W * .54); var dd := d - .1; 
 	var U := func(a: float) -> float: return .1 + a if left else W - .1 - a
 	var V := func(a: float) -> float: return U.call(kw + a) # kitchen, bedroom
 	var mate: String = "l" if left else "r"; var away: String = "r" if left else "l"
-	h.room("kit", minf(U.call(0), U.call(kw)), maxf(U.call(0), U.call(kw)), dp, dd, 0, 2.5, h.style(pick(["vinyl_hex", "checker", "lino"]), pick(["paint_mustard", "paint_mint", "plaster", "paper_fruit"]), "#ffffff", {wain = pick(["wain_teal", "panel"])} if rng.randf() < .5 else {}), "lino"); var bw := W - .2 - kw
-	h.room("bed", minf(V.call(0), V.call(bw)), maxf(V.call(0), V.call(bw)), dp, dd, 0, 2.5, h.style(pick(["carpet", "carpet_beige", "carpet_violet", "hardwood"]), pick(["paper_rose", "paper_blue", "paper_swan", "paper_green", "paper_brown"]), "#f0e8f0"), "carpet")
+	h.room("kit", minf(U.call(0), U.call(kw)), maxf(U.call(0), U.call(kw)), dp, dd, 0, 2.5, h.style(pick(["vinyl_hex", "checker", "lino"]), pick(["paint_mustard", "paint_mint", "plaster", "paper_fruit"]), "#ffffff", {wain = pick(["wain_teal", "panel"])} if rng.randf() < .5 else {}), "lino"); var bw := W - .2 - kw; var bs := h.style(pick(["carpet", "carpet_beige", "carpet_violet", "hardwood"]), pick(["paper_rose", "paper_blue", "paper_swan", "paper_green", "paper_brown"]), "#f0e8f0"); if up_.size() and rise_ * (dp - up_[2]) / (up_[3] - up_[2]) < 2.5: bs.chole = [up_[0], up_[1], dp, up_[2] + 2.56 / rise_ * (up_[3] - up_[2])]
+	h.room("bed", minf(V.call(0), V.call(bw)), maxf(V.call(0), V.call(bw)), dp, dd, 0, 2.5, bs, "carpet"); if up_.size(): Storeys.over(self, "bed", up_, dp, rise_)
 	h.op("w", dp, du, 1.2, 0, 2.1); h.op("u", U.call(kw), dp + .84, 1.2, 0, 2.1)
 	var k := 0; for g: Array in [["counter", .6], ["stove", 1.5], ["sink", 2.42], ["fridge", 3.35], ["counter", 4.35]]: if g[1] < kw - .5: h.P("kit", g[0], U.call(g[1]), dd - .4, "f"); if g[0] == "counter": h.P("kit", "wall_cabinet", U.call(g[1]), dd - .25, "f", {y = 1.7, col = false}); k += 1
 	h.P("kit", "table", U.call(.68), dp + 1.12, "f", {s = Vector3(.78, 1, .85)}); h.P("kit", "chair", U.call(.72), dp + .42, "b", {inset = .15}); h.P("kit", "chair", U.call(.72), dp + 1.86, "f", {inset = .15}); h.hang("kit", "l" if left else "r", dp + 1.1, 1.35, .7, .55, pick(["postcards", "board_kid", "map", "portraits"]))
@@ -92,29 +103,33 @@ func cape() -> void:
 	for s in ["l", "r"]: pane(s, d / 2, 3.4, .9, 1.0)
 	stack(w + .28, d * .45, 6.4, "brick", .7); h.porch(du - 1.1, du + 1.1, 1.3, du, {posts = 2, rails = false, top = 2.35, rl = roof(), rt = rt(), rise = .3}); outs(du, 1.3)
 func two() -> void:
-	K = h.ext(w / 2, 3); q.shut = pick(["", "", "#4a5a58", "#6a3a38"]); var left := rng.randf() < .5; var du := w * (.24 if left else .76); var wu := w * (.68 if left else .32); front(du, wu); h.skin(0, w, 0, d, 0, 5.35, wall(), tint(), "brick_tan"); var along := rng.randf() < .5; h.gable(0, w, 0, d, 5.3, (w if along else d) * .29, "w" if along else "u", roof(), rt(), wall(), tint()); sides(2)
+	K = h.ext(w / 2, 3); q.shut = pick(["", "", "#4a5a58", "#6a3a38"]); var left := rng.randf() < .5; var du := w * (.24 if left else .76); var wu := w * (.68 if left else .32); front(du, wu, {up = w}); h.skin(0, w, 0, d, 0, 5.35, wall(), tint(), "brick_tan"); var along := rng.randf() < .5; h.gable(0, w, 0, d, 5.3, (w if along else d) * .29, "w" if along else "u", roof(), rt(), wall(), tint()); sides(2)
 	for u: float in [w * .2, w * .5, w * .8]: pane("f", u, 3.65, 1.0, 1.3, rng.randf() < .2 and q.st != "still")
 	if along: h.lit.panel(h.at(w / 2, -.13, 6.0), .7, .8, h.yaw("f"), "win_round", c("#ffffff"), 1); h.dark.panel(h.at(w / 2, -.13, 6.0), .7, .8, h.yaw("f"), "win_round")
 	var full: bool = rng.randf() < .5; h.porch(0.0 if full else du - 1.4, w if full else du + 1.4, 1.9, du, {posts = 4 if full else 2, rail = "#" + h.trim.to_html(false), rl = roof(), rt = rt(), rise = .45}) if not q.has("ruin") else null; stack(w * .5, d * .8, 7.6); outs(du, 1.9)
+	if not empty(): Storeys.house(self, wu > du, w, 3.7, 2.75, 2.45)
 func four() -> void:
-	K = h.ext(w / 2, 3); var du = w * pick([.3, .7]); var wu = w - du; front(du, wu); h.skin(0, w, 0, d, 0, 5.4, wall(), tint(), "stone"); var a := h.sp(0, w, true); K.hip(a[0], a[1], h.Z(d), 0, h.by + 5.4, 2.1, w * .32, roof(), c(rt()), .55); sides(2); for u: float in [w * .25, w * .75]: pane("f", u, 3.65, 1.25, 1.35, rng.randf() < .2)
-	h.porch(0, w, 2.3, du, {posts = 4, pw = .3, rail = "#" + h.trim.to_html(false), rl = roof(), rt = rt(), top = 2.6, rise = .5}); stack(w * .86, d * .5, 8.2, "brick_orange"); outs(du, 2.3)
+	K = h.ext(w / 2, 3); var du = w * pick([.3, .7]); var wu = w - du; front(du, wu, {up = w}); h.skin(0, w, 0, d, 0, 5.4, wall(), tint(), "stone"); var a := h.sp(0, w, true); K.hip(a[0], a[1], h.Z(d), 0, h.by + 5.4, 2.1, w * .32, roof(), c(rt()), .55); sides(2); for u: float in [w * .25, w * .75]: pane("f", u, 3.65, 1.25, 1.35, rng.randf() < .2)
+	h.porch(0, w, 2.3, du, {posts = 4, pw = .3, rail = "#" + h.trim.to_html(false), rl = roof(), rt = rt(), top = 2.6, rise = .5}); stack(w * .86, d * .5, 8.2, "brick_orange"); outs(du, 2.3); Storeys.house(self, wu > du, w, 3.7, 2.75, 2.45)
 func ranch() -> void:
 	K = h.ext(w / 2, 3); q.shut = "#5a5060" if q.st == "still" else ""; var du := 5.4; front(du, 2.8); h.skin(0, w, 0, d, 0, 2.65, wall(), tint(), "brick_tan"); h.gable(0, w, 0, d, 2.6, 1.7, "u", roof(), rt(), wall(), tint(), .55); sides(1); K.panel(h.at(w - 2.1, -.13, -h.by + .02), 2.8, 2.1, h.yaw("f"), "garage", c(pick(["#d8d0c0", "#b8c0c8", "#c8b8a8"]))); pane("f", 7.1, 1.1, .9, 1.0, rng.randf() < .2)
 	K.block(h.at(du, -.75, -h.by / 2), Vector3(2.2, h.by, 1.5), "concrete", c("#b8b0a8")); outs(du, 0); h.mark("drive", w - 2.1, -3.2, "out"); q.gar = w - 2.1
 func duplex() -> void:
-	K = h.ext(w / 2, 3); front(w * .38, w * .17, {u0 = .12, u1 = w * .48}); K.panel(h.at(w * .62, -.13, 0), .95, 2.1, h.yaw("f"), "door_blue"); pane("f", w * .83, .9, 1.5, 1.2, true); h.skin(0, w, 0, d, 0, 5.35, wall(), tint(), "brick"); h.gable(0, w, 0, d, 5.3, 2.0, "u", roof(), rt(), wall(), tint()); sides(2); for u: float in [.15, .38, .62, .85]: pane("f", w * u, 3.6, .95, 1.25, rng.randf() < .2)
-	h.porch(w * .25, w * .75, 1.8, w * .38, {posts = 3, rail = "#" + h.trim.to_html(false), rl = roof(), rt = rt(), rise = .4}); stack(w * .5, d * .6, 7.6); outs(w * .38, 1.8)
+	K = h.ext(w / 2, 3); up_ = Storeys.well(w, true, 3.7); h.op("w", 3.7, (up_[0] + up_[1]) / 2, Storeys.STEP, 2.0, .6, false); front(w * .38, w * .17, {u0 = .12, u1 = w * .48}); _other(); pane("f", w * .83, .9, 1.5, 1.2, true); h.skin(0, w, 0, d, 0, 5.35, wall(), tint(), "brick"); h.gable(0, w, 0, d, 5.3, 2.0, "u", roof(), rt(), wall(), tint()); sides(2); for u: float in [.15, .38, .62, .85]: pane("f", w * u, 3.6, .95, 1.25, rng.randf() < .2)
+	h.porch(w * .25, w * .75, 1.8, w * .38, {posts = 3, rail = "#" + h.trim.to_html(false), rl = roof(), rt = rt(), rise = .4}); stack(w * .5, d * .6, 7.6); outs(w * .38, 1.8); Storeys.house(self, true, w, 3.7, 2.75, 2.45, "Bin", ["sleep", "live"])
+## the other bell: a hall of its own, and the whole of the upstairs
+func _other() -> void:
+	var st := h.style("lino", "paper_green", "#ffffff", {wain = "panel"}); st.chole = [up_[0], up_[1], up_[2], 3.7]; h.room("Bin", w * .5 + .1, w - .12, 0, 3.7, 0, 2.5, st, "lino"); h.door("Bfront", "w", 0, w * .62, .95, 0, ["out", "Bin"], "door_blue", "#ffffff", {title = title() + ", upstairs", own = true, locked = true, text = "knock"})
+	h.bulb("Bin", w * .66, 1.9, "#ffd8a0", 6, 1.3); h.P("Bin", "coat_rack", w * .5 + .5, 3.2); h.P("Bin", "bicycle", w * .7, 3.3, "f", {col = false}); h.mark("B_hall", w * .62, 1.5, "Bin")
 func manor() -> void:
-	K = h.ext(w / 2, 3); q.shut = pick(["#2f4a40", "#3a3a50"]); var du := 5.0; front(du, 2.3, {dp = 4.4}); var m := 9.2; h.skin(0, m, 0, d, 0, 5.8, wall(), tint(), "stone"); K.hip(h.X(0), h.X(m), h.Z(d), 0, h.by + 5.8, 2.7, 2.6, roof(), c(rt()), .6); h.skin(m, w, 1.6, 7.6, 0, 2.9, wall(), tint(), "stone"); h.gable(m, w, 1.6, 7.6, 2.85, 1.6, "u", roof(), rt(), wall(), tint(), .4)
+	K = h.ext(w / 2, 3); q.shut = pick(["#2f4a40", "#3a3a50"]); var du := 5.0; front(du, 2.3, {dp = 4.4, up = 9.2, rise = 2.95}); var m := 9.2; h.skin(0, m, 0, d, 0, 5.8, wall(), tint(), "stone"); K.hip(h.X(0), h.X(m), h.Z(d), 0, h.by + 5.8, 2.7, 2.6, roof(), c(rt()), .6); h.skin(m, w, 1.6, 7.6, 0, 2.9, wall(), tint(), "stone"); h.gable(m, w, 1.6, 7.6, 2.85, 1.6, "u", roof(), rt(), wall(), tint(), .4)
 	K.panel(h.at((m + w) / 2, 1.46, -h.by + .02), 2.7, 2.2, h.yaw("f"), "garage", c("#c8c0b0")); q.gar = (m + w) / 2; for u: float in [1.6, 4.6, 7.6]: pane("f", u, 3.9, 1.1, 1.5, rng.randf() < .15)
 	pane("f", 7.5, .9, 1.4, 1.4); var dd := d; for f in 2: for p: float in [2.4, 6.6]: pane("l", p, 1.0 + f * 2.9, 1.0, 1.4)
 	for f in 2: for u: float in [2.0, 6.8]: pane("b", u, 1.0 + f * 2.9, 1.2, 1.4)
 	h.porch(2.9, 7.1, 2.3, du, {posts = 4, pw = .24, rails = false, top = 2.9, rl = roof(), rt = rt(), stone = true, rise = .5}); stack(-.32, dd * .5, 9.6, "stone", 1.0); outs(du, 2.3); h.mark("drive", (m + w) / 2, -2.0, "out")
+	h.op("u", 5.9, 3.3, 1.1, 0, 2.1); h.room("par", 5.9, 9.08, 0, 4.4, 0, 2.5, h.style("parquet", "paper_swan", "#ffffff", {wain = "panel"}), "wood"); h.P("par", "piano", 7.6, 3.95); h.P("par", "stool", 7.6, 3.2, "b", {inset = .12}); h.P("par", "armchair_green", 8.4, 1.0, "l"); h.P("par", "side_table", 8.5, 2.0); h.bulb("par", 7.5, 2.0, "#ffd8a0", 6, 1.3); h.hang("par", "f", 7.5, .9, 1.4, 1.4, "curtain", "#a8c0b8"); h.mark("par", 7.0, 2.0, "par"); Storeys.house(self, false, 9.2, 4.4, 2.95, 2.6)
 func apt() -> void:
-	K = h.ext(w / 2, 3); var n: int = q.fl; var top := n * 2.8 + .3; var du := w / 2; h.room("in", du - 1.7, du + 1.7, 0, 5.2, 0, 2.6, h.style("checker", "plaster", "#d0d8c8", {wain = "wain_teal"}), "lino"); h.op("w", 0, du, 1.8, 0, 2.2); h.bulb("in", du, 1.6, "#d8f0d0", 6, 1.5, "tube_light"); h.hang("in", "l", 2.6, 1.0, 1.6, 1.1, "filing", "#c8c0a0"); h.hang("in", "r", 2.4, 1.3, .9, .65, "cork"); h.P("in", "bicycle", du + 1.2, 3.9, "l", {col = false}); h.mark("hall", du - .3, 3.6, "in"); h.mark("sit", du - .6, 4.2, "in"); h.mark("stand", du + .3, 2.6, "in"); l.homes[id].far = 25.0
-	h.op("w", 5.2, du - 1.05, 1.0, 0, 2.15); h.room("stair", du - 1.7, du + 2.8, 5.2, d - .15, 0, 2.6, h.style("concrete", "plaster", "#b8c0b0", {wain = "wain_teal"}), "concrete"); h.hang("stair", "r", 6.3, 0, .95, 2.1, "door_service"); h.hang("stair", "b", du, 1.3, .8, .6, "cork"); h.bulb("stair", du + .8, 6.2, "#d8f0d0", 5, 1.1, "tube_light"); h.mark("up", du + 2.2, 6.3, "stair"); _aim("up", "r")
-	for s in [-1, 1]: K.panel(h.at(du + .75, 5.06, 0), .95, 2.1, h.yaw("f"), "door_service") if s > 0 else null
+	K = h.ext(w / 2, 3); var n: int = q.fl; var top := n * 2.8 + .3; var du := w / 2; h.op("w", 0, du, 1.8, 0, 2.2)
 	h.skin(0, w, 0, d, 0, top, wall(), "#e8e0d8", "concrete"); var a := h.sp(0, w, true); K.grid(Vector3(a[0], h.by + top, h.Z(d)), Vector3(w, 0, 0), Vector3(0, 0, d), Vector3.UP, "asphalt", c("#706c70"), .4, 3); for e: Array in [[h.at(w / 2, -.1, top + .15), Vector3(w + .3, .5, .2)], [h.at(w / 2, d + .1, top + .15), Vector3(w + .3, .5, .2)], [h.at(-.1, d / 2, top + .15), Vector3(.2, .5, d)], [h.at(w + .1, d / 2, top + .15), Vector3(.2, .5, d)]]: K.block(e[0], e[1], "concrete", c("#b8b0a8"), .5, false)
 	var m := roundi(w / 3.4); for f in n: for i in m:
 		var u := (i + .5) * w / m; if f == 0 and absf(u - du) < 1.9: continue
@@ -125,6 +140,7 @@ func apt() -> void:
 	K.block(h.at(du, -.8, 2.55), Vector3(3.2, .14, 1.7), "enamel", c("#7a6a58"), .5, false); K.panel(h.at(du, -1.67, 2.62), 1.6, .3, h.yaw("f"), "white", c("#d8d0b8")); for s in [-1, 1]: K.block(h.at(du + s * 1.4, -1.5, 1.25), Vector3(.1, 2.5, .1), "metal", c("#5a5a5c")); K.prop("planter", h.at(du + s * 3.0, -.7, -h.by), 0)
 	K.block(h.at(du, -.8, -.06), Vector3(3.2, .12, 1.7), "concrete", c("#b0a8a0")); l.lamp(h.at(du, -1.0, 2.2), "#ffe0a0", 7, 1.8, "out", "porch"); h.mark("porch", du - 1.0, -1.1, "out"); h.mark("step", du + 1.6, -2.4, "out"); h.mark("lawn", du + 6, -1.9, "out"); h.mark("side", du - 6.5, -1.9, "out"); h.mark("yard", w * .3, d + 2.4, "out"); h.mark("yard2", w * .7, d + 2.4, "out")
 	K.prop("dish", h.at(w * .8, d * .6, top), 160, {s = .5, col = false}); for u: float in [w * .3, w * .62]: K.block(h.at(u, d * .5, top + .5), Vector3(1.2, 1, 1.2), "metal", c("#8a8a88"), .5, false)
+	Storeys.block(self); h.hang("in", "l", 2.6, 1.0, 1.6, 1.1, "filing", "#c8c0a0"); h.P("in", "bicycle", du - 1.55, 3.9, "l", {col = false}); h.mark("hall", du - .3, 3.6, "in"); h.mark("sit", du - .6, 4.2, "in"); h.mark("stand", du + .3, 1.8, "in"); l.homes[id].far = 25.0
 func _box(top: float, floors: int) -> void: # flat-roofed street building
 	h.skin(0, w, 0, d, 0, top, wall(), "#e0d8d0" if not empty() else "#a8a0a0", "concrete"); K.grid(Vector3(h.X(0), h.by + top, h.Z(d)), Vector3(w, 0, 0), Vector3(0, 0, d), Vector3.UP, "asphalt", c("#706c70"), .4, 3); K.block(h.at(w / 2, -.1, top + .1), Vector3(w + .3, .55, .22), "concrete", c("#c0b8a8"), .5, false); K.block(h.at(-.1, d / 2, top + .1), Vector3(.2, .45, d), "concrete", c("#a8a098"), .5, false); K.block(h.at(w + .1, d / 2, top + .1), Vector3(.2, .45, d), "concrete", c("#a8a098"), .5, false)
 	for f in range(1, floors): for i in roundi(w / 2.8): pane("f", (i + .5) * w / roundi(w / 2.8), f * 3.1 + 1.6, 1.1, 1.4, rng.randf() < .15); pane("b", (i + .5) * w / roundi(w / 2.8), f * 3.1 + 1.0, 1.0, 1.2)

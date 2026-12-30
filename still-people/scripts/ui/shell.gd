@@ -51,6 +51,7 @@ func _foot() -> void:
 func close() -> void:
 	if screen: root.remove_child(screen); screen.queue_free()
 	screen = null; where = ""; back = Callable(); foot.visible = false; hud.visible = true; get_tree().paused = false; main.mouse(not talk.visible)
+	if is_instance_valid(main.player): main.player.deaf = Engine.get_physics_frames() + 3
 # ---- conversation
 func say(who: String, text: String, n: NPC = null) -> void:
 	speaker = n; Ui.clear(talk.opts); talk.speak(who, text); waiting = true; talk.more.text = Cfg.label("interact") + "   continue"; main.mouse(true)
@@ -185,8 +186,24 @@ func _f_people(v: VBoxContainer) -> void:
 	known.sort_custom(func(a: String, b: String) -> bool: return Folk.RIVALS.has(a) and not Folk.RIVALS.has(b)); for k: String in known: var b := Ui.entry(People.D[k].n, func() -> void: fill.call(k), 18); b.focus_entered.connect(func() -> void: fill.call(k)); b.mouse_entered.connect(func() -> void: fill.call(k)); l.add_child(b)
 	fill.call(cur)
 func _f_journal(v: VBoxContainer) -> void:
-	_head(v, "Journal"); var l := Ui.vb(12); v.add_child(Ui.scroll(l)); var J: Array = Game.s.journal.duplicate(); J.reverse(); if J.is_empty(): l.add_child(Ui.text("body", "Nothing written down yet.", false, Ui.ASH))
+	_head(v, "Journal"); var pg: String = last_i.get("journal", "notes"); var row := Ui.hb(6); v.add_child(row)
+	for q: Array in [["notes", "Notes", "What has happened, newest first."], ["homes", "Addresses  %d of %d" % [Finds.count(), Finds.D.size()], "Every home in Carbon Hill has one box worth going through. What you found is kept here."]]:
+		var b := Ui.button(q[1], func() -> void: last_i["journal"] = q[0]; folder("journal"), 0, true); b.button_pressed = pg == q[0]; row.add_child(Ui.help(b, q[2]))
+	if pg == "homes": _homes(v); return
+	var l := Ui.vb(12); v.add_child(Ui.scroll(l)); var J: Array = Game.s.journal.duplicate(); J.reverse(); if J.is_empty(): l.add_child(Ui.text("body", "Nothing written down yet.", false, Ui.ASH))
 	for i in J.size(): var h := Ui.hb(14); l.add_child(h); var n := Ui.tag(Ui.text("stat", "%02d" % (J.size() - i), false, Ui.STAMP)); h.add_child(n); h.add_child(Ui.grow(Ui.text("body", J[i], true)))
+## the boxes, street by street. An address you have not been into is only an address
+func _homes(v: VBoxContainer) -> void:
+	var l := Ui.vb(8); v.add_child(Ui.scroll(l)); var by := {}
+	for a: String in Finds.D: var r: String = Plan.ROADS[Plan.LOTS[a.get_slice("_", 0)].road].n; if not by.has(r): by[r] = []
+	for a: String in Finds.D: by[Plan.ROADS[Plan.LOTS[a.get_slice("_", 0)].road].n].append(a)
+	for r: String in by:
+		var got: Array = by[r].filter(func(a: String) -> bool: return Finds.has(a)); l.add_child(Ui.text("label", "%s  %d of %d" % [r, got.size(), by[r].size()]))
+		for a: String in got:
+			var F: Array = Finds.D[a]; var h := Ui.hb(12); l.add_child(h); var k := Ui.tag(Ui.text("small", Finds.KIND[_kind(F)], false, Ui.STAMP)); k.custom_minimum_size.x = 104 * Cfg.v.text; h.add_child(k)
+			var c := Ui.vb(0); h.add_child(Ui.grow(c)); c.add_child(Ui.text("body", "%s.  %s" % [Finds.number(a), F[3]], true, Ui.BONE)); c.add_child(Ui.text("small", F[4], true))
+		var left: Array = by[r].filter(func(a: String) -> bool: return not Finds.has(a)).map(func(a: String) -> String: return Finds.number(a)); if left.size(): l.add_child(Ui.text("small", "Not been through: " + ", ".join(PackedStringArray(left)), true, Ui.ASH))
+func _kind(F: Array) -> String: return F[2]
 const SORTS := {all = ["All", []], weapon = ["Weapons", ["weapon"]], ranged = ["Instruments", ["ranged"]], keep = ["Keepsakes", ["keep"]], tool = ["Carried", ["tool", "disguise"]], key = ["Kept", ["key", "trophy"]]}
 const SORTHELP := {all = "Everything you own.", weapon = "Things to hold and swing. One in hand at a time.", ranged = "Things you raise with %s and let go.", keep = "Small things that change a rule while they are on you. Two at a time.", tool = "Things you use up, and things you wear.", key = "Things that matter to somebody. They cannot be lost."}
 func _f_things(v: VBoxContainer) -> void:

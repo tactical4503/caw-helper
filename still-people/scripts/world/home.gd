@@ -36,6 +36,7 @@ func P(r: String, prop: String, u: float, w: float, f := "f", o := {}) -> void:
 	if prop == "sofa": for s: float in [-.45, .45]: l.seats.append([at(u, w, float(rooms[r][4])) + Vector3(s, 0, 0).rotated(Vector3.UP, deg_to_rad(yaw(f) + float(o.get("turn", 0.0)))), deg_to_rad(yaw(f) + float(o.get("turn", 0.0))), id + "_" + r, .42])
 	elif prop in ["chair", "armchair", "armchair_green", "rocker", "stool"]: l.seats.append([at(u, w, float(rooms[r][4])), deg_to_rad(yaw(f) + float(o.get("turn", 0.0))), id + "_" + r, SEAT_H.get(prop, .42)])
 	elif prop in ["bed", "bunk"]: l.beds.append([at(u, w, float(rooms[r][4])), deg_to_rad(yaw(f)), id + "_" + r, prop == "bunk"])
+	elif prop == "wardrobe": l.robes.append([at(u, w, float(rooms[r][4])), deg_to_rad(yaw(f)), id + "_" + r])
 	if prop == "mannequin": l.dummies.append([at(u, w, float(rooms[r][4])), deg_to_rad(yaw(f) + float(o.get("turn", 0.0)))])
 	elif prop in ["mirror_tall", "vanity"]: l.glass.append([at(u, w, float(rooms[r][4]) + 1.1), id + "_" + r])
 	l.kit(id + "_" + r).prop(prop, at(u, w, float(rooms[r][4]) + y), yaw(f) + float(o.get("turn", 0.0)), o)

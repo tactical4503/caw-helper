@@ -12,6 +12,7 @@ const EV := {
 	last = {h = [23.5, 24.9], n = "Last call", tip = "The motel payphone rings at half eleven some nights. Gus won't touch it. It's never for him."},
 	door = {h = [27.0, 28.0], n = "The standing door", tip = "There's a door on the burned lot with no house. At three it's a door. The rest of the time it's just rude."}}
 const MARKS_OUT := ["orchard_w", "orchard_e", "orchard_n", "corner_w", "corner_e", "pool", "swing", "picnic2", "laundry", "k_lot", "k_back", "f_yard", "r_yard", "h_yard", "e_yard", "first_step", "grill"]
+var step: Doorstep
 var st: Story; var level: Level; var p: Player; var here := {}; var slots := {}; var ev := ""; var t := 0.0; var escort: NPC; var duel: NPC; var race: NPC; var race_to := ""; var sky_t := 0.0; var mir_t := 0.0; var told := {}; var wet := 0.0; var tv_t := 0.0; var placing: Dyn; var den: Den; var supper: Supper; var crowd: Crowd; var errands: Errands; var happen: Happenings; var _phase := ""
 func s() -> Dictionary: return Game.s
 func mem() -> Dictionary: return Game.s.town
@@ -30,9 +31,9 @@ func close_ev(e: String, how: String) -> void: mem()["ev_" + e] = how; if ev == 
 func setup(story: Story) -> void:
 	st = story; level = st.level; p = st.p; here = {}; slots = {}; ev = ""; escort = null; duel = null; race = null; _phase = level.time
 	if den == null: den = Den.new(); den.town = self; add_child(den)
-	if crowd == null: crowd = Crowd.new(); add_child(crowd); errands = Errands.new(); add_child(errands); happen = Happenings.new(); add_child(happen)
+	if crowd == null: crowd = Crowd.new(); add_child(crowd); errands = Errands.new(); add_child(errands); happen = Happenings.new(); add_child(happen); step = Doorstep.new(); add_child(step)
 	if supper == null: supper = Supper.new(); supper.town = self; add_child(supper)
-	level.doors.k_c3.locked = not Game.flag("den_court"); level.doors.k_c3.key = "motelkey"; level.doors.first.locked = true; _things(); den.setup(); supper.setup(); _open_events(); _people(true); crowd.setup(self); errands.setup(self); happen.setup(self); _windows()
+	level.doors.k_c3.locked = not Game.flag("den_court"); level.doors.k_c3.key = "motelkey"; level.doors.first.locked = true; _things(); den.setup(); supper.setup(); _open_events(); _people(true); crowd.setup(self); errands.setup(self); happen.setup(self); step.setup(self); _windows()
 # ---------------------------------------------------------------- the clock
 func _process(d: float) -> void:
 	if st == null or p == null or not is_instance_valid(p) or get_tree().paused: return
@@ -89,7 +90,7 @@ func _people(now := false) -> void:
 			n.on_talk = func(x: NPC) -> void: chat(x, id)
 			_routine(n, id, L)
 		elif slots.get(id, "") != key: slots[id] = key; n.stand(); n.ri = 0; n.rt = 0; _routine(n, id, L)
-		n.talk_label = Folk.all()[id].n if Game.flag("met_" + id) else ("a child" if n.has_meta("kid") else "a stranger"); var hm := level.home_at(n.global_position); n.model.visible = hm == "" or level.homes[hm].get("on", false)
+		n.talk_label = Folk.all()[id].n if Game.flag("met_" + id) else ("a child" if n.has_meta("kid") else "a stranger"); n.model.visible = level.shown(n.global_position)
 func _gone(id: String) -> void: here[id].queue_free(); here.erase(id); st.npcs.erase(id)
 func _routine(n: NPC, id: String, L: Array) -> void:
 	n.routine = []; var k := 0; for q: Array in L: var r := {p = _stand(id, q), yaw = _face(q[0], id), clip = q[1], dur = 14.0 + float((id.hash() + k * 7) % 12)}; n.routine.append(r); k += 1

@@ -86,7 +86,7 @@ func _sense(d: float) -> void:
 		elif susp > .35 and mind == "routine": set_mind("look"); last_seen = tgt.global_position; bark("notice")
 	else: susp = maxf(susp - d * (.09 if mind != "routine" else .22), 0.0)
 func _sight(t: Node3D, rng: float, cone: float) -> bool:
-	if pl() and pl().laws.pw.blind(self): return false
+	if pl() and (pl().laws.pw.blind(self) or t == pl() and pl().moves.hid.size() > 0): return false
 	var v := t.global_position - global_position; if v.length() > rng or absf(v.y) > 3.2: return false
 	v.y = 0; if v.length() > 1.1 and rad_to_deg(fwd().angle_to(v)) > cone: return false
 	return clear_to(t.chest()) or (t is Player and clear_to(t.eye()))

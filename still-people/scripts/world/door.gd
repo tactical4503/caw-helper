@@ -28,4 +28,4 @@ func _physics_process(d: float) -> void:
 	if absf(ang - target) < .002:
 		if _auto <= 0: set_physics_process(false)
 		return
-	ang = move_toward(ang, target, d * speed); rotation.y = _base() + ang
+	ang = move_toward(ang, target, d * speed); rotation.y = _base() + ang; if own: collision_layer = 0 if absf(ang) > 1.6 else 2 # folded back against the wall, out of the way

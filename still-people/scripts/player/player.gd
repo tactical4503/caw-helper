@@ -2,8 +2,9 @@ class_name Player
 extends Fighter
 ## Third-person controller: camera, movement, stealth, melee, fork, coin and Replay.
 var cam := Camera3D.new(); var pitch := -.12; var side := 1.0; var _side := 1.0; var dist := 2.2; var _dist := 2.2; var crouching := false; var level: Level; var control := true; var lock: Fighter = null; var aim := 0.0; var aiming := false; var lean := 0.0; var buf := ""; var buf_t := 0.0; var chain := 0; var charge := 0.0; var charging := false; var charges := 3; var charge_regen := 0.0; var hold := 0.0; var shake := 0.0; var kick := Vector2.ZERO; var expo := 0.0; var focus: Node = null; var ease_t := 0.0; var used_ease := false; var last_step_r := 0.0; var bot := {}; var _look := Vector2.ZERO; var _rec: Array = []; var _rec_t := 0.0; var echo_cd := 0.0; var echo: Node3D = null; var mant := {}; var _blk := false; var cam_free := false; var sprinting := false; var tint_hurt := 0.0; var still := 0.0; var laws: Laws; var climb: Climb; var dash := {}; var form := {}; var big := 1.0; var pad_t := 0.0; var pad_used := false; var safe_t := 0.0; var safe_at := Vector3.INF; var safe_was := Vector3.INF; var bulk := 0.0
+var moves: Moves; var deaf := 0
 func _init() -> void: super(); collision_mask |= Kit.ROOF; team = "kit"; collision_layer = 4; max_posture = 70; name = "Player"; model.rim = .16
-func _ready() -> void: laws = Laws.new(self); climb = Climb.new(self); add_child(climb); add_child(laws); add_child(cam); cam.top_level = true; cam.fov = 62; cam.near = .06; cam.far = 260; model.footstep.connect(_step); refresh()
+func _ready() -> void: laws = Laws.new(self); climb = Climb.new(self); add_child(climb); moves = Moves.new(self); add_child(moves); add_child(laws); add_child(cam); cam.top_level = true; cam.fov = 62; cam.near = .06; cam.far = 260; model.footstep.connect(_step); refresh()
 func refresh() -> void: max_stam = 100 + 4 * Game.skill("nerve"); stam = minf(stam, max_stam); set_weapon(Game.s.weapon)
 func apply_look() -> void:
 	var r: Dictionary = Game.s.recipe if not Game.s.recipe.is_empty() else Recipe.presets()["Low Star"]
@@ -19,6 +20,7 @@ func place(p: Vector3, y: float) -> void: global_position = p; _peak = -INF; yaw
 func layer() -> bool: return bot.is_empty() and Input.is_action_pressed("pad_powers")
 func pressed(a: String) -> bool:
 	if not bot.is_empty(): return bot.get(a, 0) == 2
+	if Engine.get_physics_frames() < deaf: return false # the press that closed a menu is not also a jump
 	if a.begins_with("pow"): return Input.is_action_just_pressed(a) or (layer() and Input.is_action_just_pressed("pad_" + a))
 	return Input.is_action_just_pressed(a) and not (a in Cfg.SHARED and layer())
 func held(a: String) -> bool:
@@ -43,6 +45,7 @@ func _physics_process(d: float) -> void:
 func _exposure() -> float:
 	var e = LightField.exposure(global_position + Vector3.UP, zone); if crouching: e *= .62
 	if zone == "out" and crouching and level: for h: Array in level.hides: if h[1] == "out" and h[0].distance_to(global_position) < 1.5: e *= .25; break
+	if moves.prone: e *= .55
 	if e < .45 and Game.kept("nightlight"): e *= .65
 	if laws and (laws.shadow_t > 0 or laws.own.unseen() or laws.pw.unseen()): return .03
 	return clampf(e * Kinds.m("expo") + (.18 if sprinting else 0.0), .04, 1)
@@ -55,13 +58,17 @@ func _drive(d: float) -> void:
 		pad_t = 0; pad_used = false
 	pw.drive(d)
 	if state == "climb": climb.tick(d); return
+	if state == "hang": moves.hanging(d); return
+	if state == "hide": moves.hiding(d); return
 	if state == "dash": _dashing(d); return
 	for a in ["light", "jump", "block"]: if pressed(a): buf = a; buf_t = .14
 	buf_t -= d; if buf_t <= 0: buf = ""
 	if pressed("crouch") and not low and not stuck:
-		if sprinting and is_on_floor() and stam > 8: _slide()
+		if moves.prone: pass
+		elif sprinting and is_on_floor() and stam > 8: _slide()
 		elif state != "slide" or st > .25: _crouch(not crouching)
-	if Cfg.v.crouch_hold and not held("crouch") and crouching: _crouch(false)
+	if Cfg.v.crouch_hold and not held("crouch") and crouching and not moves.prone: _crouch(false)
+	moves.tick(d); if state != "move" and state in ["hide", "hang"]: return
 	if pressed("shoulder"): side = -side
 	if pressed("lock"): _toggle_lock()
 	var dpad := Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_UP) or Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_DOWN) # on a pad the same buttons serve the instrument while it is raised
@@ -84,6 +91,7 @@ func _drive(d: float) -> void:
 		"move":
 			if sprinting and crouching: _crouch(false)
 			var sp := 5.7 if sprinting else ((3.0 if Kinds.id() == "doll" else 1.75) if crouching else (1.5 if held("walk") or aiming else 3.5)); if blocking: sp = 1.7
+			if moves.prone: sp = .85 * moves.low()
 			sp *= Kinds.m("speed")
 			target = wish * sp; if sprinting: spend(9 * d * (1.4 if Kinds.id() == "slasher" else 1.0)); _barge(); stam_wait = .35
 			if _blk and not aiming:
@@ -123,13 +131,13 @@ func _drive(d: float) -> void:
 			if st > .12 and is_on_floor(): _landed()
 			elif mant.get("wall", false) and st > .1 and is_on_wall() and climb.can(): climb.start(3.0)
 			elif laws.own.on("light") and Kinds.has("entity") and not laws.own.kicked and pressed("jump") and st > .2: laws.own.kicked = true; velocity.y = 5.0; Fx.burst(get_parent(), global_position, "#c8e8f0", 12)
-			elif buf == "jump" and st > .15 and _ledge(): buf = ""; return
+			elif buf == "jump" and st > .15 and (_ledge() or moves.grab()): buf = ""; return
 		"slide":
 			target = mant.dir * lerpf(7.4, 2.2, clampf(st / .7, 0, 1)); acc = 60; if st > .7 or get_real_velocity().length() < .6 and st > .15: set_state("move"); model.stop()
 		"limp":
 			target = wish * .7 if Kinds.has("marionette") else Vector3.ZERO; if st > .5 and ((mag > .4 and not Kinds.has("marionette")) or pressed("jump") or pressed("light") or pressed("interact")): set_state("move"); model.stop(); buf = ""
 	velocity.x = move_toward(velocity.x, target.x, acc * d); velocity.z = move_toward(velocity.z, target.z, acc * d); gravity(d); _headroom(); move_and_slide(); step_up(target, d); _fall()
-	var hv := Vector2(velocity.x, velocity.z); model.speed = hv.length() if get_real_velocity().length() > .15 else 0.0; model.crouch = 1.0 if crouching else 0.0; var lv := velocity.rotated(Vector3.UP, -facing); model.move = Vector2(lv.x, -lv.z); model.look = Vector2(rad_to_deg(pitch) * (.8 if aiming else .35), clampf(rad_to_deg(wrapf(yaw - facing, -PI, PI)), -60, 60) if not aiming else 0.0)
+	var hv := Vector2(velocity.x, velocity.z); model.speed = hv.length() if get_real_velocity().length() > .15 else 0.0; model.crouch = (.3 if moves.prone else 1.0) if crouching else 0.0; moves.pose(d); var lv := velocity.rotated(Vector3.UP, -facing); model.move = Vector2(lv.x, -lv.z); model.look = Vector2(rad_to_deg(pitch) * (.8 if aiming else .35), clampf(rad_to_deg(wrapf(yaw - facing, -PI, PI)), -60, 60) if not aiming else 0.0)
 	if global_position.y < -12: place(Vector3(global_position.x, .5, -8), yaw)
 func _landed() -> void:
 	var m := mant; set_state("move"); model.stop(); if not m.get("quiet", false): Sfx.play("mantle", global_position, -6); Game.make_noise(global_position, 6.0 if not laws.own.on("light") else 1.5, "step", self)
@@ -152,7 +160,7 @@ func _crouch(on: bool) -> void:
 	crouching = on; resize(); Sfx.play("cloth", chest(), -10)
 ## the space you take up: standing, folded, or whatever a power has made of you
 func resize() -> void:
-	var h: float = form.get("h", .92 if crouching else 1.65); shape.radius = form.get("r", .27); shape.height = maxf(h, shape.radius * 2 + .01); cs.position.y = h / 2 + .015
+	var h: float = form.get("h", .5 if moves and moves.prone else .92 if crouching else 1.65); shape.radius = form.get("r", .25 if moves and moves.prone else .27); shape.height = maxf(h, shape.radius * 2 + .01); cs.position.y = h / 2 + .015
 func _mid() -> float: return float(form.h) * .7 if form.has("h") else 0.0
 func chest() -> Vector3: return global_position + climb.n * .35 if climb.up else (global_position + Vector3.UP * _mid() if form.has("h") else super())
 func eye() -> Vector3: return global_position + climb.n * .5 if climb.up else (global_position + Vector3.UP * (_mid() + .1) if form.has("h") else super())
@@ -160,7 +168,7 @@ func posture_hit(x: float, parry: bool) -> bool: return super(x * (.35 if laws.p
 func test_ceiling() -> bool: return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3(0, .5, 0), global_position + Vector3(0, 1.7, 0), 1)).is_empty()
 func _actions(_d: float) -> void:
 	if (laws.shadow_t > 0 or laws.own.on("vow") or laws.pw.flag("nohit")) and buf != "jump": return
-	if laws.pw.flag("still") or laws.pw.flag("low"): return
+	if laws.pw.flag("still") or laws.pw.flag("low") or moves.prone: return
 	if buf == "light" and stam > 4: chain = 0; _light(); return
 	if pressed("heavy") and stam > 10: set_state("charge"); charge = 0; charging = true; model.play("charge"); blocking = false; return
 	if buf == "jump": buf = ""; if not _try_mantle() and not _leap(): var v := stick(); _dodge(Vector3(v.x, 0, v.y).rotated(Vector3.UP, yaw), v.length())
@@ -282,7 +290,7 @@ func replay() -> bool:
 	echo = Echo.new(); echo.setup(_rec.duplicate(), self); get_parent().add_child(echo); Sfx.play("replay", chest()); return true
 func fork(_t: String, _f: Node) -> void: pass
 # ---- mantle and vault
-func _try_mantle() -> bool: return _ledge() or _try_duck()
+func _try_mantle() -> bool: return _ledge() or _try_duck() or moves.grab()
 func _ledge() -> bool:
 	var sp := get_world_3d().direct_space_state; var o := global_position; var f := fwd(); var hit := {}
 	for h: float in [.4, .8, 1.2]: hit = sp.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3(0, h, 0), o + Vector3(0, h, 0) + f * .95, 1)); if not hit.is_empty(): break
@@ -321,21 +329,22 @@ func _mantling(_d: float) -> void:
 	if u >= 1: set_state("move"); global_position = mant.b
 func _step(k: float) -> void:
 	if level == null or laws.shadow_t > 0 or laws.own.silent() or laws.pw.flag("silent"): return
-	var sf = level.surface_at(global_position); var m: float = {carpet = .45, grass = .55, lino = .85, wood = 1.0, concrete = .9, asphalt = .8, gravel = 1.2}.get(sf, .8); var r = (1.5 if crouching else (3.0 if k < .35 else (6.5 if not sprinting else 11.0))) * m * Kinds.m("noise"); r *= .35 if Kinds.id() == "slasher" and not sprinting else 1.0; if Kinds.id() == "apparition" and crouching: return
+	var sf = level.surface_at(global_position); var m: float = {carpet = .45, grass = .55, lino = .85, wood = 1.0, concrete = .9, asphalt = .8, gravel = 1.2}.get(sf, .8); var r = (1.5 if crouching else (3.0 if k < .35 else (6.5 if not sprinting else 11.0))) * m * Kinds.m("noise") * (.5 if moves.prone else 1.0); r *= .35 if Kinds.id() == "slasher" and not sprinting else 1.0; if Kinds.id() == "apparition" and crouching: return
 	last_step_r = r; Sfx.play("step_" + sf, global_position, lerpf(-22, -5, clampf(r / 9, 0, 1))); Game.make_noise(global_position, r, "step", self)
 ## after a few quiet seconds the look's Personality shows: its idle plays until anything happens
 func _idle(d: float, busy: bool) -> void: still = 0.0 if busy else still + d; model.set_base(CharacterModel.IDLES.get(Game.s.recipe.get("persona", {}).get("nature", "plain"), "") if still > 3.0 else "")
 # ---- camera
 func camera(d: float) -> void:
-	if cam_free: return
+	if cam_free and not moves._own_cam: return
 	if not bot.is_empty(): _look += bot.get("look", Vector2.ZERO) * d
 	var pl := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)); if pl.length() > .15: _look += pl * pl.length() * d * 2.9 * Cfg.v.pad_sens * (1 - .4 * aim)
 	if control or dead: yaw -= _look.x; pitch = clampf(pitch - _look.y * (-1 if Cfg.v.invert_y else 1), -1.15, 1.0)
-	_look = Vector2.ZERO
+	_look = Vector2.ZERO; if moves._own_cam: moves.view(d); return
 	if lock and not dead:
 		var from := cam.global_position if aim > .3 else global_position + Vector3.UP * 1.5
 		var t := lock.chest() - from; yaw = lerp_angle(yaw, atan2(-t.x, -t.z), 1 - exp(-9 * d)); pitch = lerpf(pitch, clampf(atan2(t.y, Vector2(t.x, t.z).length()) - .1 * (1 - aim), -.6, .4), 1 - exp(-6 * d))
 	_side = lerpf(_side, side, 1 - exp(-10 * d)); shake = maxf(shake - d * 3.2, 0); var hgt := (1.0 if crouching else 1.52) * (model.height() / 1.78 if model.bb else 1.0) * (1 + (big - 1) * .7); if form.has("h"): hgt = float(form.h) + .35
+	if moves.prone: hgt = .62
 	if climb.up: hgt = 0.0
 	var a := smoothstep(0, 1, aim); var piv := global_position + Vector3(0, lerpf(hgt, hgt + .04, a), 0) + (climb.n * .75 if climb.up else Vector3.ZERO); var b := Basis.from_euler(Vector3(pitch, yaw, 0)); var sp := get_world_3d().direct_space_state; var inside := zone != "out"
 	var sx := _side * (lerpf(.46, .52, a) + bulk * .55) + lean * .5; var o1 := _cast(sp, piv, piv + b.x * sx, .13); var want := lerpf((1.75 if inside else 2.35) * float(Cfg.v.cam_dist) + bulk * .8, .95 + bulk * .5, a) + (.35 if lock else 0.0) + maxf(big - 1, 0) * 1.5 + (.5 if climb.up else 0.0); var end := _cast(sp, o1, o1 + b.z * want + Vector3(0, .08, 0), .14); var top = level.ceiling(o1) - .16 if level else INF; if end.y > top and o1.y < top: end = o1 + (end - o1) * (top - o1.y) / (end.y - o1.y)

@@ -18,12 +18,13 @@ func build() -> void:
 	if ResourceLoader.exists("res://assets/nav.res"): nav.navigation_mesh = load("res://assets/nav.res")
 ## Draws a building somewhere other than where it was drafted. Its rooms, doors, seats, lamps and named spots all go with it.
 func placed(T: Transform3D, fn: Callable) -> void:
-	var had := marks.duplicate(); var hh := homes.keys(); var n := [seats.size(), beds.size(), hides.size(), sets.size(), glass.size(), dummies.size()]; var yaw := T.basis.get_euler().y; Kit.M = T; fn.call(); Kit.M = Transform3D.IDENTITY
+	var had := marks.duplicate(); var hh := homes.keys(); var n := [seats.size(), beds.size(), hides.size(), sets.size(), glass.size(), dummies.size(), robes.size()]; var yaw := T.basis.get_euler().y; Kit.M = T; fn.call(); Kit.M = Transform3D.IDENTITY
 	for k: String in marks: if not had.has(k): marks[k] = [T * (marks[k][0] as Vector3), marks[k][1], yaw]
-	for i in 6:
-		var A: Array = [seats, beds, hides, sets, glass, dummies][i]; for j in range(n[i], A.size()):
-			A[j][0] = T * (A[j][0] as Vector3); if i in [0, 1, 5]: A[j][1] = float(A[j][1]) + yaw
-	for k: String in homes: if not hh.has(k): homes[k].box = T * (homes[k].box as AABB)
+	for i in 7:
+		var A: Array = [seats, beds, hides, sets, glass, dummies, robes][i]; for j in range(n[i], A.size()):
+			A[j][0] = T * (A[j][0] as Vector3); if i in [0, 1, 5, 6]: A[j][1] = float(A[j][1]) + yaw
+	for k: String in homes: if not hh.has(k):
+		homes[k].box = T * (homes[k].box as AABB); var I: Dictionary = homes[k].get("inner", {}); for z: String in I: I[z] = T * (I[z] as AABB); indoors[z] = I[z]
 ## the plan's transform for a building whose front centre was drafted at fc, facing south (or north)
 func _spot(id: String, fc: Vector3, north := false) -> Transform3D: moved[id] = _where(id, fc, north); return moved[id]
 var aims := {} # which way somebody stands at a spot, measured from the building
@@ -56,6 +57,10 @@ func surface_at(p: Vector3) -> String:
 	var r := room_at(p); if r.size(): return r[7]
 	if p.y > .9: return "wood" if ground_y(p) < .5 else "grass"
 	return {lawn = "grass", soil = "gravel", dirt = "gravel", sidewalk = "asphalt"}.get(Plan.surface(Vector2(p.x, p.z)), Plan.surface(Vector2(p.x, p.z)))
+var indoors := {} # rooms no window looks into: drawn only for somebody already in the building
+func shown(p: Vector3) -> bool: # would a person standing here be drawn
+	var z := zone_at(p); if z == "out": return true
+	var hm := z.get_slice("_", 0); return not homes.has(hm) or (kits[z].mi.visible if indoors.has(z) else homes[hm].get("on", false))
 var _late := false; var _walls: Array = [] # while homes are being drawn, walls wait until every door is known
 func rm(z: String, x0: float, x1: float, z0: float, z1: float, y: float, h: float, s: Dictionary, o: String, foot := "wood") -> Kit:
 	rects.append([z, x0, x1, z0, z1, y, y + h, foot, Kit.M.affine_inverse()]); var k := kit(z); if _late: _walls.append([k, x0, x1, z0, z1, y, h, s, ops[o], Kit.M])
@@ -197,7 +202,7 @@ const TIMES := {
 func drift(t: String) -> void:
 	if t == time: return
 	var old: Texture2D = sky_mat.get_shader_parameter("a"); _slow = true; set_time(t); _slow = false; sky_mat.set_shader_parameter("a", old); sky_mat.set_shader_parameter("k", 0.0); var tw := create_tween(); tw.tween_method(func(x: float) -> void: sky_mat.set_shader_parameter("k", x), 0.0, 1.0, 6.0)
-var _slow := false; var skies := {}; var seats: Array = []; var beds: Array = []
+var _slow := false; var skies := {}; var seats: Array = []; var beds: Array = []; var robes: Array = []
 func set_time(t: String) -> void:
 	time = t; var q: Dictionary = TIMES[t]; LightField.ambient.clear(); LightField.ambient["out"] = c(q.amb).srgb_to_linear(); LightField.default_amb = c(q.inside).srgb_to_linear(); LightField.sun_col = c(q.sun).srgb_to_linear() * 1.1; LightField.sun_dir = (q.dir as Vector3).normalized(); LightField.set_group("street", q.street); LightField.set_group("porch", t != "day"); LightField.set_group("shops", t != "day"); LightField.set_out(t != "day"); var f := c(q.fog).srgb_to_linear(); RenderingServer.global_shader_parameter_set("sp_fog", Vector4(f.r, f.g, f.b, q.far)); var tx: Texture2D = skies[t]; sky_mat.set_shader_parameter("a", tx); sky_mat.set_shader_parameter("b", tx); sky_mat.set_shader_parameter("k", 0.0); _relight()
 func _relight() -> void:
@@ -205,7 +210,7 @@ func _relight() -> void:
 	var now := []
 	for n: String in kits:
 		var h: String = n.get_slice("_", 0)
-		if homes.has(h) and homes[h].kits.has(n) and not homes[h].get("on", false): kits[n].stale = true
+		if homes.has(h) and homes[h].kits.has(n) and (not homes[h].get("on", false) or indoors.has(n) and not kits[n].mi.visible): kits[n].stale = true
 		else: now.append(n)
 	if not _slow: rebake(now); return
 	var p = (Game.player as Player).global_position; for n: String in now: kits[n].stale = true
@@ -241,7 +246,12 @@ func _cull(p: Vector3) -> void:
 	for id: String in homes:
 		var h: Dictionary = homes[id]; var b: AABB = h.box; var d := p.distance_to(p.clamp(b.position, b.end)); var on: bool = d < h.get("far", 15.0); if on == h.get("on") and d > 32: continue
 		for n: String in h.kits:
-			var k: Kit = kits[n]; if d < 32 and k.stale and not _q.has(n): _q.append(n)
+			var k: Kit = kits[n]; if indoors.has(n):
+				var q: AABB = indoors[n]; var v := d < .6 and p.y > q.position.y - 3.2 and p.y < q.end.y + .6 and p.distance_to(p.clamp(q.position, q.end)) < 7.0; if d < 8 and k.stale and not _q.has(n): _q.append(n)
+				if v and k.mi.mesh == null: _settle() if _busy == n else null; k.bake() if k.mi.mesh == null else null; k.commit(); _q.erase(n)
+				if k.mi.visible != v: k.mi.visible = v; for r: Door in doors.values(): if r.zones[-1] == n: r.vis.visible = v or d < .6 and p.distance_to(r.center()) < 14
+				continue
+			if d < 32 and k.stale and not _q.has(n): _q.append(n)
 			if on and k.stale:
 				if _task >= 0 and _busy == n: _settle()
 				if k.mi.mesh == null: var u := Time.get_ticks_usec(); k.bake(); k.commit(); _q.erase(n); Clockwork.add("now_" + n, u) # never built: it needs its floor now
