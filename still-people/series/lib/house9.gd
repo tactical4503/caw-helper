@@ -8,7 +8,8 @@ static func piece(par: Node3D, fn: Callable, sheen := 0.0) -> MeshInstance3D: # 
 	k.commit(); var m := k.mi; k.remove_child(m); k.free(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON; m.material_override = Cine.world_mat(sheen); m.extra_cull_margin = 4; par.add_child(m); return m
 func _wall(k: Kit, ax: String, at: float, lo: float, hi: float, sgn: float, ops: Array, y1 := 2.45) -> void:
 	k.wall(ax, at, at - sgn * .1, lo, hi, 0, y1, sgn, [["paper_fruit", PAPER, 9.0, 1.15]], ops, Callable(), "wood_dark", false)
-func _init() -> void:
+var kit9: Kitchen9; var tv := Node3D.new()
+func _init(full := false) -> void: # full: the kitchen he lives in, not only the slice of it seen from the hall
 	var kd := Kit.Op.new("x", .95, -5.2, 1.0); var td := Kit.Op.new("x", -.95, -5.25, .95); var fd := Kit.Op.new("z", .1, 0.0, .94, 0, 2.08)
 	piece(self, func(k: Kit) -> void:
 		_wall(k, "x", .85, -6.2, 0, -1, [kd]); _wall(k, "x", -.85, -6.2, 0, 1, [td]); _wall(k, "z", -6.2, -.85, .85, 1, []); _wall(k, "z", 0, -.85, .85, -1, [fd])
@@ -46,7 +47,10 @@ func _init() -> void:
 	table.position = Vector3(.60, 0, -.95); add_child(table); piece(table, func(k: Kit) -> void: k.block(Vector3(0, .68, 0), Vector3(.40, .035, .52), "wood", Color("#a06a48"), .8, false); k.block(Vector3(0, .60, 0), Vector3(.36, .12, .46), "wood", Color("#8a5a3c"), .8, false); for x: float in [-.16, .16]: for z: float in [-.21, .21]: k.block(Vector3(x, .28, z), Vector3(.035, .56, .035), "wood", Color("#8a5a3c"), .8, false))
 	tlamp.position = Vector3(.62, .70, -1.05); add_child(tlamp); piece(tlamp, func(k: Kit) -> void: k.prop("table_lamp", Vector3.ZERO, 0, {col = false}))
 	piece(table, func(k: Kit) -> void: k.block(Vector3(-.03, .705, .10), Vector3(.22, .012, .14), "paper", Color("#e8dcc0"), 2, false); k.block(Vector3(.02, .715, .13), Vector3(.20, .01, .12), "white", Color("#c8b890"), 2, false))
-	_kitchen(kd); _tv(td)
+	if full: kit9 = Kitchen9.new(); add_child(kit9); piece(self, func(k: Kit) -> void: k.grid(Vector3(-4, 2.45, -7.2), Vector3(3.05, 0, 0), Vector3(0, 0, 3.8), Vector3.DOWN, "white", Color("#8088a0"), .5, .8); k.block(Vector3(-2.5, 1.3, -7.3), Vector3(3.4, 2.7, .08), "white", Color("#080808"), 1, false))
+	else: _kitchen(kd)
+	_tv(td); add_child(tv); tv.position = Vector3(-3.35, 0, -5.25) if full else Vector3(-2.2, 0, -6.4); tv.rotation.y = -PI / 2 if full else deg_to_rad(215)
+	piece(tv, func(k: Kit) -> void: k.prop("tv_set", Vector3.ZERO, 0, {col = false}))
 	solids = [AABB(Vector3(.85, 0, -4.7), Vector3(.1, 2.5, 4.7)), AABB(Vector3(.85, 0, -6.4), Vector3(.1, 2.5, .7)), AABB(Vector3(.85, 2.05, -5.7), Vector3(.1, .4, 1.0)), AABB(Vector3(-1.0, 0, -4.77), Vector3(.15, 2.5, 4.8)), AABB(Vector3(-1.0, 0, -6.4), Vector3(.15, 2.5, .7)), AABB(Vector3(-1, 0, -6.4), Vector3(2, 2.5, .2)), AABB(Vector3(-1, 2.45, -6.4), Vector3(6, .3, 6.5))]
 	for i in 26: var s := Vector3(.012 + .02 * _r(i), .03 + .14 * _r(i + 40), .01 + .012 * _r(i + 80)) if i < 17 else Vector3.ONE * (.012 + .02 * _r(i)); var n := Node3D.new(); add_child(n); n.visible = false; piece(n, func(k: Kit) -> void: k.block(Vector3.ZERO, s, "wood" if i < 17 else "white", Color("#c89870") if i < 17 else Color("#d8ccb0"), 1, false)); bits.append(n)
 static func _r(i: int) -> float: var g := sin(i * 127.1 + 11.7) * 43758.5; return g - floorf(g)
@@ -57,5 +61,4 @@ func _kitchen(kd: Kit.Op) -> void:
 		k.prop("fridge", Vector3(1.45, 0, -5.85), 180, {col = false}); k.prop("stove", Vector3(2.4, 0, -5.85), 180, {col = false}))
 func _tv(td: Kit.Op) -> void:
 	piece(self, func(k: Kit) -> void:
-		k.wall("x", -.95, -.85, -7.2, -3.4, 0, 2.45, -1, [["paper_blue", Color("#7a8098"), 9.0, .8]], [td], Callable(), "", false); k.grid(Vector3(-4, 0, -7.2), Vector3(3.05, 0, 0), Vector3(0, 0, 3.8), Vector3.UP, "carpet_beige", Color("#707088"), .8, .8); k.grid(Vector3(-4, 2.45, -7.2), Vector3(3.05, 0, 0), Vector3(0, -2.45, 0), Vector3(0, 0, 1), "paper_blue", Color("#7a8098"), .8, .8); k.grid(Vector3(-4, 2.45, -7.2), Vector3(0, 0, 3.8), Vector3(0, -2.45, 0), Vector3(1, 0, 0), "paper_blue", Color("#7a8098"), .8, .8)
-		k.prop("tv_set", Vector3(-2.2, 0, -6.4), 215, {col = false}))
+		k.wall("x", -.95, -.85, -7.2, -3.4, 0, 2.45, -1, [["paper_blue", Color("#7a8098"), 9.0, .8]], [td], Callable(), "", false); k.grid(Vector3(-4, 0, -7.2), Vector3(3.05, 0, 0), Vector3(0, 0, 3.8), Vector3.UP, "carpet_beige", Color("#707088"), .8, .8); k.grid(Vector3(-4, 2.45, -7.2), Vector3(3.05, 0, 0), Vector3(0, -2.45, 0), Vector3(0, 0, 1), "paper_blue", Color("#7a8098"), .8, .8); k.grid(Vector3(-4, 2.45, -7.2), Vector3(0, 0, 3.8), Vector3(0, -2.45, 0), Vector3(1, 0, 0), "paper_blue", Color("#7a8098"), .8, .8))

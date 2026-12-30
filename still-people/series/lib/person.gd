@@ -25,7 +25,7 @@ func build() -> Dictionary:
 		_hands = true; paint(o.get("glove", o.skin)); _hand(s); _hands = false
 		paint(o.pants); pant(s, 0.0, 1.0, .026, .016, 2); pant(s, 1.0, 1.95, .02, .042, 2)
 		var J := joint[FOOT_L if s < 0 else FOOT_R]; var F0 := [FOOT_L if s < 0 else FOOT_R, FOOT_L if s < 0 else FOOT_R, 1.0]; paint(o.shoe); box(Vector3(J.x, .062, -.045), Vector3(.115, .085, .27), F0); paint("#180c10"); box(Vector3(J.x, .012, -.045), Vector3(.12, .024, .28), F0)
-	if o.has("skirt"): loft(_dress(HB), 2.0)
+	if o.has("skirt"): paint(o.skirt); loft(_dress(HB), 2.0)
 	if o.get("belt", false): paint("#1c2830"); loft([torso_ring(.20, .046, 0), torso_ring(.12, .048, .2)], 2.0); paint("#c8984c", .4); box(torso(.16, 0, .056), Vector3(.06, .036, .012), HB)
 	if o.get("buttons", false): paint("#e8e0d0"); for i in 5: box(torso(.86 - .13 * i, 0, .024), Vector3(.009, .009, .006), [CHEST, SPINE, .8 - .15 * i])
 	if o.has("jacket"): _suit()

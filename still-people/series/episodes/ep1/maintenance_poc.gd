@@ -1,4 +1,5 @@
 extends Take
+var full := false; var held := [] # where his wires start, this frame
 ## Episode One, MAINTENANCE, 00:44 to 00:59. One take, first person, 360 frames at 24.
 var H: House9; var S: Street78; var sv := SubViewport.new(); var me: Actor3; var wm: Actor3; var wb: Wireman; var lm: Actor3; var ropes := Wires.new(); var lead := Wires.new(); var glass: MeshInstance3D; var burn: MeshInstance3D
 var kl: SpotLight3D; var kf: OmniLight3D; var ll: OmniLight3D; var tv: OmniLight3D; var tl: OmniLight3D; var arc: OmniLight3D; var fill: OmniLight3D; var palm: OmniLight3D; var swing := Vector2.ZERO; var lit := 0.0
@@ -20,7 +21,7 @@ func build(w: Node) -> void:
 	sv.size = Vector2i(512, 512); sv.own_world_3d = true; sv.positional_shadow_atlas_size = 0; add_child(sv); var se := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color("#f0b878"); e.tonemap_mode = Environment.TONE_MAPPER_AGX; se.environment = e; sv.add_child(se); var n0 := Cine.mats.size(); S = Street78.new(); sv.add_child(S); Cine.ambient(Vector3(.62, .46, .40), Vector3.ZERO, Cine.mats.slice(n0))
 	var sun := DirectionalLight3D.new(); sun.look_at_from_position(Vector3(-12, 9, -7), Vector3.ZERO); sun.light_color = Color("#ffd090"); sun.light_energy = 3.6; sun.shadow_enabled = true; sun.directional_shadow_max_distance = 45; sv.add_child(sun); var sc := Camera3D.new(); sc.position = Vector3(0, 1.6, .1); sc.rotation = Vector3(-.06, PI, 0); sc.fov = 88; sv.add_child(sc); sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	# the house and the people
-	n0 = Cine.mats.size(); H = House9.new(); w.add_child(H); layer(H, 1); me = Actor3.new(Person.new("hollis")); me.headless = true; w.add_child(me); layer(me, 8); wb = Wireman.new(); wm = Actor3.new(wb); w.add_child(wm); layer(wm, 2); lm = Actor3.new(Person.new("capman")); w.add_child(lm); layer(lm, 4, true)
+	n0 = Cine.mats.size(); H = House9.new(full); w.add_child(H); layer(H, 1); me = Actor3.new(Person.new("hollis")); me.headless = true; w.add_child(me); layer(me, 8); wb = Wireman.new(); wm = Actor3.new(wb); w.add_child(wm); layer(wm, 2); lm = Actor3.new(Person.new("capman")); w.add_child(lm); layer(lm, 4, true)
 	w.add_child(ropes); ropes.layers = 2; w.add_child(lead); lead.layers = 1; for h: Array in wb.hair: ropes.add(Vector3(1.62, 2.3, -4.3), h[1], h[2], h[3], 9, .1)
 	for h: Array in wb.trail: ropes.add(Vector3(1.8, 1.6, -4.0), h[2], h[3], h[4], 20)
 	var bx := ropes.add(Vector3(1.8, .7, -4.7), Vector3.DOWN, 2.6, .016, 16); bx.fray = false; ropes.solids = H.solids
@@ -73,6 +74,7 @@ func pose(t: float, d: float, f: int) -> void:
 	var roots := []; for h: Array in wb.hair: roots.append([wm.G[4] * (h[0] as Vector3), wm.G[4].basis * (h[1] as Vector3)])
 	for h: Array in wb.trail: roots.append([wm.G[h[0]] * (h[1] as Vector3), wm.G[h[0]].basis * (h[2] as Vector3)])
 	roots.append([wm.G[10] * wb.box_at, wm.G[10].basis * Vector3(0, -1, 0)]); ropes.balls = Wireman.balls(wm)
+	held = roots
 	if f == 0: for i in 30: ropes.step(roots, d, 3)
 	ropes.step(roots, d, 5)
 	# ---- the room answering him

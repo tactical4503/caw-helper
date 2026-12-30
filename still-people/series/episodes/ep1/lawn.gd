@@ -1,0 +1,62 @@
+extends "res://series/episodes/ep1/maintenance_poc.gd"
+## Episode One, 01:18 to 01:30. One take, 288 frames. Everybody is out.
+var out: Outside9; var folk := {}; var bell: Actor3; var bb: Person; var plate := Node3D.new(); var mouth := MeshInstance3D.new(); var lids := MeshInstance3D.new(); var water := Wires.new(); var hose := Wires.new(); var LIPS: Array; var sun: DirectionalLight3D; var ins: SpotLight3D; var room: OmniLight3D; var win: SpotLight3D; var tvl: OmniLight3D
+const SAY := 6.35; const LAMP := 9.75
+const C4 := [[0, Vector3(9.6, 1.05, 2.4)], [1.2, Vector3(7.7, 1.15, 4.0)], [2.6, Vector3(5.0, 1.15, 5.2)], [3.6, Vector3(3.7, 1.15, 5.3)], [4.6, Vector3(3.2, 1.15, 5.05)], [6.3, Vector3(3.0, 1.15, 4.6)], [7.7, Vector3(2.85, 1.15, 3.9)], [9.4, Vector3(2.86, 1.15, 1.75)], [12, Vector3(2.90, 1.14, 1.35)]]
+const Y4 := [[0, 150.0], [.8, 168.0], [1.7, 200.0], [2.5, 196.0], [3.2, 152.0], [3.9, 112.0], [4.4, 88.0], [5.2, 62.0], [5.9, 45.0], [7.6, 43.0], [8.3, 14.0], [9.2, 4.0], [12, 3.4]]
+const P4 := [[0, 4.0], [.8, 0.0], [3.6, -1.0], [5.2, -5.0], [6.0, -8.0], [7.6, -8.0], [8.4, 2.0], [9.4, 2.0], [12, 2.0]]
+const BELL := [[0, Vector3(-9.5, -.45, 6.6)], [2.4, Vector3(-6.6, -.45, 5.8)], [4.0, Vector3(-3.4, -.45, 4.4)], [5.3, Vector3(-.6, -.45, 2.35)], [5.8, Vector3(-.1, -.45, 1.85)], [12, Vector3(-.1, -.45, 1.85)]]
+const FOLK := {doris = [Vector3(-6.2, -.45, 19.6), -14.0], elbert = [Vector3(7.4, -.45, 19.8), 12.0], jules = [Vector3(14.6, -.45, 8.6), 50.0], dale = [Vector3(1.5, -.45, 17.9), 0.0]}
+func _init() -> void: full = true; frames = 288
+func build(w: Node) -> void:
+	var n0 := Cine.mats.size(); super.build(w); layer(H.kit9, 1); for n: Node3D in [lm, lead, glass, burn, ropes]: n.visible = false
+	ropes.visible = true; for l: Light3D in [kl, kf, ll, tv, tl, arc, fill, palm]: l.light_energy = 0; l.visible = false
+	Cine.ambient(Vector3(.075, .068, .078), Vector3.ZERO, Cine.mats.slice(n0)); var n1 := Cine.mats.size(); out = Outside9.new(); w.add_child(out); layer(out, 64)
+	for id: String in FOLK: var a := Actor3.new(Person.new(id)); w.add_child(a); a.position = FOLK[id][0]; a.rotation.y = deg_to_rad(FOLK[id][1]); layer(a, 64); folk[id] = a
+	bb = Person.new("mavis"); bell = Actor3.new(bb); w.add_child(bell); for q: Array in [[mouth, bb.mouth_mesh], [lids, bb.lid_mesh]]: var m: MeshInstance3D = q[0]; m.mesh = q[1]; m.material_override = bell.mat; bell.add_child(m)
+	layer(bell, 64); w.add_child(plate); Kitchen9.shape(plate, Kitchen9.cyl(.145, .10, .025, 14), Kitchen9.plain("#c89848"), Vector3.ZERO); var foil := Kitchen9.plain("#d8d8d4", .3); foil.metallic = .4; Kitchen9.shape(plate, Kitchen9.ball(.128, .13, 9), foil, Vector3(0, .012, 0)); layer(plate, 64)
+	Cine.ambient(Vector3(.40, .30, .26), Vector3(.12, .12, .15), Cine.mats.slice(n1)); for x: Wires in [hose, water]: var r := Wires.Rope.new(); r.fray = false; r.rad = .016 if x == hose else .022; x.R.append(r); w.add_child(x); x.layers = 64
+	water.mat.set_shader_parameter("col", Color("#d8e4e8")); water.mat.set_shader_parameter("amb", Vector3(.7, .7, .75)); hose.mat.set_shader_parameter("col", Color("#2a7a38"))
+	sun = DirectionalLight3D.new(); w.add_child(sun); sun.look_at_from_position(Vector3(-14, 7.5, 9), Vector3.ZERO); sun.light_color = Color("#ffc070"); sun.light_energy = 3.1; sun.light_cull_mask = 64 | 8; sun.shadow_enabled = true; sun.shadow_caster_mask = 64; sun.directional_shadow_max_distance = 60; sun.shadow_bias = .06; sun.shadow_normal_bias = 1.5
+	cam.far = 400; Kitchen9.yard(w, false); win = Kitchen9.sunlight(w); win.light_cull_mask = 1 | 2; win.shadow_caster_mask = 1 | 2; room = Cine.omni(w, Vector3(3.3, 1.55, -2.5), "#ffe0a8", 0, 6.5); room.light_cull_mask = 1 | 2; room.shadow_caster_mask = 1 | 2; ins = Cine.spot(w, Vector3(1.6, 2.2, -2.2), Vector3(3.0, 1.1, -5.6), "#ffe0a8", 0, 7, 40); ins.light_cull_mask = 1 | 2; ins.shadow_enabled = false; tvl = Cine.omni(w, Vector3(-2.7, 1.2, -2.7), "#6a9cff", 0, 2.6, false); tvl.light_cull_mask = 64
+	LIPS = JSON.parse_string(FileAccess.get_file_as_string("res://series/episodes/ep1/lawn_lips.json")); env.background_mode = Environment.BG_COLOR; H.kit9.coil.visible = false
+func pose(t: float, d: float, f: int) -> void:
+	var c: Vector3 = Cine.key(t, C4); var y: float = Cine.key(t, Y4); var p: float = Cine.key(t, P4); var go := Gait.dist(C4, t); var v := (Cine.key(t + .04, C4) - Cine.key(t - .04, C4) as Vector3); var on := clampf(v.length() / .08 / .8, 0, 1); var br := sin(t * lerpf(6.5, 3.2, Cine.ss(1, 7, t))) * lerpf(.014, .005, Cine.ss(1, 8, t))
+	c += Vector3(Cine.drift(t * .8, 1) * .010, br, 0); c.y -= .022 * (.5 + .5 * cos(go / .5 * TAU)) * on; y += Cine.drift(t * .8, 2) * 1.0; p += Cine.drift(t * .9, 3) * .8; if tall: y += 5.0 * Cine.ss(5.4, 6.0, t) * (1 - Cine.ss(7.7, 8.2, t))
+	cam.position = c; cam.rotation = Vector3(deg_to_rad(p), deg_to_rad(y), deg_to_rad(sin(go / .5 * PI) * .5 * on)); cam.fov = lerpf(66, 78, float(tall)) - (33.0 if not tall else 34.0) * Cine.ss(8.3, 9.9, t) - 24.0 * Cine.ss(5.2, 6.4, t) * (1 - Cine.ss(7.6, 8.3, t)) - 20.0 * Cine.ss(.9, 1.8, t) * (1 - Cine.ss(3.4, 4.2, t))
+	# ---- everyone stands where they were standing, and looks
+	for id: String in folk:
+		var A: Actor3 = folk[id]; var at := c - A.position; var hy := wrapf(atan2(-at.x, -at.z) - A.rotation.y, -PI, PI); var s := id.hash() % 7; hy = clampf(hy, -1.2, 1.2); if id == "dale": hy *= Cine.ss(1.5, 2.2, t)
+		var P := {hips = A.J[0] + Vector3(.006 * sin(t * .9 + s), -.012, 0), chest = Vector3(2 + sin(t * 1.5 + s) * .6, rad_to_deg(hy) * .22, 0), neck = Vector3(0, rad_to_deg(hy) * .18, 0), head = Vector3(1, rad_to_deg(hy) * .6, 0)}
+		var J := A.J; for q: Array in [["hand_l", -1], ["hand_r", 1]]: P[q[0]] = {p = Vector3(q[1] * .27, .86, -.04), f = Vector3(0, -1, -.12), n = Vector3(-q[1], 0, 0), fist = "relax"}
+		if id == "dale": P.hand_r = {p = Vector3(.12, .98, -.24), f = Vector3(-.2, -.1, -1), n = Vector3(-1, 0, 0), fist = "grip"}; P.hand_l = {p = Vector3(-.28, .84, -.05), f = Vector3(0, -.8, -1), n = Vector3(1, 0, 0), fist = "grip"}
+		if id == "doris": P.hand_l = {p = Vector3(-.12, .98, -.24), f = Vector3(1, .1, -.1), n = Vector3(0, .1, 1), fist = "hold"}; P.hand_r = {p = Vector3(.12, .97, -.26), f = Vector3(-1, .1, -.1), n = Vector3(0, .1, 1), fist = "hold"}
+		A.pose(P)
+	var W := PackedVector3Array(); var Q := PackedVector3Array(); var g: Vector3 = FOLK.dale[0]; var nz := Vector3(-.10, .95, -.40); for i in 14: var u := i / 13.0; W.append(g + nz + Vector3(-.2 * u + .02 * sin(t * 9 + i), .55 * u - 1.5 * u * u, -1.5 * u))
+	for i in 18: var u := i / 17.0; Q.append(g + nz.lerp(Vector3(1.9, .03, 1.6), u) + Vector3(.25 * sin(u * 7), -sin(u * PI) * .42, 0))
+	water.R[0].p = W; hose.R[0].p = Q
+	# ---- Mrs. Bell
+	var bp: Vector3 = Cine.key(t, BELL); var bn: Vector3 = Cine.key(t + .1, BELL); var dv := bn - (Cine.key(t - .1, BELL) as Vector3); var by := atan2(-dv.x, -dv.z) if dv.length() > .03 else 0.0; by = lerp_angle(by, 0.0, Cine.ss(5.1, 5.8, t)); var bon := 1 - Cine.ss(5.3, 5.85, t); var B := Gait.walk(bell, bp, by, Gait.dist(BELL, t), .54, bon); var bb3 := Basis(Vector3.UP, by); var low := Cine.ss(5.55, 6.35, t) * (1 - Cine.ss(9.6, 10.6, t))
+	B.hips += Vector3(0, -.20 * low, 0) + bb3 * Vector3(0, 0, .14 * low); B.spine += Vector3(30, 0, 0) * low; B.chest += Vector3(16, 0, 0) * low; B.head = Vector3(4 + 8 * low, 0, 0)
+	var carry := bp + bb3 * Vector3(0, 1.03 + .008 * sin(t * 9) * bon, -.36); var set2 := Vector3(-.1, .035, 1.0); plate.position = carry.lerp(set2, Cine.ss(5.6, 6.3, t)); var hold := 1 - Cine.ss(6.75, 7.2, t); for s: int in [-1, 1]: var h := {p = plate.position + bb3 * Vector3(s * .15, -.005, .10), f = bb3 * Vector3(-s * .35, 0, -1), n = Vector3(0, 1, 0), fist = "hold"}; var r := {p = bp + bb3 * Vector3(s * .16, .80 - .05 * low, -.26), f = bb3 * Vector3(-s * .5, -.8, -.4), n = bb3 * Vector3(-s, 0, .3), fist = "relax"}; B["hand_r" if s > 0 else "hand_l"] = mixh(r, h, hold)
+	bell.pose(B); var hm := bell.G[4] * Transform3D(Basis.IDENTITY, bb.head_c - bell.J[4]); var li := int(round((t - SAY) * fps)); var o: float = LIPS[li] if li >= 0 and li < LIPS.size() else 0.0; mouth.visible = o > .06; mouth.transform = hm * Transform3D(Basis.IDENTITY.scaled(Vector3(1 - .2 * o, maxf(o * 1.1, .001), 1)), bb.face_at(0, -.072, .010)); lids.transform = hm; lids.visible = low > .5
+	# ---- his kitchen
+	_repair(t, d, f)
+	var L := Cine.ss(LAMP, LAMP + .5, t); win.light_energy = 17; room.light_energy = .16 * Cine.ss(7.8, 9.0, t) + .8 * L; ins.light_energy = .3 * Cine.ss(7.8, 9.0, t) + 1.3 * L; H.kit9.bulb.albedo_color = Color("#3a3024").lerp(Color("#fff0c8"), L); tvl.light_energy = (2.4 + .9 * Cine.drift(t * 3, 3)) * Cine.ss(10.35, 10.6, t)
+	_mine(t, c, y, go, on); mat.set_shader_parameter("black", 1.0 if t > 11.8 else 0.0); mat.set_shader_parameter("gain", 1.15 + 2.4 * pow(1 - Cine.ss(0, .9, t), 2.0))
+func _repair(t: float, d: float, f: int) -> void: # he puts it back the way it was
+	var hip := Vector3(2.06, 0, -4.80); var hb := Basis(Vector3.UP, deg_to_rad(-14)); var lean: float = Cine.key(t, [[0, 34.0], [8.6, 34.0], [9.3, 42.0], [11.0, 40.0], [12, 26.0]]); var k9: Kitchen9 = H.kit9; var up := Cine.ss(8.9, 9.7, t); var T := k9.toaster.global_transform; k9.letter.rotation = Vector3(-1.5, .4, 0).lerp(Vector3(-.16, 0, .03 - .10 * (1 - Cine.ss(10.2, 10.6, t))), up); k9.letter.position = Vector3(.02, .20, .02).lerp(Vector3(-.01, .315, -.02), up)
+	var tip := k9.letter.global_transform * Vector3(-.09, .10, 0); var P := {hips = hip + Vector3(0, wm.J[0].y - .10, 0) + hb * Vector3(.01 * sin(t * 1.2), 0, 0), hb = hb * Actor3.eul(Vector3(-lean * .3, 0, 0)), spine = Vector3(lean * .45, 0, 0), chest = Vector3(lean * .45, 0, 0), neck = Vector3(lean * .35, 0, 0), foot_l = {p = hip + hb * Vector3(-.30, wm.J[13].y, .05), b = hb}, foot_r = {p = hip + hb * Vector3(.30, wm.J[13].y, .16), b = hb}}
+	P.head_b = Basis(Vector3.UP, deg_to_rad(-20)) * Basis(Vector3.RIGHT, -.55) * Basis(Vector3.BACK, deg_to_rad(-16.0 * Cine.ss(9.8, 10.6, t))); var rest := {p = hip + hb * Vector3(.62, .95, -.42), f = hb * Vector3(-.1, -.7, -.7), n = hb * Vector3(-1, 0, 0), pole = hb * Vector3(1, -.2, .4), fist = "hold"}
+	P.hand_r = seq(t, [[0, 0, rest], [8.0, 8.8, {p = tip + Vector3(-.13, .05, .13), f = Vector3(.6, -.2, -.8), n = Vector3(.3, -.9, 0), pole = Vector3(.2, -1, .3), fist = "pinch"}], [10.9, 11.5, rest]]); P.hand_l = seq(t, [[0, 0, {p = Vector3(2.42, 1.05, -5.40), f = Vector3(.2, -.2, -1), n = Vector3(0, -1, 0), pole = Vector3(-1, .2, .3), fist = "open"}], [9.9, 10.4, {p = Vector3(2.78, 1.08, -5.46), f = Vector3(.3, -.5, -1), n = Vector3(0, -1, 0), pole = Vector3(-1, .2, .3), fist = "pinch"}], [10.9, 11.4, {p = Vector3(2.42, 1.05, -5.30), f = Vector3(.2, -.2, -1), n = Vector3(0, -1, 0), pole = Vector3(-1, .2, .3), fist = "open"}]])
+	k9.coil.visible = t > 10.4; wm.pose(P); wm.pose(P); var roots := []; for h: Array in wb.hair: roots.append([wm.G[4] * (h[0] as Vector3), wm.G[4].basis * (h[1] as Vector3)])
+	for h: Array in wb.trail: roots.append([wm.G[h[0]] * (h[1] as Vector3), wm.G[h[0]].basis * (h[2] as Vector3)])
+	roots.append([wm.G[7] * wb.box_at, wm.G[7].basis * Vector3(0, -1, 0)]); ropes.balls = Wireman.balls(wm); if f == 0: ropes.hang(roots, Vector3(0, 0, 1)); for i in 30: ropes.step(roots, d, 3)
+	ropes.step(roots, d, 5)
+func _mine(t: float, c: Vector3, y: float, go: float, on: float) -> void:
+	var b := Basis(Vector3.UP, deg_to_rad(y)); var el := me.bb.head_c + Vector3(0, .02, -.02) - me.J[0]; var hp := c - b * el + b * Vector3(0, 0, .05); var g := Vector3(hp.x, -.45, hp.z)
+	var C := func(v: Vector3) -> Vector3: return cam.transform * v
+	var D := func(v: Vector3) -> Vector3: return cam.basis * v
+	var k := .66 if tall else 1.0; var low := Cine.ss(7.4, 8.6, t); me.pose({hips = hp, hb = b, hand_r = {p = C.call(Vector3(.13 * k, -.275 - .14 * low, -.30)) + Vector3(0, .012 * sin(go / .5 * TAU) * on, 0) + Vector3(sin(t * 43), sin(t * 51), sin(t * 37)) * .003, f = D.call(Vector3(-.45, .9, -.1)), n = D.call(Vector3(-.4, .1, 1)), fist = Actor3.fist("claw", "hold", .7, 2, t)}, hand_l = {p = g + b * Vector3(-.27, .92, -.06 + sin(go / .5 * PI) * .12 * on), f = b * Vector3(0, -1, -.2), n = b * Vector3(1, 0, 0), fist = "relax"}, foot_l = Gait.foot(g, b, -1, me.J[13].y, go, .5, .10, on), foot_r = Gait.foot(g, b, 1, me.J[13].y, go, .5, .10, on)})
+func detail(_t: float) -> void: ropes.draw(); water.draw(); hose.draw()
+func heard() -> Vector3: return bell.G[4].origin

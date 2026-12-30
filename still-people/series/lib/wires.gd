@@ -10,6 +10,11 @@ func add(start: Vector3, d: Vector3, length: float, rad: float, n: int, stiff :=
 	for i in n: var u := i * r.seg; r.p.append(Vector3(start.x + d.x * minf(u, .15), maxf(start.y + d.y * minf(u, .1) - maxf(u - .1, 0), floor_y + rad) , start.z + d.z * minf(u, .15) + maxf(u - .1 - start.y + floor_y, 0) * .5 + i * .004 * sin(i + R.size())))
 	r.q = r.p.duplicate(); R.append(r); return r
 ## roots: one world position and direction per rope (or null to leave the end free)
+func hang(roots: Array, back := Vector3(0, 0, -1)) -> void: # start again from where the roots are now; what reaches the floor trails behind him
+	for i in R.size():
+		var r := R[i]; var a: Vector3 = roots[i][0]; var d: Vector3 = roots[i][1]; for j in r.p.size():
+			var u := j * r.seg; var o := a + d * minf(u, .12); var fall := maxf(u - .12, 0); var y := maxf(o.y - fall, floor_y + r.rad); r.p[j] = Vector3(o.x, y, o.z) + back * (fall - (o.y - y)) + Vector3(.012 * sin(j * 1.3 + i), 0, .012 * cos(j * 1.1 + i))
+		r.q = r.p.duplicate()
 func step(roots: Array, dt: float, sub := 6) -> void:
 	var h := dt / sub; var old := []; for r in R: old.append(r.p[0])
 	for s in sub:

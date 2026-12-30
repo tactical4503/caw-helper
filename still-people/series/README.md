@@ -17,9 +17,13 @@ An animated series set in the game's world. It reads the game's own kit, skeleto
 | `lib/actor3.gd` | Poses a game skeleton from hand, foot and head targets |
 | `lib/wires.gd` | Cables with weight |
 | `lib/person.gd`, `lib/wireman.gd` | The cast |
-| `lib/house9.gd`, `lib/street78.gd`, `lib/newsroom.gd` | The sets |
-| `episodes/ep1/maintenance_poc` | Episode One, 15 seconds, one take |
-| `episodes/wts/ep1_notice` | The Weller Report, 12 seconds |
+| `lib/gait.gd` | Walking with planted feet |
+| `lib/house9.gd`, `lib/kitchen9.gd`, `lib/cellar9.gd`, `lib/outside9.gd`, `lib/street78.gd`, `lib/newsroom.gd` | The sets |
+| `episodes/ep1/kitchen` | Episode One, 0:12 to 0:44, 768 frames |
+| `episodes/ep1/maintenance_poc` | 0:44 to 0:59, 360 frames |
+| `episodes/ep1/escape` | 0:59 to 1:18, 456 frames |
+| `episodes/ep1/lawn` | 1:18 to 1:30, 288 frames |
+| `episodes/wts/ep1_notice` | The Weller Report, 0:00 to 0:12, 288 frames |
 | `shots/sheet` | Character sheets |
 
 ## Rendering
@@ -27,8 +31,11 @@ An animated series set in the game's world. It reads the game's own kit, skeleto
 ```
 series/tools/render.sh res://series/episodes/ep1/maintenance_poc.tscn out/ep1_43 43 4
 N=288 series/tools/render.sh res://series/episodes/wts/ep1_notice.tscn out/wts_43 43 2
-python3 series/tools/master.py out/ep1_43 mix.wav series/episodes/ep1/captions_poc.json out/EP1 15
+python3 series/tools/join.py out/EP1_43 out/wts_43:288 out/kitchen_43:768 out/ep1_43:360 out/escape_43:456 out/lawn_43:288
+python3 series/tools/master.py out/EP1_43 mix.wav series/episodes/ep1/captions.json out/EP1 90
 ```
+
+`tools/look.sh` draws every nth frame of a shot, four jobs at once, for a contact sheet.
 
 `43` or `916` picks the picture. Run it again to resume. `render.ps1` is the Windows version and has not been run on Windows. Four software-rendered jobs on four cores took 75 seconds for 360 frames, with no graphics card.
 
@@ -36,4 +43,4 @@ Passing `360 359` as the first and last frame to the Episode One scene draws not
 
 ## Not done
 
-Everything after these two pieces waits for review.
+Episodes after the first wait for review.
