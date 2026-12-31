@@ -29,7 +29,8 @@ An animated series. Its story is separate from the game's. It borrows the game's
 | `episodes/ep1/lawn` | 1:18 to 1:30, 288 frames |
 | `episodes/wts/ep1_notice` | The Weller Report, 0:00 to 0:12, 288 frames |
 | `shots/sheet` | Character sheets |
-| `lib/guard.gd`, `shots/guard` | Design study of a new character. Not approved |
+| `lib/guard.gd`, `shots/guard` | The crossing guard, approved, and his study sheet |
+| `lib/avenue9.gd`, `shots/freeze` | A rough street and a timing test. Not final |
 
 ## Rendering
 

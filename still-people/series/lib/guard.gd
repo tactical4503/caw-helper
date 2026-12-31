@@ -1,6 +1,6 @@
 class_name Guard
 extends Person
-## The crossing guard. Slight, neat and seventy, with hands the size of trays. Design study, not approved.
+## The crossing guard. Slight, neat and seventy, with hands the size of trays. Approved design.
 const LOOK := {skin = "#e2a68c", hair = "#e6e2d8", shirt = "#f0eade", pants = "#6e6a68", shoe = "#17110f", glove = "#d6d0c0", cuff = "#8fc4a8"}
 const COAT := "#8cc8ab"; const SASH := "#e8701c"
 func _init() -> void:
@@ -25,11 +25,11 @@ func build() -> Dictionary:
 	var yl := ty(.17); for i in 4: var y0 := lerpf(yl, knee - .09, i / 4.0); var y1 := lerpf(yl, knee - .09, (i + 1) / 4.0); face4([fr.call(y0, .024, .012), fr.call(y0, .036, .012), fr.call(y1, .036, .010), fr.call(y1, .024, .010)], Vector3(0, 0, -1), HB)
 	paint("#f0ead8", .5); for i in 4: lump(torso(.86 - i * .17, 0, .042), Vector3(.0125, .0125, .007), Basis.IDENTITY, C if i < 2 else [SPINE, HIPS, .6], 7, 3)
 	for i in 2: lump(fr.call(lerpf(yl, knee, .18 + i * .30), 0, .008), Vector3(.0125, .0125, .007), Basis.IDENTITY, HB, 7, 3)
-	paint("#7dbb9d", .35) # collar
-	for s: int in [-1, 1]: var a := torso(1.0, s * .15, .030); var b2 := torso(.97, s * 1.5, .050); var c := torso(.87, s * .85, .062); var d := torso(.88, s * .22, .054); face4([a, b2, c, d], Vector3(s * .3, .4, -1).normalized(), C)
+	paint("#74b395", .35); loft([torso_ring(1.0, .020, 0), torso_ring(.975, .046, .1), torso_ring(.915, .062, .2), torso_ring(.905, .046, .25)], 1.5) # a flat round collar, the same all the way round
+	paint("#4f8a72"); face4([torso(.995, -.10, .050), torso(.995, .10, .050), torso(.905, .02, .068), torso(.905, -.02, .068)], Vector3(0, .3, -1).normalized(), C)
 	for s: int in [-1, 1]: face4([fr.call(yl - .12, s * .09, .012), fr.call(yl - .12, s * .16, .012), fr.call(yl - .15, s * .165, .012), fr.call(yl - .15, s * .09, .012)], Vector3(s * .3, 0, -1).normalized(), HB)
 	# sash and belt
-	paint(SASH, .15); var P := range(11).map(func(i: int) -> Array: var u := i / 10.0; return [lerpf(.97, .22, u), lerpf(-.95, .95, u)])
+	paint(SASH, .15); var P := range(11).map(func(i: int) -> Array: var u := i / 10.0; return [lerpf(.90, .22, u), lerpf(-.95, .95, u)])
 	for i in 10:
 		var a: Array = P[i]; var b2: Array = P[i + 1]; var w := C if i < 5 else [SPINE, HIPS, .6]; face4([torso(a[0] + .035, a[1], .052), torso(a[0] - .045, a[1] - .05, .052), torso(b2[0] - .045, b2[1] - .05, .056), torso(b2[0] + .035, b2[1], .056)], Vector3(a[1] * .5, .1, -1).normalized(), w)
 		face4([torso(a[0] + .035, PI - a[1], .052), torso(a[0] - .045, PI - a[1], .052), torso(b2[0] - .045, PI - b2[1], .056), torso(b2[0] + .035, PI - b2[1], .056)], Vector3(a[1] * .5, .1, 1).normalized(), w)

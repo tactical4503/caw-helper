@@ -27,6 +27,6 @@ func _ready() -> void:
 					X.draw()
 			c.position = Vector3(.15, 1.25, 8.6); c.fov = 20; c.look_at(Vector3(.15, 1.2, 0))
 		if mode == "shape": Cine.ambient(Vector3.ZERO); var k := DirectionalLight3D.new(); w.add_child(k); k.rotation_degrees.x = -90; k.light_cull_mask = 2; fl.layers = 2; fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		else: Cine.ambient(Vector3(.42, .40, .42)); Cine.spot(w, Vector3(-3, 4.5, 6), Vector3(0, 1, 0), "#fff0d8", 9, 18, 42); Cine.omni(w, Vector3(4, 2, 5), "#c0d0ff", 2.0, 12, false)
+		else: Cine.ambient(Vector3(.42, .40, .42)); var k2 := Cine.spot(w, Vector3(-3, 4.5, 6), Vector3(0, 1, 0), "#fff0d8", 9, 18, 26); k2.shadow_bias = .25; k2.shadow_normal_bias = 5.0; Cine.omni(w, Vector3(4, 2, 5), "#c0d0ff", 2.0, 12, false)
 	for i in 4: await get_tree().process_frame
 	await RenderingServer.frame_post_draw; S.get_texture().get_image().save_png(a[0]); print("saved"); get_tree().quit()
