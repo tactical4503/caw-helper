@@ -31,6 +31,7 @@ An animated series. Its story is separate from the game's. It borrows the game's
 | `shots/sheet` | Character sheets |
 | `lib/guard.gd`, `shots/guard` | The crossing guard, approved, and his study sheet |
 | `lib/avenue9.gd`, `shots/freeze` | A rough street and a timing test. Not final |
+| `lib/guard2.gd`, `shots/guard2`, `shots/freeze2` | A second study of the guard and a restaged street. A proposal; the first is unchanged |
 
 ## Rendering
 
