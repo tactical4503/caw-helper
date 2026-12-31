@@ -4,7 +4,7 @@ extends Job
 var twin: NPC; var seen := false
 const NEED := 4
 func _init() -> void: id = "file"
-func data() -> Dictionary: return {n = "Held For", by = "A personal matter.", order = "", lead = "The hatch in the yard behind Weller Television goes back down to the prison. They photographed you there, and it came out blank.",
+func data() -> Dictionary: return {place = "Weller County Correctional", me = true, n = "Held For", by = "A personal matter.", order = "", lead = "The hatch in the yard behind Weller Television goes back down to the prison. They photographed you there, and it came out blank.",
 	about = "Weller held you in a cell that was not there the day before, under a name that fits you like a borrowed coat. You were a person before that. Somebody will have written it down.",
 	ends = {taken = "You took your file out of the drawer. It has your name on it, and it is yours.", blank = "You left the photograph blank. There is a file on you at Weller, and there is nobody in it.", one = "There were two of you in the room. You are the one who walked out."}}
 func bg() -> String: return Past.id()

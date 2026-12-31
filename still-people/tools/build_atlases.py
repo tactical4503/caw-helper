@@ -150,6 +150,26 @@ def icons3():
     for i in range(12):
         x, y = i % 4, i // 3 * 0 + i // 4; q = im.crop((round(x * c + 6), round(y * r + 6), round((x + 1) * c - 6), round((y + 1) * r - 6))); a = np.asarray(q).copy(); a[..., 3] = np.where(a[..., 3] > 243, 255, 0); q = Image.fromarray(a); q = q.crop(Image.fromarray(np.asarray(Image.fromarray(a[..., 3]).resize((q.width // 4, q.height // 4), Image.BOX)) // 200 * 255).resize(q.size).getbbox()); n = max(q.size); sq = Image.new('RGBA', (n, n)); sq.paste(q, ((n - q.width) // 2, (n - q.height) // 2)); f = np.asarray(sq).astype(float); m = f[..., 3:] / 255; s = np.asarray(Image.fromarray(np.dstack([f[..., :3] * m, f[..., 3]]).astype(np.uint8)).resize((60, 60), Image.BOX)).astype(float); al = s[..., 3:] / 255; s[..., :3] = np.where(al > .01, s[..., :3] / np.maximum(al, .01), 0); s[..., 3] = np.where(s[..., 3] > 110, 255, 0); out.paste(Image.fromarray(np.clip(s, 0, 255).astype(np.uint8)), ((len(had) + i) * 64 + 2, 2))
     out.save(f'{OUT}/icons.png', optimize=True); json.dump(had + names, open(f'{OUT}/icons.json', 'w'))
+def world5(): # 0.5.1: signs of life. Shelves, October, the studio, a cell somebody lived in
+    cut = dict(oct_pumpkin=lambda a: (a[..., 0] > a[..., 2] + 34) & (a[..., 0] > 92), oct_ghost=lambda a: a.mean(2) > 112, oct_bones=lambda a: a.mean(2) > 84, street_mailbox=lambda a: a.max(2) > 62)
+    for s, names in {'hf_dress1': 'cell_notes cell_scratch stu_floor stu_foam stu_monitors stu_mirror stu_console low_drawers shelf_trophies shelf_records shelf_sewing shelf_radio wall_fishing shelf_medicine shelf_toys shelf_faith',
+                     'hf_dress2': 'oct_pumpkin oct_bats oct_ghost oct_bones home_calendar home_corkboard home_drawing home_plans ad_coffee ad_bowling ad_tv ad_harvest street_cat street_timetable street_mailbox street_lid'}.items():
+        for n, im in zip(names.split(), cells(s, inset=.014)):
+            a = np.asarray(im)[..., :3].astype(int); m = np.full((N, N), 255, np.uint8)
+            if n in cut:
+                k = cut[n](a); k[:3] = k[-3:] = False; k[:, :3] = k[:, -3:] = False; m = np.where(k, 255, 0).astype(np.uint8); hole = np.zeros((N, N), bool); q = deque([(0, 0)]); hole[0, 0] = True  # only what the edge can reach is cut away
+                while q:
+                    y, x = q.popleft()
+                    for j, i in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                        if 0 <= j < N and 0 <= i < N and not hole[j, i] and not k[j, i]: hole[j, i] = True; q.append((j, i))
+                m = np.where(hole, 0, 255).astype(np.uint8)
+            if n in ('stu_foam', 'low_drawers'): a = seamless(a)
+            W[n] = np.dstack([np.clip(np.round(a / 6) * 6, 0, 255).astype(np.uint8), m])
+def stamped(s):
+    """the same painting pressed in ivory ink on charcoal: a picture has to read at forty pixels, over any room"""
+    a = s[..., :3].astype(float) / 255; l = a @ np.array([.35, .5, .15]); lo, hi = np.percentile(l, 35), np.percentile(l, 97); t = np.clip((l - lo) / (hi - lo + 1e-6), 0, 1) ** .8; t = t * t * (3 - 2 * t)
+    o = (np.array([24, 24, 25]) + (np.array([240, 228, 200]) - np.array([24, 24, 25])) * t[..., None]) / 255 * .72 + np.clip(a * 1.8 * t[..., None], 0, 1) * .28
+    return np.dstack([(np.clip(o, 0, 1) * 255).astype(np.uint8), s[..., 3]])
 CARDS = [('hf_powers', 6, """law_wind law_mark law_light law_kneel law_wound law_applause law_thin law_snare law_look law_airwave law_nap law_passenger law_vow law_limp law_fetch law_borrow law_call law_hush
     kind_human kind_killer kind_alien kind_deity kind_mechanical kind_entertainer kind_phantom kind_hunter kind_witness kind_broadcast kind_dreamer kind_host kind_saint kind_doll kind_collector kind_nobody fitting tape2"""),
   ('hf_cards1', 6, """ab_sand ab_talk ab_brick ab_run ab_lid ab_home ab_throw ab_ankle ab_tracks ab_behind ab_stride ab_floor ab_reel ab_hand ab_pose ab_tea ab_headturn ab_thread
@@ -170,7 +190,7 @@ def cards():
             if n == '-': continue
             s = np.asarray(im.resize((94, 94), Image.LANCZOS)).copy(); s[..., 3] = 255
             for y, x in ((0, 0), (0, 1), (1, 0)): s[[y, -1 - y], x, 3] = 0; s[[y, -1 - y], -1 - x, 3] = 0
-            names.append(n); ims.append(s)
+            names.append(n); ims.append(stamped(s) if n.split('_')[0] != 'mat' else s)
     out = Image.new('RGBA', (96 * 16, 96 * -(-len(ims) // 16)))
     for i, s in enumerate(ims): out.paste(Image.fromarray(s), (i % 16 * 96 + 1, i // 16 * 96 + 1))
     out.save(f'{OUT}/cards.png', optimize=True); json.dump(names, open(f'{OUT}/cards.json', 'w')); print('cards', len(names))
@@ -183,6 +203,9 @@ def interface():
         for x in xs: a, b, c, w = int(y0 * k) - 3, int(y1 * k) + 4, int(x * k), 6; im[a:b, c - w:c + w] = im[a:b, c + w:c + 3 * w]
     for y in (107, 144, 190, 737, 788): c, w = int(y * k), 6; im[c - w:c + w, int(108 * k) + 1:int(726 * k)] = im[c + w:c + 3 * w, int(108 * k) + 1:int(726 * k)]
     Image.fromarray(im).resize((im.shape[1] * 3 // 4, im.shape[0] * 3 // 4), Image.LANCZOS).save(f'{OUT}/ui_form.webp', quality=92)
+    f = sheet('hf_ui_folder').convert('RGB'); f.crop((36, 14, 1564, 886)).resize((1360, 776), Image.LANCZOS).save(f'{OUT}/ui_folder.webp', quality=90); sheet('hf_ui_record').convert('RGB').resize((600, 800), Image.LANCZOS).save(f'{OUT}/ui_record.webp', quality=90)
+    d = np.asarray(sheet('hf_ui_desk').convert('RGB').resize((1280, 720), Image.LANCZOS), float); g = d.mean(2, keepdims=True); Image.fromarray(np.clip(np.where(d[..., 2:] > d[..., :1], g * np.array([.98, 1.0, 1.02]) + 5, d), 0, 255).astype(np.uint8)).save(f'{OUT}/ui_desk.webp', quality=90)
+    r = np.random.default_rng(1998); q = np.asarray(Image.fromarray((r.random((90, 160)) * 255).astype(np.uint8)).resize((1280, 720), Image.BICUBIC), float) / 255 - .5; h = r.random((720, 1280)) - .5; b = np.array([24, 24, 25]) + (q * 5 + h * 3)[..., None]; Image.fromarray(np.clip(b, 0, 255).astype(np.uint8)).save(f'{OUT}/ui_board.webp', quality=88)
 def skies():
     for n in ('dusk', 'night', 'dawn', 'day'):
         im = sheet(f'hf_sky_{n}').convert('RGB').resize((1024, 384), Image.BOX); a = np.asarray(im, float); w = np.linspace(0, 1, 96)[None, :, None]; body = a[:, :928].copy(); body[:, :96] = a[:, :96] * w + a[:, 928:] * (1 - w); Image.fromarray(body.astype(np.uint8)).resize((1024, 384), Image.BOX).save(f'{OUT}/sky_{n}.png', optimize=True)
@@ -193,4 +216,4 @@ def save(kind, d):
 if __name__ == '__main__':
     import sys
     if len(sys.argv) > 1: [globals()[k]() for k in sys.argv[1:]]; sys.exit()
-    world(); world2(); world3(); world4(); actor(); actor2(); actor3(); save('world', W); save('actor', A); icons(); icons2(); icons3(); cards(); interface(); skies()
+    world(); world2(); world3(); world4(); world5(); actor(); actor2(); actor3(); save('world', W); save('actor', A); icons(); icons2(); icons3(); cards(); interface(); skies()

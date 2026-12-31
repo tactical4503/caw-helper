@@ -31,6 +31,6 @@ func finish() -> void:
 	ok(Sfx.missing.is_empty(), "no missing sounds %s" % [Sfx.missing.keys()]); print("DONE %d checks, %d failed" % [n, fails]); get_tree().quit(1 if fails else 0)
 ## a new file, straight to the fitting booth (the first night has its own test: prison)
 func to_booth(n: int) -> void:
-	Cfg.v.seen_weller = true; await press("File %d" % n); await secs(.4); await shot("02_again"); await press("Start in Carbon Hill, that morning");
+	Cfg.v.seen_weller = true; await press("File %d" % n); await secs(.4); await shot("02_again"); await press("Skip introduction");
 	for i in 120: if not main.ui.screen is Creator: await secs(.1)
 	await secs(1.0)

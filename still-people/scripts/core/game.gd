@@ -45,7 +45,9 @@ func give(i: String, n := 1, quiet := false) -> void:
 	s.items[i] = count(i) + n; changed.emit()
 	if not quiet: notice.emit("item", ITEMS[i].n, i, n); Sfx.play("pickup")
 ## one line of news for the notice feed. kind is a Notices.KIND, or an item id
-func tell(t: String, kind := "note") -> void: notice.emit("item" if ITEMS.has(kind) else (kind if kind != "" else "note"), t, kind if ITEMS.has(kind) else "", 1)
+func tell(t: String, kind := "note") -> void:
+	if kind == "receiver": kind = "skill" if t.to_lower().contains("point") else "call"
+	notice.emit("item" if ITEMS.has(kind) else (kind if kind != "" else "note"), t, kind if ITEMS.has(kind) else "", 1)
 func take(i: String, n := 1) -> bool:
 	if count(i) < n: return false
 	s.items[i] = count(i) - n; changed.emit(); return true
@@ -69,6 +71,9 @@ func rep(k: String, n: int) -> void:
 	if k in ["fear", "trust"]: Legend.S(); Legend.move(k, n * 5.0)
 	s.rep[k] = int(s.rep[k]) + n; changed.emit()
 func deed(t: String) -> void: if not s.deeds.has(t): s.deeds.append(t); Book.learn(28 if Past.id() == "registry" else 15)
+## who it was that saw you. You know at once if you grew up here or have something watching; otherwise you find out the next day, or from them
+func knows_faces() -> bool: return Past.id() == "local" or Book.slots().any(func(k: String) -> bool: return k in ["lookout", "radar", "eyes"])
+func named(w: Dictionary) -> String: return w.who if w.get("known", true) or int(s.day) > int(w.get("day", 0)) else "Somebody"
 ## What the street says about you, built from your look and what was seen.
 func witness(name: String, act: String) -> void:
 	var tr = Recipe.traits(s.recipe); if s.equip == "leaguecoat": tr = ["a Jubilee league coat", "somebody from the Thursday league"]
@@ -76,7 +81,7 @@ func witness(name: String, act: String) -> void:
 	if player and is_instance_valid(player) and player.laws.own.passing(): t = "nobody but %s" % player.laws.own.face_of; if Kinds.has("everybody"): tell("%s will have some explaining to do" % player.laws.own.face_of, "witness"); return
 	for w: Dictionary in s.witnesses: if w.who == name and w.act == act: return
 	if not Legend.saw(name, act, t): return
-	s.witnesses.append({who = name, act = act, look = t}); s.sightings[t] = int(s.sightings.get(t, 0)) + (2 if Past.id() == "local" else 1); tell(name + " saw you", "witness"); changed.emit()
+	s.witnesses.append({who = name, act = act, look = t, day = int(s.day), known = knows_faces()}); s.sightings[t] = int(s.sightings.get(t, 0)) + (2 if Past.id() == "local" else 1); tell("%s saw you." % name if knows_faces() else "Someone noticed you.", "witness"); changed.emit()
 func legend() -> String:
 	var tr = Recipe.traits(s.recipe); var a: String = tr[0] if tr.size() else "someone"; var hd := {"a head like a beetle's, swept back": "Beetle", "a long crying clown face": "Weeper", "a square blue toy head": "Boxhead", "a folded paper head": "Paper Relative", "a sack over the head": "Sackcloth", "a bell for a head": "Second Bell", "blinds where a face goes": "Blind Watcher", "a crescent moon head": "Moon Tenant", "a bowling pin head": "Eleventh Pin", "goggles and a muzzle": "Pipe Visitor", "a cage around the face": "Caged Guest"}.get(a, "Bare-Faced Stranger") as String
 	return "The " + ({fight = "Bell-Breaking ", perform = "Bowling ", returned = "Bus-Calling "}.get(s.ending, "") as String) + hd

@@ -3,7 +3,7 @@ extends Job
 ## 5 Alder Street has one tenant and is charged for two. The order says to make it come out right. It does not say how to read that.
 var got: Array = []; var rent := 0.0
 func _init() -> void: id = "extra"
-func data() -> Dictionary: return {n = "One Too Many", by = "From the Receiver, by telephone. Irma Tull, 5 Alder Street.", order = "There is one more tenant at number five than there is rent. Make it come out right.", lead = ("Any phone, or June Pike, has" if Game.flag("filed") else "June Pike, at the Address Office, has") + " a small one: a sum that does not come out at 5 Alder Street.",
+func data() -> Dictionary: return {place = "5 Alder Street", face = "irma", n = "One Too Many", by = "From the Receiver, by telephone. Irma Tull, 5 Alder Street.", order = "There is one more tenant at number five than there is rent. Make it come out right.", lead = ("Any phone, or June Pike, has" if Game.flag("filed") else "June Pike, at the Address Office, has") + " a small one: a sum that does not come out at 5 Alder Street.",
 	about = "Miss Tull teaches the piano. She lives alone, and is charged for two. The Receiver reads an order the way that suits it. You are allowed to read it back.",
 	ends = {struck = "You read the order back to the Receiver, correctly. A name was struck off, and nobody was.", evicted = "Miss Tull was asked to leave, and left.", went = "Teddy Tull finished his piece and went home.", held = "The rent came to collect. You did not let it in.", taken = "Nobody was at the door. Number five is let to nobody now."}}
 func irma() -> bool: return not (Game.s.town.get("absent", []) as Array).has("irma")

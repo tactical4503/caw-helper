@@ -2,17 +2,27 @@ class_name Picker
 extends VBoxContainer
 ## Full-spectrum colour: field, hue strip, RGB, hex, office swatches and your own saved palette.
 signal picked(hex: String)
-var h := 0.0; var sv := Vector2(.6, .6); var field := TextureRect.new(); var strip := TextureRect.new(); var rgb: Array = []; var hexed := LineEdit.new(); var mine := HFlowContainer.new(); var chip := ColorRect.new(); var _mute := false
+var h := 0.0; var sv := Vector2(.6, .6); var field := TextureRect.new(); var strip := TextureRect.new(); var rgb: Array = []; var hexed := LineEdit.new(); var mine := HFlowContainer.new(); var late := HFlowContainer.new(); var _t := -1.0; var chip := ColorRect.new(); var _mute := false
 func _init() -> void:
 	add_theme_constant_override("separation", 5); var row = Ui.hb(6); add_child(row)
-	field.custom_minimum_size = Vector2(150, 92); field.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; field.stretch_mode = TextureRect.STRETCH_SCALE; field.focus_mode = FOCUS_ALL; field.size_flags_horizontal = SIZE_EXPAND_FILL; field.name = "Field"; row.add_child(field); field.gui_input.connect(_field); field.draw.connect(func() -> void: var p := Vector2(sv.x, 1 - sv.y) * field.size; field.draw_circle(p, 5, Color.BLACK); field.draw_circle(p, 3.5, color()); if field.has_focus(): field.draw_rect(Rect2(Vector2.ZERO, field.size), Ui.SODIUM, false, 3)); field.focus_entered.connect(field.queue_redraw); field.focus_exited.connect(field.queue_redraw)
-	strip.custom_minimum_size = Vector2(20, 92); strip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; strip.stretch_mode = TextureRect.STRETCH_SCALE; strip.focus_mode = FOCUS_ALL; strip.name = "Hue"; row.add_child(strip); strip.gui_input.connect(_strip); strip.draw.connect(func() -> void: strip.draw_rect(Rect2(0, h * strip.size.y - 2, 20, 4), Color.WHITE); strip.draw_rect(Rect2(0, h * strip.size.y - 3, 20, 6), Color.BLACK, false, 1); if strip.has_focus(): strip.draw_rect(Rect2(Vector2.ZERO, strip.size), Ui.SODIUM, false, 3)); strip.focus_entered.connect(strip.queue_redraw); strip.focus_exited.connect(strip.queue_redraw)
+	field.custom_minimum_size = Vector2(200, 128); field.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; field.stretch_mode = TextureRect.STRETCH_SCALE; field.focus_mode = FOCUS_ALL; field.size_flags_horizontal = SIZE_EXPAND_FILL; field.name = "Field"; row.add_child(field); field.gui_input.connect(_field); field.draw.connect(func() -> void: var p := Vector2(sv.x, 1 - sv.y) * field.size; field.draw_circle(p, 5, Color.BLACK); field.draw_circle(p, 3.5, color()); if field.has_focus(): field.draw_rect(Rect2(Vector2.ZERO, field.size), Ui.SODIUM, false, 3)); field.focus_entered.connect(field.queue_redraw); field.focus_exited.connect(field.queue_redraw)
+	strip.custom_minimum_size = Vector2(30, 128); strip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; strip.stretch_mode = TextureRect.STRETCH_SCALE; strip.focus_mode = FOCUS_ALL; strip.name = "Hue"; row.add_child(strip); strip.gui_input.connect(_strip); strip.draw.connect(func() -> void: strip.draw_rect(Rect2(0, h * strip.size.y - 2, 30, 4), Color.WHITE); strip.draw_rect(Rect2(0, h * strip.size.y - 3, 30, 6), Color.BLACK, false, 1); if strip.has_focus(): strip.draw_rect(Rect2(Vector2.ZERO, strip.size), Ui.SODIUM, false, 3)); strip.focus_entered.connect(strip.queue_redraw); strip.focus_exited.connect(strip.queue_redraw)
 	var im := Image.create(1, 48, false, Image.FORMAT_RGB8); for y in 48: im.set_pixel(0, y, Color.from_hsv(y / 48.0, .9, .95))
 	strip.texture = ImageTexture.create_from_image(im)
-	for i in 3: var s = Ui.slider(["Red", "Green", "Blue"][i], 0, 255, 0, func(_x: float) -> void: _from_rgb(), 1, 44); add_child(s); rgb.append(s.get_meta("slider"))
-	var hr = Ui.hb(6); add_child(hr); hr.add_child(Ui.label("Hex", 14)); hexed.max_length = 7; hexed.custom_minimum_size.x = 82; hexed.text_submitted.connect(_hexed); hr.add_child(hexed); chip.custom_minimum_size = Vector2(34, 22); hr.add_child(chip); hr.add_child(Ui.button("Keep", _keep))
+	for i in 3: var s = Ui.slider(["Red", "Green", "Blue"][i], 0, 255, 0, func(_x: float) -> void: _from_rgb(), 1, 60); add_child(s); rgb.append(s.get_meta("slider"))
+	var hr = Ui.hb(6); add_child(hr); hr.add_child(Ui.label("Hex", 17)); hexed.max_length = 7; hexed.custom_minimum_size.x = 104; hexed.text_submitted.connect(_hexed); hr.add_child(hexed); chip.custom_minimum_size = Vector2(44, 34); hr.add_child(chip); hr.add_child(Ui.button("Save colour", _keep))
 	var sw := HFlowContainer.new(); add_child(sw); for q: String in Recipe.PALETTE: sw.add_child(_sw(q))
-	add_child(mine); _mine()
+	add_child(late); add_child(mine); _mine(); _late(); picked.connect(func(_x: String) -> void: _t = .8); set_process(true)
+## a colour you settled on is remembered for a while, without being asked
+func _process(d: float) -> void:
+	if _t <= 0: return
+	_t -= d; if _t > 0: return
+	var L := Bench._list("lately", "colour"); var x := "#" + color().to_html(false); if L.size() and L[0] == x: return
+	L.erase(x); L.push_front(x); if L.size() > 9: L.resize(9)
+	_late()
+func _late() -> void:
+	Ui.clear(late); var L := Bench._list("lately", "colour"); if L.is_empty(): return
+	late.add_child(Ui.text("small", "Used lately ", false)); for q: String in L: late.add_child(_sw(q))
 func _hexed(t: String) -> void:
 	if Color.html_is_valid(t): set_hex(t, true)
 	else: _sync()
@@ -20,8 +30,10 @@ func _keep() -> void:
 	var x := "#" + color().to_html(false); if not Game.s.palettes.has(x): Game.s.palettes.append(x)
 	if Game.s.palettes.size() > 20: Game.s.palettes.pop_front()
 	_mine()
-func _sw(q: String) -> Button: var b := Button.new(); b.custom_minimum_size = Vector2(22, 20); b.tooltip_text = q; b.add_theme_stylebox_override("normal", Ui.flat(Color(q), Ui.BONE, 1, 0)); b.add_theme_stylebox_override("hover", Ui.flat(Color(q), Ui.STAMP, 2, 0)); b.add_theme_stylebox_override("pressed", Ui.flat(Color(q), Ui.BONE, 2, 0)); b.pressed.connect(func() -> void: set_hex(q, true)); return b
-func _mine() -> void: Ui.clear(mine); for q: String in Game.s.palettes: mine.add_child(_sw(q))
+func _sw(q: String) -> Button: var b := Button.new(); b.custom_minimum_size = Vector2(30, 28); b.tooltip_text = q; b.focus_entered.connect(b.queue_redraw); b.add_theme_stylebox_override("normal", Ui.flat(Color(q), Ui.BONE, 1, 0)); b.add_theme_stylebox_override("hover", Ui.flat(Color(q), Ui.SODIUM, 3, 0)); b.add_theme_stylebox_override("pressed", Ui.flat(Color(q), Ui.BONE, 2, 0)); b.pressed.connect(func() -> void: set_hex(q, true)); return b
+func _mine() -> void:
+	Ui.clear(mine); if Game.s.palettes.size(): mine.add_child(Ui.text("small", "Saved ", false))
+	for q: String in Game.s.palettes: mine.add_child(_sw(q))
 func color() -> Color: return Color.from_hsv(h, sv.x, sv.y)
 func set_hex(x: String, tell := false) -> void:
 	var c := Color(x); if c.s > .01 and c.v > .01: h = c.h

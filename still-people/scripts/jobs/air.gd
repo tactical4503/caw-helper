@@ -3,7 +3,7 @@ extends Job
 ## Tasha Vane read the weather and was asked one more question. That was Tuesday. She is still answering.
 var men: Array = []; var girl: NPC; var dark := 0.0; var said := 0.0
 func _init() -> void: id = "air"
-func data() -> Dictionary: return {n = "Dead Air", by = "Nobody asked. It is on every set in town.", order = "", lead = "Sit down in front of the set in the lobby of Weller Television. Something about the programme is wrong.",
+func data() -> Dictionary: return {place = "Studio B, Weller Television", face = "tasha", n = "Dead Air", by = "Nobody asked. It is on every set in town.", order = "", lead = "Sit down in front of the set in the lobby of Weller Television. Something about the programme is wrong.",
 	about = "Tasha Vane is being interviewed in Studio B, behind the lobby on Channel Row. The programme cannot end while there is a guest, and she cannot leave while it is on.",
 	ends = {asked = "You sat in the guest's chair and asked the programme a question. It is still thinking.", cut = "The studio lost its supply for a minute. The guest did not wait for the lights.", fought = "The floor managers were put down, and the guest walked out over them.", covered = "Channel Nine interrupted the programme. He has not given it back.", swapped = "You took her chair, and answered everything. They have you on tape now.", left = "You left her on the air. She is very good at it. She is on every night."}}
 func inside() -> bool: return p.zone.begins_with("stu_")

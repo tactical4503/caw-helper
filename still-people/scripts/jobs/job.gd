@@ -15,7 +15,8 @@ func begin(note := "") -> void:
 func learn_(k: String, note := "") -> void:
 	if knows(k): return
 	(q().know as Array).append(k); if note != "": Game.note(note)
-	Game.tell("Found out  (%d)" % (q().know as Array).size(), "note"); Book.learn(8); st.ui.hud.objective(st.obj())
+	if note == "": Game.tell("", "find")
+	Book.learn(8); st.ui.hud.objective(st.obj())
 func close(h: String, points := 1) -> void:
 	if done(): return
 	q().st = "done"; q().how = h; if Game.s.town.get("job", "") == id: Game.s.town.job = ""

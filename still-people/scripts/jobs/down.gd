@@ -6,7 +6,7 @@ extends Job
 const HALL := ["draw", "blan", "ledg"]
 var men: Array = []; var att: NPC; var sign_: Label3D; var last_hp := 0.0; var still := 0.0; var on_floor := false
 func _init() -> void: id = "down"
-func data() -> Dictionary: return {n = "Something You Have Already Gone Up", by = "A folklore question.", order = "", lead = "Mei-Lin Zhao, at the Commons flats, is writing about an older hell with rules. She would like somebody to check.",
+func data() -> Dictionary: return {place = "Lost Property, underneath", n = "Something You Have Already Gone Up", by = "A folklore question.", order = "", lead = "Mei-Lin Zhao, at the Commons flats, is writing about an older hell with rules. She would like somebody to check.",
 	about = "People in Carbon Hill have handed things in, and gone on without them. There is a place it all goes. It can be got to, by anybody who does it properly.",
 	ends = {mine = "You came back up with everything you went down with. The drawers are as full as they were.", theirs = "You left your own things on the counter and brought up what the town had handed in.", argued = "You told the Attendant that nothing is taken, so none of it was theirs. They had to look it up.", closed = "The window at Lost Property is shut. People keep finding things."}}
 func inside() -> bool: return p.zone.begins_with("low_")

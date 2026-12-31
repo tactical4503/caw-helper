@@ -44,7 +44,7 @@ static func kind(act: String) -> String:
 # ---------------------------------------------------------------- being seen
 ## every sighting in the game comes through here, from Game.witness
 static func saw(who: String, act: String, trait_: String) -> bool:
-	S(); var r: Dictionary = Game.s.recipe; if on("mystery", 30) and randf() < .33: Game.tell("%s saw something, and is already wrong about it" % who, "witness"); move("mystery", 3); return false
+	S(); var r: Dictionary = Game.s.recipe; if on("mystery", 30) and randf() < .33: Game.tell("Someone saw something, and is already wrong about it.", "witness"); move("mystery", 3); return false
 	var L := Attire.look(r); var mem := Attire.memorable(r); var k := kind(act); var night := float(Game.s.hour) >= 21.0 or float(Game.s.hour) < 5.5; var id := _id(who)
 	if id != "": var A: Array = Game.s.seen.get(id, []); A.append({look = L, act = act, day = int(Game.s.day), kind = k}); Game.s.seen[id] = A.slice(-4)
 	var S_: Array = Game.s.legends; var best := {}; for q: Dictionary in S_: if Attire.alike(q.look, L) > .55: best = q

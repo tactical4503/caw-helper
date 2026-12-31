@@ -227,7 +227,7 @@ static func traits(r: Dictionary) -> Array:
 	if b.get("height", 0) > .5: o.append("very tall")
 	elif b.get("height", 0) < -.5: o.append("no taller than a child, but not a child")
 	if b.get("fat", 0) > .5: o.append("big as a doorway")
-	if s.get("top", {}).get("id", "") != "": var t: Dictionary = s.outer if s.get("outer", {}).get("id", "") != "" else s.top; o.append("a " + color_word(t.get("c1", "#888888")) + " " + (t.id as String).replace("longcoat", "long coat").replace("bowling", "bowling shirt").replace("tee", "T-shirt"))
+	if s.get("top", {}).get("id", "") != "": var t: Dictionary = s.outer if s.get("outer", {}).get("id", "") != "" else s.top; o.append(("an " if color_word(t.get("c1", "#888888")).substr(0, 1) in "aeiou" else "a ") + color_word(t.get("c1", "#888888")) + " " + (t.id as String).replace("longcoat", "long coat").replace("bowling", "bowling shirt").replace("tee", "T-shirt"))
 	return o
 static func color_word(h: String) -> String:
 	var c := Color(h)
