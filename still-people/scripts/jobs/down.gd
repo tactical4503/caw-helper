@@ -37,7 +37,7 @@ func calls() -> Array: return [["Who is this, at this hour?", func() -> void: aw
 func setup() -> void:
 	men = []; att = null; if q().st != "done" and Finds.has("apt1_n11") and not knows("back"): (q().know as Array).append("back"); if q().st == "": q().st = "on"
 	var old := level.get_node_or_null("serving"); if old: old.free()
-	sign_ = Below.num(level, level.mark("low_window") + Vector3(.7, 2.5, -2.25), "NOW SERVING", 0.0, .0062); sign_.name = "serving"; _served()
+	sign_ = Below.num(level, level.mark("low_dk") + Vector3(4.9, 2.95, -11.55), "00", 0.0, .0046, "#ffb84a"); var cap := Below.num(level, level.mark("low_dk") + Vector3(4.9, 3.34, -11.55), "NOW SERVING", 0.0, .0026, "#e3d5b8"); cap.name = "serving_cap"; sign_.name = "serving"; _served()
 	st.add("low_in", "Go back up", up, "", {r = 1.5}); st.add(level.off("low_window", Vector3(0, 1.1, 0)), func() -> String: return "Hand something in" if handed().size() < 3 else ("Collect what the porters tidied" if tray().size() else "Speak to the window"), window, "", {r = 1.9, cond = func() -> bool: return not done()})
 	st.add(level.off("low_rules", Vector3(-.5, 1.3, 0)), "Read the rules", rules, "", {r = 2.0}); st.add(level.off("low_d1", Vector3(0, 1.2, -.6)), "Open the drawer marked GOODNIGHT", func() -> void: await _fetch("draw"), "", {r = 1.8, cond = func() -> bool: return not knows("draw")})
 	for k: String in ["low_d2", "low_d3"]: st.add(level.off(k, Vector3(0, 1.2, -.6 if k == "low_d2" else 0)), "Open the drawer marked %s" % {low_d2 = "TEETH", low_d3 = "LAST THINGS SAID"}[k], func() -> void: await _wrong(k), "", {r = 1.8})
@@ -46,7 +46,7 @@ func setup() -> void:
 	if inside(): _staff()
 func tray() -> Array: return q().get_or_add("tray", [])
 func _served() -> void:
-	if is_instance_valid(sign_): sign_.text = "NOW SERVING  %d" % (handed().size() + (0 if handed().size() < 3 else 38))
+	if is_instance_valid(sign_): sign_.text = "%02d" % (handed().size() + (0 if handed().size() < 3 else 38))
 	for i in 3: level.doors["low_" + HALL[i]].locked = handed().size() <= i
 	level.doors.low_desk.locked = handed().size() < 3 or _found() < 1
 func rules() -> void: await st.words([["", "NOTHING IS TAKEN. YOU HAND IT IN."], ["", "PORTERS DO NOT HURT ANYBODY. PORTERS TIDY. WHAT THEY TIDY IS KEPT AT THE WINDOW."], ["", "A PERSON WITH NOTHING LEFT TO CARRY WILL BE SHOWN OUT."], ["", "PLEASE DO NOT RUN. THEY ARE ASLEEP."]]); st.hint("low", "A blow down here costs you something you carry, not your health. Ask for it back at the window.")

@@ -34,3 +34,5 @@ Plates not listed (first exterior, interior, foliage, patterns, signs, optics, m
 | `audio/*` (sound, music, ambience) | `tools/make_audio.py`, synthesised |
 | `nav.res` | `tools/bake_nav.tscn` |
 | Item pictures | photographed from the models in game, or painted icons |
+
+- Studio, counter, cell and October props (`tools/blender/stage_props.py`, run by `props.py`): made for this game, saved in `assets/models/props.glb`.

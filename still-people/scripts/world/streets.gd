@@ -38,7 +38,7 @@ func fixtures() -> void:
 	# telephones
 	var T := Plan.frame("o"); var ph := T * Vector3(-3.4, .0, -.45); sure("payphone_post", ph, rad_to_deg(T.basis.get_euler().y) + 180, .5); M.street_phone = [ph + T.basis.z * .25 + Vector3.UP * 1.3, "out", 0.0]; l.lamp(ph + T.basis.z * .4 + Vector3.UP * 2.2, "#a8f0d0", 4.5, 1.4, "out")
 	sure("payphone_post", Vector3(66, 0, -13.6), 180, .5); M.lot_phone = [Vector3(66, 1.3, -13.35), "out", 0.0]; l.lamp(Vector3(66, 2.2, -13.0), "#a8f0d0", 4.5, 1.4, "out"); var kp := Vector3(-58.6, 0, 87.6); sure("payphone_post", kp, -110, .5); M.com_phone = [kp + Vector3(.25, 1.3, .05), "out", 0.0]; l.lamp(kp + Vector3(.4, 2.2, 0), "#a8f0d0", 4.5, 1.3, "out")
-	M.dawn_bus = [Vector3(64, 0, 0), "out", 0.0]; M.watch_window = [Plan.house("s3") * Vector3(-3.2, 1.5, .2), "out", 0.0]; M.watch_a = M.alder_s.duplicate(); M.watch_b = M.alder_sw.duplicate(); M.watch_home = [Plan.house("s3") * Vector3(-.4, 0, 2.6), "out", 0.0]
+	Dress.boards(self); M.dawn_bus = [Vector3(64, 0, 0), "out", 0.0]; M.watch_window = [Plan.house("s3") * Vector3(-3.2, 1.5, .2), "out", 0.0]; M.watch_a = M.alder_s.duplicate(); M.watch_b = M.alder_sw.duplicate(); M.watch_home = [Plan.house("s3") * Vector3(-.4, 0, 2.6), "out", 0.0]
 	# Jubilee's own ground
 	var L := l.out(66, 10); L.block(Vector3(66, .5, 11.8), Vector3(3, .08, .5), "wood", c("#ffffff"), .5); sure("bus_shelter", Vector3(66, 0, 12.4), 0, 2.0, {col = false}); L.solid(Vector3(66, 1.2, 13.05), Vector3(3, 2.2, .1)); for q: Array in [["car_blue", 60, -9, 0], ["car_green", 64.4, -9, 180], ["wagon", 70, 9.5, 180], ["car_cream", 60.6, 9.4, 0]]: sure(q[0], Vector3(q[1], 0, q[2]), q[3], 2.2)
 	for x: float in [58.2, 61.0, 63.8, 66.6, 69.4, 72.2]: for z: float in [-9, 9.4]: l.out(x, z).grid(Vector3(x - 1.45, .014, z - 2.4), Vector3(.1, 0, 0), Vector3(0, 0, 4.8), Vector3.UP, "enamel", c("#c8c0a0"), .5, 4)
@@ -84,6 +84,7 @@ func yard(id: String) -> void:
 	for k: String in (["trash_can", "recycling"] if st != "still" else ["trash_can"]): put(k, at.call(-hw - .55, -1.4 - (.8 if k == "recycling" else 0.0)), hy, .35)
 	if rng.randf() < .4 and st != "still": put("paper_roll", at.call(rng.randf_range(-1, 1), 2.6), rng.randf() * 360, .1, {col = false}, ["lawn", "grass", "sidewalk"])
 	if rng.randf() < .2: put("parcel", at.call(pl.x + .5, 1.3), 10, .2, {col = false})
+	Dress.october(self, id, pl, at, hy, st, hw, S)
 	# beds, hedges, ornaments, wreckage
 	match st:
 		"neat":
@@ -138,7 +139,7 @@ func poles() -> void:
 		var was := [Vector3.INF]; _along(q[0], 23.0, 9.0, func(p: Vector2, d: Vector2, _n: int) -> void:
 			var v := Vector3.INF; for t: float in [0.0, .5, 1.1, 1.8]: var u := _side(p, d, float(q[1]) * (float(q[2]) + t)); if clear(u, .22, ["lawn", "grass", "sidewalk", "gravel"]): v = u; break
 			if v == Vector3.INF: return
-			var yaw := rad_to_deg(atan2(-d.y, d.x)) + 90; hold(v, .3); l.out(v.x, v.z).prop("power_pole", v, yaw, {col = false}); l.out(v.x, v.z).solid(v + Vector3.UP * 2, Vector3(.3, 4, .3))
+			var yaw := rad_to_deg(atan2(-d.y, d.x)) + 90; hold(v, .3); l.out(v.x, v.z).prop("power_pole", v, yaw, {col = false}); l.out(v.x, v.z).solid(v + Vector3.UP * 2, Vector3(.3, 4, .3)); Dress.poster(l, v, d, q[1], _n)
 			if was[0] != Vector3.INF and v.distance_to(was[0]) < 42:
 				var side := Vector3(-d.y, 0, d.x); for s: float in [-.9, .9]: _wire(was[0] + side * s + Vector3.UP * 8.0, v + side * s + Vector3.UP * 8.0)
 			was[0] = v)

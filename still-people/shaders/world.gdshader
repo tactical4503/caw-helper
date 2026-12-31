@@ -10,6 +10,7 @@ uniform float wet = 1.0;
 uniform float vanish = 0.0; // metres at which small things have thinned out to nothing
 global uniform float sp_jitter;
 global uniform vec4 sp_fog;
+global uniform float sp_glow;
 varying float fogk;
 varying float gone;
 varying flat float layer;
@@ -31,7 +32,7 @@ void fragment() {
 	vec4 t = texture(tex, vec3(UV, layer));
 	if (t.a < 0.5) discard;
 	vec3 base = t.rgb * COLOR.rgb;
-	vec3 c = base * (flag == 1.0 ? vec3(1.6) : light);
+	vec3 c = base * (flag == 1.0 ? vec3(1.18 * (0.35 + 0.65 * sp_glow)) : light);
 	if (flag == 2.0) {
 		float pud = smoothstep(0.42, 0.62, vn(wpos.xz * 0.55) * 0.7 + vn(wpos.xz * 2.3) * 0.3) * wet;
 		c *= mix(1.0, 0.5, pud);

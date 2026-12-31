@@ -1,7 +1,7 @@
 class_name Player
 extends Fighter
 ## Third-person controller: camera, movement, stealth, melee, fork, coin and Replay.
-var cam := Camera3D.new(); var pitch := -.12; var side := 1.0; var _side := 1.0; var dist := 2.2; var _dist := 2.2; var crouching := false; var level: Level; var control := true; var lock: Fighter = null; var aim := 0.0; var aiming := false; var lean := 0.0; var buf := ""; var buf_t := 0.0; var chain := 0; var charge := 0.0; var charging := false; var charges := 3; var charge_regen := 0.0; var hold := 0.0; var shake := 0.0; var kick := Vector2.ZERO; var expo := 0.0; var focus: Node = null; var ease_t := 0.0; var used_ease := false; var last_step_r := 0.0; var bot := {}; var _look := Vector2.ZERO; var _rec: Array = []; var _rec_t := 0.0; var echo_cd := 0.0; var echo: Node3D = null; var mant := {}; var _blk := false; var cam_free := false; var sprinting := false; var tint_hurt := 0.0; var still := 0.0; var laws: Laws; var climb: Climb; var dash := {}; var form := {}; var big := 1.0; var pad_t := 0.0; var pad_used := false; var safe_t := 0.0; var safe_at := Vector3.INF; var safe_was := Vector3.INF; var bulk := 0.0
+var cam := Camera3D.new(); var pitch := -.12; var side := 1.0; var _side := 1.0; var dist := 2.2; var _dist := 2.2; var crouching := false; var level: Level; var control := true; var lock: Fighter = null; var aim := 0.0; var aiming := false; var lean := 0.0; var buf := ""; var buf_t := 0.0; var chain := 0; var charge := 0.0; var charging := false; var charges := 3; var charge_regen := 0.0; var hold := 0.0; var shake := 0.0; var kick := Vector2.ZERO; var expo := 0.0; var focus: Node = null; var ease_t := 0.0; var used_ease := false; var last_step_r := 0.0; var bot := {}; var _look := Vector2.ZERO; var _rec: Array = []; var _rec_t := 0.0; var echo_cd := 0.0; var echo: Node3D = null; var mant := {}; var _blk := false; var cam_free := false; var sprinting := false; var tint_hurt := 0.0; var still := 0.0; var laws: Laws; var climb: Climb; var dash := {}; var form := {}; var big := 1.0; var pad_t := 0.0; var pad_used := false; var safe_t := 0.0; var safe_at := Vector3.INF; var safe_was := Vector3.INF; var _b := 0.0
 var moves: Moves; var deaf := 0
 func _init() -> void: super(); collision_mask |= Kit.ROOF; team = "kit"; collision_layer = 4; max_posture = 70; name = "Player"; model.rim = .16
 func _ready() -> void: laws = Laws.new(self); climb = Climb.new(self); add_child(climb); moves = Moves.new(self); add_child(moves); add_child(laws); add_child(cam); cam.top_level = true; cam.fov = 62; cam.near = .06; cam.far = 260; model.footstep.connect(_step); refresh()
@@ -11,7 +11,7 @@ func apply_look() -> void:
 	if Game.s.mods.has("heads") or Game.s.mods.has("small"): r = r.duplicate(true); if Game.s.mods.has("heads"): r.body.head = 2.6
 	if Game.s.mods.has("small"): r.body.height = -1.0
 	if Game.s.equip == "leaguecoat": r = r.duplicate(true); r.slots.outer = Recipe.part("jacket", "#8a1f2b", "#e8d8b0", "patent", {fit = .1}); r.slots.badge = Recipe.part("badge_pin", "#e8d8b0"); r.slots.erase("back")
-	Kinds.sync(); Attire.wear(r, Kinds.id()); model.set_recipe(r); set_weapon(Game.s.weapon); var bx := model.bounds(); bulk = clampf(maxf(maxf(bx.end.x, -bx.position.x) - .5, (bx.end.y - 2.0) * .6), 0.0, .7)
+	Kinds.sync(); Attire.wear(r, Kinds.id()); model.set_recipe(r); set_weapon(Game.s.weapon); side = float(Cfg.v.cam_side)
 func set_weapon(w: String) -> void:
 	Game.s.weapon = w; parry_win = .17 * Game.arm(w).get("parry", 1.0); guard_cost = Game.arm(w).get("guard", 1.0); if model.joints.size(): model.set_held(Game.WEAPONS[w].mesh if not aiming else Game.RANGED[Game.s.ranged].mesh, false, {c1 = Game.TUNE_COL[Game.s.tuning]})
 func place(p: Vector3, y: float) -> void: global_position = p; _peak = -INF; yaw = y; facing = y; model.rotation.y = y; velocity = Vector3.ZERO; reset_physics_interpolation(); _dist = .5
@@ -339,6 +339,7 @@ func camera(d: float) -> void:
 	if not bot.is_empty(): _look += bot.get("look", Vector2.ZERO) * d
 	var pl := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)); if pl.length() > .15: _look += pl * pl.length() * d * 2.9 * Cfg.v.pad_sens * (1 - .4 * aim)
 	if control or dead: yaw -= _look.x; pitch = clampf(pitch - _look.y * (-1 if Cfg.v.invert_y else 1), -1.15, 1.0)
+	_quiet = 0.0 if _look.length() > .0004 or aiming or lock else _quiet + d; if Cfg.v.recentre and _quiet > 1.6 and control and Vector2(velocity.x, velocity.z).length() > 1.2 and bot.is_empty(): var df := angle_difference(yaw, facing); if absf(df) < 2.5: yaw += df * (1 - exp(-.9 * d)); pitch = lerpf(pitch, -.12, 1 - exp(-.7 * d)) # comes round behind you, slowly, once you have let go of it
 	_look = Vector2.ZERO; if moves._own_cam: moves.view(d); return
 	if lock and not dead:
 		var from := cam.global_position if aim > .3 else global_position + Vector3.UP * 1.5
@@ -347,9 +348,29 @@ func camera(d: float) -> void:
 	if moves.prone: hgt = .62
 	if climb.up: hgt = 0.0
 	var a := smoothstep(0, 1, aim); var piv := global_position + Vector3(0, lerpf(hgt, hgt + .04, a), 0) + (climb.n * .75 if climb.up else Vector3.ZERO); var b := Basis.from_euler(Vector3(pitch, yaw, 0)); var sp := get_world_3d().direct_space_state; var inside := zone != "out"
-	var sx := _side * (lerpf(.46, .52, a) + bulk * .55) + lean * .5; var o1 := _cast(sp, piv, piv + b.x * sx, .13); var want := lerpf((1.75 if inside else 2.35) * float(Cfg.v.cam_dist) + bulk * .8, .95 + bulk * .5, a) + (.35 if lock else 0.0) + maxf(big - 1, 0) * 1.5 + (.5 if climb.up else 0.0); var end := _cast(sp, o1, o1 + b.z * want + Vector3(0, .08, 0), .14); var top = level.ceiling(o1) - .16 if level else INF; if end.y > top and o1.y < top: end = o1 + (end - o1) * (top - o1.y) / (end.y - o1.y)
-	var got := o1.distance_to(end); _dist = got if got < _dist else lerpf(_dist, got, 1 - exp(-6 * d))
-	cam.global_position = o1 + (end - o1).normalized() * _dist if got > .02 else o1; var sh = shake * shake * .035 * Cfg.v.shake; cam.global_basis = b * Basis.from_euler(Vector3(randf_range(-sh, sh), randf_range(-sh, sh), randf_range(-sh, sh) - lean * .05)); cam.fov = lerpf(Cfg.v.fov + (4.0 if sprinting else 0.0), 46, a); model.set_fade(clampf(1.25 - cam.global_position.distance_to(global_position + Vector3(0, hgt, 0)) * 1.7, 0, .85)); if level: level.follow(cam.global_position)
+	# the bigger they are, hats and shoulders and all, the further back and to the side
+	var R := model.reach * big; var tall := clampf(R.x - 1.95, -.6, 1.6); var broad := clampf(R.y - .36, 0, .8); var headw := clampf(R.z - .15, 0, .5); if form.has("h"): tall = 0; broad = 0; headw = 0
+	var room := .4 if inside else .54; var sx := _side * (lerpf(room, .54, a) + broad * .4 + headw * .75) + lean * .5; var o1 := _cast(sp, piv, piv + b.x * sx, .13); var fight := lock != null or combat
+	var goal := lerpf((1.8 if inside else 2.5) * float(Cfg.v.cam_dist) + tall * (.55 if tall > 0 else .8) + broad * .9 + headw * .5, 1.0 + broad * .6 + headw * .6, a) + (.45 if fight else 0.0) + (.5 if climb.up else 0.0) + (.22 if sprinting and not Cfg.v.still else 0.0); _want = goal if _want <= 0 else lerpf(_want, goal, 1 - exp(-4 * d))
+	var end := _cast(sp, o1, o1 + b.z * _want + Vector3(0, .1 + maxf(tall, 0) * .12, 0), .14); var top = level.ceiling(o1) - .16 if level else INF; if end.y > top and o1.y < top: end = o1 + (end - o1) * (top - o1.y) / (end.y - o1.y)
+	var got := o1.distance_to(end); _dist = got if got < _dist else lerpf(_dist, got, 1 - exp(-5 * d)) # in at once, out gently
+	cam.global_position = o1 + (end - o1).normalized() * _dist if got > .02 else o1; var sh = 0.0 if Cfg.v.still else shake * shake * .035 * Cfg.v.shake; cam.global_basis = b * Basis.from_euler(Vector3(randf_range(-sh, sh), randf_range(-sh, sh), randf_range(-sh, sh) - lean * .05))
+	# pressed against a wall: look over the shoulder rather than through the head
+	var near_ := clampf(1.0 - cam.global_position.distance_to(global_position + Vector3(0, hgt, 0)) / maxf(.95 + R.z + broad * .5, .5), 0, 1); _tight = lerpf(_tight, near_, 1 - exp(-10 * d)); cam.fov = lerpf(Cfg.v.fov + (4.0 if sprinting and not Cfg.v.still else 0.0) + 8.0 * _tight, 46, a); model.set_fade(1.0 if near_ > .4 else clampf(near_ * 2.2, 0, .85)); _clear(sp, d); if level: level.follow(cam.global_position)
+var combat := false; var _quiet := 0.0; var _want := 0.0; var _tight := 0.0; var _veiled := {}; var _vt := 0.0
+## people standing between you and yourself thin out until they move
+func _clear(_sp: PhysicsDirectSpaceState3D, d: float) -> void:
+	_vt -= d; if _vt > 0: return
+	_vt = .06; var on := {}; if Cfg.v.clear_view and not dead:
+		var a := cam.global_position; var b := chest(); var ab := b - a; var L := maxf(ab.length_squared(), .01)
+		for g: String in ["foe", "res"]: for f: Node3D in get_tree().get_nodes_in_group(g):
+			if f == lock or absf(f.global_position.x - a.x) > 3 or absf(f.global_position.z - a.z) > 3 or not (f is Fighter): continue
+			var m: CharacterModel = f.model; var c := f.global_position + Vector3.UP * clampf(a.y - f.global_position.y, .3, maxf(m.reach.x, .5)); var u := clampf((c - a).dot(ab) / L, 0, .82); var off := (a + ab * u).distance_to(c); if off < m.reach.y + .16: on[f] = .72 if a.distance_to(c) > .7 else .95
+	for f: Variant in _veiled.keys(): if not is_instance_valid(f): _veiled.erase(f)
+	for f: Node3D in on: _veiled[f] = move_toward(_veiled.get(f, 0.0), on[f], .2)
+	for f: Node3D in _veiled.keys():
+		if not on.has(f): _veiled[f] = move_toward(_veiled[f], 0.0, .12)
+		(f as Fighter).model.veil(_veiled[f]); if _veiled[f] <= 0: _veiled.erase(f)
 var _sh: SphereShape3D
 func _cast(sp: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3, r: float) -> Vector3:
 	if _sh == null: _sh = SphereShape3D.new()

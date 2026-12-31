@@ -35,13 +35,17 @@ static func in_zone(zone: String) -> Array[L]:
 	var o: Array[L] = _by.get(zone, _none); return o.duplicate()
 static func amb(zone: String) -> Color: return ambient.get(zone, default_amb)
 static func bake_point(p: Vector3, n: Vector3, zone: String, set_: Array[L]) -> Vector3:
-	var a := amb(zone); var k := 0.8 + 0.2 * n.y; var o := Vector3(a.r, a.g, a.b) * k
+	var a := amb(zone); var k := 0.84 + 0.18 * n.y + (0.0 if zone == "out" else 0.10 * n.x - 0.07 * n.z); var o := Vector3(a.r, a.g, a.b) * k # walls that face different ways are never quite the same tone
 	if zone == "out":
 		var s := maxf(n.dot(sun_dir), 0.0); o += Vector3(sun_col.r, sun_col.g, sun_col.b) * s
 	for l in set_:
 		var d := l.pos - p; var q := d.length()
 		if q < l.r:
 			var f := 1.0 - q / l.r; f = pow(f, 1.7) * l.power * maxf(n.dot(d / maxf(q, 0.01)) * 0.75 + 0.25, 0.0); o += Vector3(l.col.r, l.col.g, l.col.b) * f
+	return ease_(o)
+## One lamp may colour a room but not drown it, and nothing is lit past what the picture can hold.
+static func ease_(o: Vector3) -> Vector3:
+	var g := o.dot(Vector3(.30, .55, .15)); o = o.lerp(Vector3(g * .97, g, g * 1.06), .08); var t := maxf(o.x, maxf(o.y, o.z)); if t > .95: o *= (.95 + (t - .95) / (1.0 + (t - .95) * 1.5)) / t
 	return o
 ## strongest four lights at a point, for the actor shader
 static func gather(p: Vector3, zone: String) -> Dictionary:

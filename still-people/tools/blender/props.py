@@ -135,5 +135,6 @@ p = P('laundry_cart'); p.box((0, 0, .55), (.95, .6, .62), 'fabric|#b8b098', top=
 p = P('grille_hatch', .5); p.box((0, 0, .03), (1.1, 1.1, .06), 'rust|#888078').box((0, 0, .065), (.9, .9, .01), 'pen_bars!|#ffffff')
 p = P('mic_desk', .4); p.cyl((0, 0, 0), .09, .03, BK, 9).tube([(0, 0, .03), (0, -.04, .2), (0, .02, .3)], .01, MT, 4).ball((0, .03, .31), .035, 'metal|#909090', 7, 5)
 import power_props; power_props.build(P, D, globals())
+import stage_props; stage_props.build(P, D, globals())
 for q in D.values(): q.build()
 export('props', ROOT)

@@ -165,20 +165,6 @@ def world5(): # 0.5.1: signs of life. Shelves, October, the studio, a cell someb
                 m = np.where(hole, 0, 255).astype(np.uint8)
             if n in ('stu_foam', 'low_drawers'): a = seamless(a)
             W[n] = np.dstack([np.clip(np.round(a / 6) * 6, 0, 255).astype(np.uint8), m])
-def stamped(s):
-    """the same painting pressed in ivory ink on charcoal: a picture has to read at forty pixels, over any room"""
-    a = s[..., :3].astype(float) / 255; l = a @ np.array([.35, .5, .15]); lo, hi = np.percentile(l, 35), np.percentile(l, 97); t = np.clip((l - lo) / (hi - lo + 1e-6), 0, 1) ** .8; t = t * t * (3 - 2 * t)
-    o = (np.array([24, 24, 25]) + (np.array([240, 228, 200]) - np.array([24, 24, 25])) * t[..., None]) / 255 * .72 + np.clip(a * 1.8 * t[..., None], 0, 1) * .28
-    return np.dstack([(np.clip(o, 0, 1) * 255).astype(np.uint8), s[..., 3]])
-CARDS = [('hf_powers', 6, """law_wind law_mark law_light law_kneel law_wound law_applause law_thin law_snare law_look law_airwave law_nap law_passenger law_vow law_limp law_fetch law_borrow law_call law_hush
-    kind_human kind_killer kind_alien kind_deity kind_mechanical kind_entertainer kind_phantom kind_hunter kind_witness kind_broadcast kind_dreamer kind_host kind_saint kind_doll kind_collector kind_nobody fitting tape2"""),
-  ('hf_cards1', 6, """ab_sand ab_talk ab_brick ab_run ab_lid ab_home ab_throw ab_ankle ab_tracks ab_behind ab_stride ab_floor ab_reel ab_hand ab_pose ab_tea ab_headturn ab_thread
-    ab_apart ab_sisters - ab_claw - ab_lure ab_battery ab_shutter ab_show ab_arm ab_flat ab_hug ab_button ab_stuffing ab_climb ab_stuffed ab_giant ab_well"""),
-  ('hf_cards2', 6, """ab_lift ab_abduct ab_probe ab_disc ab_sideways ab_bubble ab_saucer ab_muscle ab_lookout ab_stagehand ab_order ab_letter ab_trade ab_fallguy ab_board ab_radar ab_saw ab_tripod
-    ab_fuse ab_parts ab_hook ab_plate ab_redline ab_paper ab_sandman ab_rooms ab_sheep ab_cut ab_rewind ab_awake ab_sheet ab_cold ab_coat ab_glass ab_puddle ab_outline"""),
-  ('hf_cards3', 6, """ab_house ab_tendril ab_grow ab_spit ab_eat ab_arms ab_legs ab_shed ab_hatch ab_circle ab_seance ab_price ab_poppet ab_grimoire bg_registry ab_cards bg_tenant -
-    class_doll - class_plush class_alien class_mastermind class_cyborg class_dream class_apparition class_mutant class_occultist mat_flesh mat_felt - mat_tin mat_static mat_chrome mat_chitin mat_fungus"""),
-  ('hf_cards4', 3, 'ab_scream ab_eyes class_animatronic class_slasher class_human mat_porcelain bg_convict bg_local ab_descent')]
 def cards():
     """painted cards for powers, kinds, classes and bodies: 96 pixels, sixteen to a row"""
     names, ims = [], []
@@ -190,7 +176,7 @@ def cards():
             if n == '-': continue
             s = np.asarray(im.resize((94, 94), Image.LANCZOS)).copy(); s[..., 3] = 255
             for y, x in ((0, 0), (0, 1), (1, 0)): s[[y, -1 - y], x, 3] = 0; s[[y, -1 - y], -1 - x, 3] = 0
-            names.append(n); ims.append(stamped(s) if n.split('_')[0] != 'mat' else s)
+            names.append(n); ims.append(s)
     out = Image.new('RGBA', (96 * 16, 96 * -(-len(ims) // 16)))
     for i, s in enumerate(ims): out.paste(Image.fromarray(s), (i % 16 * 96 + 1, i // 16 * 96 + 1))
     out.save(f'{OUT}/cards.png', optimize=True); json.dump(names, open(f'{OUT}/cards.json', 'w')); print('cards', len(names))

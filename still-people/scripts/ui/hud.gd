@@ -3,8 +3,10 @@ extends Control
 ## The world's overlay, in fixed regions. Each region has one job and nothing else may draw there:
 ##   top left = objective   top right = news   top centre = who is looking, then who you are fighting   lower centre = speech
 ##   bottom left = your body   bottom right = your hands   left of centre = where you are   beside the object = the prompt
-## Everything sits on a solid plate. The world can be any brightness; the words cannot.
+## Nothing sits in a box. Words carry their own dark edge, and what is not needed goes away.
 var prompt := ""; var prompt2 := ""; var prompt_at := Vector3.INF; var news := Notices.new(); var caps: Array = []; var boss: NPC = null; var goal := ""; var goal_t := 0.0; var muted := false; var t := 0.0; var lid := 0.0; var pursuit := 0.0; var heat := 0.0; var vis := 1.0; var place := ""; var place_t := 0.0; var place_big := false; var _z := ""; var shell: Shell; var _hp := 100.0; var _tool := ""; var tool_t := 0.0; var pr := Vector2.ZERO; var marks := {}; var _low := 84.0; var _was := PackedFloat32Array([1, 1, 1, 1, 1, 1, 1]); var _pop := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0]); var _done := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0]); var _said := ""; var _said_t := 0.0; var _no := -1; var _no_t := 0.0
+const PEN := preload("res://assets/fonts/barlow-semi-condensed-latin-600-normal.woff2")
+var _top := 390.0
 const PLATE := Color("#181819ee"); const M := 28.0
 const PLACES := {stu_wait = "Green room", stu_set = "Studio B", stu_gal = "Gallery", stu_plant = "Plant", low_wait = "Lost Property", low_draw = "Drawers", low_blan = "Blankets", low_ledg = "Ledgers", low_desk = "The Attendant", pen_c41 = "Cell forty-one", pen_c40 = "Cell forty", pen_c38 = "Cell thirty-eight", pen_c37 = "Linen", pen_block = "East block", pen_guard = "Officers", pen_intake = "Intake", pen_prop = "Property", pen_wash = "Laundry", pen_drain = "The drain", pen_sump = "The wet end", out = "Alder Street", o_front = "Address Office", o_back = "Fitting room", a_liv = "Number nine", b_foyer = "Number nine", c_liv = "Number nine", j_lobby = "Jubilee Lanes", j_hall = "Lanes one to six", j_off = "Manager", j_pins = "Pin corridor", j_serv = "Service", j_bar = "The Eleventh Pin", j_lock = "Lockers", f_liv = "Finch", h_hall = "Harker", r_liv = "Reyes", e_foy = "The Ellery house", e_und = "The picture house", k_c3 = "Number three", t_house = "The treehouse", e_nur = "Nursery", h_attic = "Attic", h_cel = "Cellar", s_in = "Shed", diner_in = "The Bellflower Diner", mart_in = "Sav-Mor", suds_in = "Suds", hall_in = "Union Hall", tv_in = "Channel Nine", mill_in = "The mill", auto_in = "Hale Auto"}
 const SUBS := {low_wait = "Underneath", stu_set = "Weller Television", pen_c41 = "Weller County Correctional", out = "Carbon Hill, Ohio", o_front = "Registry of residents", a_liv = "The mint door", b_foyer = "The violet door", c_liv = "The orange door", j_lobby = "League night. Always."}
@@ -22,7 +24,7 @@ func _process(d: float) -> void:
 	if p and not muted:
 		for f: Node in get_tree().get_nodes_in_group("foe"): s = maxf(s, f.susp if f.mind != "chase" else 0.0); ch = ch or f.mind == "chase"
 		st_t -= d; if p.zone != _z or (_z == "out" and st_t <= 0): _sign(p)
-		if p.hp < _hp - .5 or p.aiming or p.lock or ch or prompt != "" or p.stam < p.max_stam * .5: heat = 6.0
+		if p.hp < _hp - .5 or p.aiming or p.lock or ch or p.stam < p.max_stam * .5: heat = 6.0
 		_hp = p.hp; var tl := "%s%s%d%d%d%s" % [Game.s.weapon, Game.s.tuning, p.charges, Game.count("coin"), Game.count("mints"), Book.slots()]; if tl != _tool: _tool = tl; tool_t = 6.0
 		_slots(p, d)
 	heat = maxf(heat - d, 0); tool_t = maxf(tool_t - d, 0); _said_t = maxf(_said_t - d, 0); _no_t = maxf(_no_t - d, 0); lid = lerpf(lid, s, minf(d * 8, 1)); pursuit = move_toward(pursuit, 1.0 if ch else 0.0, d * 3); vis = 1.0 if heat > 0 or tool_t > 0 else move_toward(vis, 0.0, d * .8); queue_redraw() # comes back at once, leaves slowly
@@ -44,12 +46,13 @@ func talking() -> bool: return shell != null and (shell.talk.visible or shell.in
 # ---- drawing helpers
 func _txt(p: Vector2, s: String, role: String, c := Color.TRANSPARENT, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0, sz := 0, a := 1.0, line := 0) -> void:
 	var r: Array = Ui.ROLE[role]; var f = Ui.font(role); var z = Ui.fs(sz if sz else r[1]); if r[4]: s = s.to_upper()
-	c = Color(r[3] if c.a == 0 else c, (1.0 if c.a == 0 else c.a) * a); if line > 0: draw_string_outline(f, p, s, al, w, z, line, Color(Ui.INK, .9 * c.a))
+	c = Color(r[3] if c.a == 0 else c, (1.0 if c.a == 0 else c.a) * a); draw_string_outline(f, p, s, al, w, z, maxi(line, 5), Color(.03, .02, .05, .85 * c.a))
 	draw_string(f, p, s, al, w, z, c)
 func _w(s: String, role: String, sz := 0) -> float: var r: Array = Ui.ROLE[role]; return Ui.font(role).get_string_size(s.to_upper() if r[4] else s, 0, -1, Ui.fs(sz if sz else r[1])).x
-## the plate everything stands on: solid board, one corner cut, a lit edge down the side that says what sort it is
-func _plate(r: Rect2, a := 1.0, c := Color.TRANSPARENT, n := 10.0) -> void:
-	var P := PackedVector2Array([r.position, r.position + Vector2(r.size.x - n, 0), r.position + Vector2(r.size.x, n), r.end, r.position + Vector2(0, r.size.y)]); draw_colored_polygon(P, Color(PLATE, PLATE.a * a)); P.append(P[0]); draw_polyline(P, Color(Ui.BONE, .22 * a), 1); if c.a > 0: draw_rect(Rect2(r.position, Vector2(4, r.size.y)), Color(c, c.a * a))
+## a little darkness under the words, gone before it has an edge
+func _plate(r: Rect2, a := 1.0, c := Color.TRANSPARENT, _n := 10.0) -> void:
+	var e := r.end; var o := r.position; var m := r.get_center().x; var d := Color(.03, .02, .05, .42 * a); var z := Color(.03, .02, .05, 0)
+	draw_polygon(PackedVector2Array([o, Vector2(m, o.y), Vector2(m, e.y), Vector2(o.x, e.y)]), PackedColorArray([z, d, d, z])); draw_polygon(PackedVector2Array([Vector2(m, o.y), Vector2(e.x, o.y), e, Vector2(m, e.y)]), PackedColorArray([d, z, z, d])); if c.a > 0: draw_rect(Rect2(o + Vector2(0, 3), Vector2(3, r.size.y - 6)), Color(c, c.a * a))
 func _mark(n: String, r: Rect2) -> void: marks[n] = r
 ## one shape for each sort of thing, so that none of them has to be told by its colour
 func glyph(k: String, c: Vector2, s: float, col: Color) -> void:
@@ -75,11 +78,12 @@ func _draw() -> void:
 	marks.clear(); var p = Game.player as Player; var W := size.x; var H := size.y
 	if talking(): return
 	if p == null or muted: _news(W, H); return
-	var mode := int(Cfg.v.hud_calm); var rest: float = [0.0, .62, 1.0][mode]; var a := maxf(vis, rest); if p.tint_hurt > 0: draw_rect(Rect2(0, 0, W, H), Color(.7, .1, .05, .22 * p.tint_hurt * Cfg.v.flash))
+	var mode := int(Cfg.v.hud_calm); var rest: float = [0.0, .34, 1.0][mode]; var a := maxf(vis, rest); if p.tint_hurt > 0: draw_rect(Rect2(0, 0, W, H), Color(.7, .1, .05, .22 * p.tint_hurt * Cfg.v.flash))
 	if p.hp < 30 and not p.dead: for i in 6: draw_rect(Rect2(i * 5, i * 5, W - i * 10, H - i * 10), Color(.6, .08, .04, .1 * (1 + .5 * sin(t * 5)) * Cfg.v.flash), false, 5)
 	if Cfg.v.hud_body: _body(p, H, maxf(a, 1.0 if p.hp < p.max_hp * .5 else 0.0))
 	if Cfg.v.hud_hands: _hands(p, W, H, a)
 	_goal(); _news(W, H); _watch(W); if boss and is_instance_valid(boss) and not boss.dead and boss.hostile and boss.mind == "chase": _boss(W)
+	p.combat = pursuit > .1 or boss != null
 	_speech(W, H); _place(W, H); _threats(p, W, H)
 	if p.aiming or p.lock: _reticle(p)
 	elif Cfg.v.hud_dot and prompt != "": draw_circle(size / 2, 2.5, Color(Ui.INK, .7)); draw_circle(size / 2, 1.5, Color(Ui.BONE, .9))
@@ -89,9 +93,7 @@ func _draw() -> void:
 func _goal() -> void:
 	var mode: int = Cfg.v.hud_goal; if goal == "" or mode == 2 or arriving(): return
 	var a := (clampf(goal_t, 0, 1) if mode == 0 else 1.0) * (1.0 - pursuit); if a <= .01: return
-	var f = Ui.font("note"); var z = Ui.fs(18); var s := brief(goal); var tw: float = minf(330.0, f.get_string_size(s, 0, -1, z).x + 2); var h = f.get_multiline_string_size(s, 0, tw, z).y; var R := Rect2(M, M - 4, tw + 34, h + Ui.fs(16) + 18); _plate(R, a, Ui.SODIUM); _txt(R.position + Vector2(18, Ui.fs(16) + 4), "Now", "label", Ui.TAN, 0, -1, 0, a)
-	var more := "%s  more" % Cfg.label("journal"); if s != goal: _txt(R.position + Vector2(0, Ui.fs(16) + 4), more, "label", Ui.ASH, HORIZONTAL_ALIGNMENT_RIGHT, R.size.x - 14, 0, a)
-	draw_multiline_string(f, R.position + Vector2(18, Ui.fs(16) + 9 + f.get_ascent(z)), s, 0, tw, z, -1, Color(Ui.BONE, a)); _mark("goal", R)
+	var goal := brief(self.goal) if Cfg.v.text * Cfg.v.hud_scale > 1.5 else self.goal; var f = PEN; var z = Ui.fs(22); var h = f.get_multiline_string_size(goal, 0, 400, z).y; draw_rect(Rect2(28, 29, 4, h - 2), Color(Ui.SODIUM, a)); draw_multiline_string_outline(f, Vector2(44, 28 + f.get_ascent(z)), goal, 0, 400, z, -1, 7, Color(.03, .02, .05, .85 * a)); draw_multiline_string(f, Vector2(44, 28 + f.get_ascent(z)), goal, 0, 400, z, -1, Color(Ui.BONE, a)); _mark("goal", Rect2(28, 26, 420, h + 6))
 ## the first sentence, or as much of it as a glance can take. Counts in brackets are kept
 static func brief(x: String) -> String:
 	var cnt := ""; var o := x.rfind("("); if o > 0 and x.ends_with(")") and x.length() - o < 40 and x.substr(o + 1, 1).is_valid_int(): cnt = " " + x.substr(o); x = x.substr(0, o).strip_edges()
@@ -108,7 +110,7 @@ func _news(W: float, H: float) -> void:
 		if pic: draw_texture_rect(Lib.icon(q.icon), Rect2(R.position + Vector2(9, h / 2 - 17), Vector2(34, 34)), false, Color(1, 1, 1, a))
 		else: glyph(K[3], R.position + Vector2(26, h / 2), 9, Color(K[2], a))
 		if K[1] != "": _txt(R.position + Vector2(48, Ui.fs(16) + 3), K[1], "label", K[2], 0, -1, 0, a)
-		draw_multiline_string(f, R.position + Vector2(48, hh + 6 + f.get_ascent(z)), s, 0, mw, z, 3, Color(Ui.BONE, a)); _mark("news%d" % int(y), R); y += h + 8
+		draw_multiline_string_outline(f, R.position + Vector2(48, hh + 6 + f.get_ascent(z)), s, 0, mw, z, 3, 5, Color(.03, .02, .05, .85 * a)); draw_multiline_string(f, R.position + Vector2(48, hh + 6 + f.get_ascent(z)), s, 0, mw, z, 3, Color(Ui.BONE, a)); _mark("news%d" % int(y), R); y += h + 8
 # ---- top centre: an eyelid
 func _watch(W: float) -> void:
 	if lid <= .02 and pursuit <= .02: return
@@ -125,7 +127,7 @@ func _bar(at: Vector2, w: float, h: float, v: float, c: Color, a: float, kind: S
 	draw_rect(Rect2(at, Vector2(w, h)), Color(Ui.BONE, .45 * a), false, 1)
 func _body(p: Player, H: float, a: float) -> void:
 	if a <= .01: return
-	var pw := p.laws.pw; var G := pw.G(); var k := Cfg.v.text as float; var h := 92.0 * maxf(k, 1); var R := Rect2(M, H - M - h + 6, 300, h); var x := R.position.x + 44; var w := 178.0; var row := h / 3; var v := clampf(p.hp / p.max_hp, 0, 1); var low := v < .3; var c := Ui.BONE if not low else (Ui.ALERT if fmod(t, .7) < .45 or Cfg.v.flash < .2 else Color("#ffc2b5")); _plate(R, a, Ui.ALERT if low else Ui.BONE)
+	var pw := p.laws.pw; var G := pw.G(); var k := Cfg.v.text as float; var h := 92.0 * maxf(k, 1); var R := Rect2(M, H - M - h + 6, 300, h); var x := R.position.x + 44; var w := 178.0; var row := h / 3; var v := clampf(p.hp / p.max_hp, 0, 1); var low := v < .3; var c := Ui.BONE if not low else (Ui.ALERT if fmod(t, .7) < .45 or Cfg.v.flash < .2 else Color("#ffc2b5")); if low: _plate(R, a, Ui.ALERT)
 	var gc := Color(Book.cls(Kinds.id()).tint).lightened(.25); var bad: bool = (G.get("fill", false) and pw.gauge > pw.top() * .8) or pw.shut > 0; if bad: gc = Ui.ALERT
 	for i in 3:
 		var y := R.position.y + row * i + row / 2; var g: String = ["heart", "boot", ""][i]; var ic: Color = [c, Ui.OLIVE, gc][i]; if g != "": glyph(g, Vector2(R.position.x + 24, y), 9, Color(ic, a))
@@ -186,7 +188,7 @@ func _held(p: Player, W: float, bottom: float, a: float, k: float) -> void:
 	if Game.count("coin") > 0: cells.append(["coin", str(Game.count("coin")), false])
 	if Game.count("mints") > 0: cells.append(["mints", str(Game.count("mints")), false])
 	var nm: String = Game.ITEMS[wp].n; var w := 64.0 + _w(nm, "item", 17); for q: Array in cells: w += 38 + (_w(q[1], "stat") + 10 if q[1] != "" else 0.0)
-	var R := Rect2(W - M - w, bottom - h, w, h); _plate(R, a, Ui.TAN); var tx: Texture2D = shell.main.item_pics.get(Game.WEAPONS[wp].mesh) if shell and not Lib.icon_names.has(wp) else Lib.icon(wp); var cy := h / 2; if tx: draw_texture_rect(tx, Rect2(R.position + Vector2(10, cy - 19), Vector2(38, 38)), false, Color(1.25, 1.25, 1.25, a))
+	var R := Rect2(W - M - w, bottom - h, w, h); var tx: Texture2D = shell.main.item_pics.get(Game.WEAPONS[wp].mesh) if shell and not Lib.icon_names.has(wp) else Lib.icon(wp); var cy := h / 2; if tx: draw_texture_rect(tx, Rect2(R.position + Vector2(10, cy - 19), Vector2(38, 38)), false, Color(1.25, 1.25, 1.25, a))
 	_txt(R.position + Vector2(52, cy + Ui.fs(17) * .36), nm, "item", Color.TRANSPARENT, 0, -1, 17, a); var x := R.position.x + 64 + _w(nm, "item", 17)
 	for q: Array in cells:
 		draw_line(Vector2(x - 6, R.position.y + 8), Vector2(x - 6, R.end.y - 8), Color(Ui.BONE, .25 * a), 1); var col := Color.WHITE if q[0] != "fork" else Color(Game.TUNE_COL[Game.s.tuning]).lerp(Color.WHITE, .3); draw_texture_rect(Lib.icon(q[0]), Rect2(x, R.position.y + cy - 15, 30, 30), false, Color(col, a * (.45 if q[2] else 1.0))); x += 34
@@ -195,13 +197,13 @@ func _held(p: Player, W: float, bottom: float, a: float, k: float) -> void:
 	_mark("held", R)
 # ---- lower centre: what somebody just said
 func _speech(W: float, H: float) -> void:
-	_low = 84.0; for n: String in marks: if n == "goal" or n == "boss" or n.begins_with("news"): _low = maxf(_low, marks[n].end.y)
+	_top = H * .72; _low = 84.0; for n: String in marks: if n == "goal" or n == "boss" or n.begins_with("news"): _low = maxf(_low, marks[n].end.y)
 	var f = Ui.font("speech"); var z = Ui.fs(20 * Cfg.v.sub); var mid := W / 2; var lx: float = marks.body.end.x + 14 if marks.has("body") else M; var rx: float = minf(marks.powers.position.x if marks.has("powers") else W - M, marks.held.position.x if marks.has("held") else W - M) - 14; if marks.has("powers") or marks.has("body"): mid = (lx + rx) / 2
 	var mw := clampf(rx - lx - 32, 340.0, 620.0); var y := H - 22.0; for n: String in ["body", "chips", "held", "powers"]: if marks.has(n) and marks[n].intersects(Rect2(mid - mw / 2 - 20, y - 60, mw + 40, 90)): y = minf(y, marks[n].position.y - 14)
 	for i in range(caps.size() - 1, -1, -1):
 		var q: Array = caps[i]; var a := clampf(q[2] * 3, 0, 1); var id := People.id_of(q[0]); var c = Color(People.D[id].col).lightened(.15) if id != "" else Ui.TAN; var ts = f.get_multiline_string_size(q[1], 1, mw, z); var nh := Ui.fs(17) + 4.0 if q[0] != "" else 0.0; var tw := maxf(ts.x, _w(q[0], "label") if q[0] != "" else 0.0); var R := Rect2(mid - tw / 2 - 16, y - ts.y - nh - 12, tw + 32, ts.y + nh + 12); if R.position.y < _low + 60 and i < caps.size() - 1: break
 		_plate(R, .92 * a, Color.TRANSPARENT, 8); if q[0] != "": _txt(R.position + Vector2(0, Ui.fs(16) + 4), q[0], "label", c, HORIZONTAL_ALIGNMENT_CENTER, R.size.x, 0, a)
-		draw_multiline_string(f, Vector2(mid - mw / 2, R.position.y + nh + 6 + f.get_ascent(z)), q[1], 1, mw, z, -1, Color(Ui.BONE, a)); _mark("speech%d" % i, R); y = R.position.y - 6
+		draw_multiline_string_outline(f, Vector2(mid - mw / 2, R.position.y + nh + 6 + f.get_ascent(z)), q[1], 1, mw, z, -1, 5, Color(.03, .02, .05, .85 * a)); draw_multiline_string(f, Vector2(mid - mw / 2, R.position.y + nh + 6 + f.get_ascent(z)), q[1], 1, mw, z, -1, Color(Ui.BONE, a)); _mark("speech%d" % i, R); y = R.position.y - 6; _top = minf(_top, y - PEN.get_multiline_string_size(prompt, 0, 200, Ui.fs(23)).y)
 # ---- places: large once, for somewhere that matters. Left of centre, clear of you and of your hands
 func _place(W: float, H: float) -> void:
 	if place_t <= 0 or fighting(): return
@@ -221,20 +223,14 @@ func _bodies(p: Player) -> Array[Rect2]:
 		var h2 := _onscreen(p, n.model.head_pos()); var r := clampf(size.y * .22 / maxf(n.global_position.distance_to(p.cam.global_position), .5), 14, 110); o.append(Rect2(h2 - Vector2(r, r), Vector2(r, r) * 2))
 	return o
 func _prompt(p: Player, W: float, H: float) -> void:
-	var seen := prompt_at != Vector3.INF and not p.cam.is_position_behind(prompt_at); var q := _onscreen(p, prompt_at) if seen else Vector2(W * .62, H * .6); var f = Ui.font("note"); var z = Ui.fs(19); var ks := Ui.fs(18); var kw := Ui.key_w(Cfg.label("interact"), ks); var mw := 300.0; var ts: Vector2 = f.get_multiline_string_size(prompt, 0, mw, z, 3); var w := kw + ts.x + 38; var h := ts.y + 16; if prompt2 != "": w = maxf(w, _w(prompt2, "small") + kw + 38); h += Ui.fs(18)
-	h = maxf(h, ks + 20.0); var block := _bodies(p); for n: String in marks: if n != "eye": block.append((marks[n] as Rect2).grow(6))
-	var area := Rect2(M, 70, W - M * 2, H - 100); var best := Vector2(W * .5 - w / 2, H * .7); var low := 1e9 # try beside it, then the other side, then above, then below; keep the nearest that covers nobody
-	for c: Vector2 in [Vector2(26, -h / 2), Vector2(-w - 26, -h / 2), Vector2(-w / 2, -h - 26), Vector2(-w / 2, 30), Vector2(60, -h - 40), Vector2(-w - 60, -h - 40), Vector2(120, -h / 2), Vector2(-w - 120, -h / 2), Vector2(200, 0), Vector2(-w - 200, 0)]:
-		var o := (q + c).clamp(area.position, area.end - Vector2(w, h)); var r := Rect2(o, Vector2(w, h)); var cost := (r.get_center() - q).length(); for b: Rect2 in block: if b.intersects(r): cost += 600 + b.intersection(r).get_area() * .2
-		if cost < low - (90.0 if o.distance_to(pr) > 30 else 0.0): low = cost; best = o
-	if low > 600: # crowded: take the nearest clear patch anywhere
-		for gx in 14: for gy in 12:
-			var o := (area.position + (area.size - Vector2(w, h)) * Vector2(gx / 13.0, gy / 11.0)); var r := Rect2(o, Vector2(w, h)); if block.any(func(b: Rect2) -> bool: return b.intersects(r)): continue
-			if (r.get_center() - q).length() < low: low = (r.get_center() - q).length(); best = o
-	pr = best if pr == Vector2.ZERO or pr.distance_to(best) > 220 or Cfg.v.still else pr.lerp(best, .3); var R := Rect2(pr.round(), Vector2(w, h)); var near := Vector2(clampf(q.x, R.position.x, R.end.x), clampf(q.y, R.position.y, R.end.y))
-	if seen and near.distance_to(q) < 260 and Rect2(0, 0, W, H).has_point(q): draw_line(near, q, Color(Ui.INK, .8), 4); draw_line(near, q, Ui.SODIUM, 1.5); draw_circle(q, 6, Ui.INK); draw_circle(q, 4, Ui.SODIUM)
-	_plate(R, 1, Ui.SODIUM); Ui.draw_key(self, R.position + Vector2(14, 9), Cfg.label("interact"), ks, Ui.SODIUM); draw_multiline_string(f, R.position + Vector2(kw + 24, 8 + f.get_ascent(z)), prompt, 0, mw, z, 3, Ui.BONE); if prompt2 != "": _txt(R.position + Vector2(kw + 24, ts.y + 6 + Ui.fs(16)), prompt2, "small")
-	_mark("prompt", R)
+	var q := Vector2(W / 2, H * .62); if prompt_at != Vector3.INF and not p.cam.is_position_behind(prompt_at): q = p.cam.unproject_position(prompt_at) * size / Vector2(p.cam.get_viewport().size)
+	q = Vector2(clampf(q.x, W * .18, W * .72), clampf(q.y, minf(_low + 34, maxf(_top, 47)), maxf(_top, 47))); pr = q if pr == Vector2.ZERO or pr.distance_to(q) > 260 else pr.lerp(q, .3); q = pr.round()
+	draw_arc(q, 5.4 + sin(t * 4) * 1.3, 0, TAU, 18, Ui.INK, 5.4); draw_arc(q, 5.4 + sin(t * 4) * 1.3, 0, TAU, 18, Ui.SODIUM, 2.2); draw_line(q + Vector2(8, 0), q + Vector2(32, 0), Color(Ui.SODIUM, .8), 1.4); var kw := _key(q + Vector2(35, 0), Cfg.label("interact")); var o := q + Vector2(45 + kw, 8); var mw := minf(W - o.x - 32, 440); var f = PEN; var z = Ui.fs(23 if _top > 60 else 17)
+	for n: String in marks: if n.begins_with("news") and marks[n].end.y > q.y - 18: mw = clampf(marks[n].position.x - o.x - 12, 200, mw) # beside the news, not across it
+	var h = f.get_multiline_string_size(prompt, 0, mw, z).y; draw_multiline_string_outline(f, o, prompt, 0, mw, z, -1, 8, Color(.03, .02, .05, .9)); draw_multiline_string(f, o, prompt, 0, mw, z, -1, Ui.BONE); if prompt2 != "": _txt(o + Vector2(0, h - 2), prompt2, "small", Ui.ASH.lightened(.2))
+	_mark("prompt", Rect2(q + Vector2(35, -19), Vector2(kw + 8 + minf(PEN.get_string_size(prompt, 0, -1, z).x, mw), h + 8)))
+func _key(at: Vector2, k: String) -> float:
+	var z = Ui.fs(21); var w := maxf(Ui.face.dots.get_string_size(k, 0, -1, z).x + 16, 32); var h = z + 11.0; draw_rect(Rect2(at - Vector2(1, h / 2 + 1), Vector2(w + 2, h + 3)), Ui.INK); draw_rect(Rect2(at - Vector2(0, h / 2), Vector2(w, h)), Ui.BONE); draw_rect(Rect2(at + Vector2(0, h / 2 - 3), Vector2(w, 3)), Ui.ASH); draw_string(Ui.face.dots, at + Vector2((w - Ui.face.dots.get_string_size(k, 0, -1, z).x) / 2, z * .36), k, 0, -1, z, Ui.INK); return w
 # ---- the fight
 func _threats(p: Player, W: float, H: float) -> void:
 	if not Cfg.v.hud_threat: return

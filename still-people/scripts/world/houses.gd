@@ -44,7 +44,7 @@ func front(du: float, wu: float, o := {}) -> void:
 	h.mark("wout", wu, -.7, "out"); h.mark("win", wu, .7, "in"); h.op("w", 0, wu, ww, .85, 1.2, false); K.solid(h.at(wu, 0, 1.45), Vector3(ww, 1.2, .1)); for s in [-1, 1]: K.block(h.at(wu + s * (ww / 2 + .04), -.14, 1.45), Vector3(.09, 1.36, .08), "wood", h.trim, .5, false); h.kit_panel("in", wu + s * (ww / 2 - .12), .1, .8, .5, 1.35, pick(["curtain"]), pick(["#e0c0a0", "#a8c0b8", "#c8a0a8", "#c8c0a0"]))
 	for yy: float in [.8, 2.1]: K.block(h.at(wu, -.14, yy), Vector3(ww + .26, .09, .12), "wood", h.trim, .5, false)
 	K.block(h.at(wu, -.02, 1.5), Vector3(ww, .035, .035), "wood", h.trim, .5, false)
-	_within(du, wu, dp, u0, u1); _behind(du, dp)
+	_within(du, wu, dp, u0, u1); _behind(du, dp); Dress.home(self, du, wu, dp)
 ## what they keep in it
 func _within(du: float, wu: float, dp: float, u0: float, u1: float) -> void:
 	if up_.size() and q.k != "duplex": wu += .6 if wu < du else -.6 # clear of the bottom step
@@ -72,7 +72,7 @@ func _behind(du: float, dp: float) -> void:
 	h.room("bed", minf(V.call(0), V.call(bw)), maxf(V.call(0), V.call(bw)), dp, dd, 0, 2.5, bs, "carpet"); if up_.size(): Storeys.over(self, "bed", up_, dp, rise_)
 	h.op("w", dp, du, 1.2, 0, 2.1); h.op("u", U.call(kw), dp + .84, 1.2, 0, 2.1)
 	var k := 0; for g: Array in [["counter", .6], ["stove", 1.5], ["sink", 2.42], ["fridge", 3.35], ["counter", 4.35]]: if g[1] < kw - .5: h.P("kit", g[0], U.call(g[1]), dd - .4, "f"); if g[0] == "counter": h.P("kit", "wall_cabinet", U.call(g[1]), dd - .25, "f", {y = 1.7, col = false}); k += 1
-	h.P("kit", "table", U.call(.68), dp + 1.12, "f", {s = Vector3(.78, 1, .85)}); h.P("kit", "chair", U.call(.72), dp + .42, "b", {inset = .15}); h.P("kit", "chair", U.call(.72), dp + 1.86, "f", {inset = .15}); h.hang("kit", "l" if left else "r", dp + 1.1, 1.35, .7, .55, pick(["postcards", "board_kid", "map", "portraits"]))
+	h.P("kit", "table", U.call(.68), dp + 1.12, "f", {s = Vector3(.78, 1, .85)}); h.P("kit", "chair", U.call(.72), dp + .42, "b", {inset = .15}); h.P("kit", "chair", U.call(.72), dp + 1.86, "f", {inset = .15}); h.hang("kit", "l" if left else "r", dp + 1.1, 1.35, .7, .55, pick(["home_corkboard", "home_corkboard", "map", "postcards"]))
 	h.mark("eat0", U.call(1.42), dp + .5, "kit"); h.mark("eat1", U.call(1.42), dp + 1.72, "kit"); if ao > 2.75: h.P("kit", "chair", U.call(1.62), dp + 1.14, mate, {inset = .15}); h.mark("eat2", U.call(2.2), dp + 1.3, "kit")
 	h.mark("cook", U.call(1.5), dd - 1.08, "kit"); h.mark("sink", U.call(2.42), dd - 1.08, "kit"); h.bulb("kit", U.call(kw * .45), dp + 1.6, pick(["#ffe0b0", "#ffd8a0", "#f0f0d8"]), 6.0, 1.4)
 	h.P("bed", "bed", V.call(bw - .85), dd - 1.12, "f"); h.P("bed", "dresser", V.call(bw - .75), dp + .36, "b"); h.mark("bed0", V.call(bw - 1.15), dd - 2.42, "bed"); h.mark("dress", V.call(bw - .8), dp + .98, "bed"); _aim("dress", "f"); if Locals.house(id).size() > 2: h.P("bed", "bunk", V.call(.62), dd - 1.05, "f"); h.mark("bed1", V.call(.85), dd - 2.32, "bed")

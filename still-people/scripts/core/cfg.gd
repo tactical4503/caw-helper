@@ -54,7 +54,7 @@ func apply() -> void:
 	for d: Array in [["move_l", 0, -1.0], ["move_r", 0, 1.0], ["move_f", 1, -1.0], ["move_b", 1, 1.0]]:
 		var m := InputEventJoypadMotion.new(); m.axis = d[1]; m.axis_value = d[2]; InputMap.action_add_event(d[0], m); InputMap.action_set_deadzone(d[0], 0.22)
 	if is_inside_tree(): get_tree().root.content_scale_factor = v.ui
-	RenderingServer.global_shader_parameter_set("sp_jitter", v.jitter); RenderingServer.global_shader_parameter_set("sp_fx", 1.0 if v.moving_fx else 0.0)
+	RenderingServer.global_shader_parameter_set("sp_jitter", v.jitter); RenderingServer.global_shader_parameter_set("sp_glow", v.glow); RenderingServer.global_shader_parameter_set("sp_fx", 1.0 if v.moving_fx else 0.0)
 	for b: Array in [["Master", v.master], ["Music", v.music], ["SFX", v.sfx], ["Voice", v.voice]]:
 		var i := AudioServer.get_bus_index(b[0])
 		if i < 0: AudioServer.add_bus(); i = AudioServer.bus_count - 1; AudioServer.set_bus_name(i, b[0]); AudioServer.set_bus_send(i, "Master")

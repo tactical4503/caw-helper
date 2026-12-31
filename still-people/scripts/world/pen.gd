@@ -28,6 +28,7 @@ static func build(l: Level) -> void:
 	for q: Array in [["c38", 8.0], ["c40", 14.0], ["c41", 17.0]]:
 		var u0: float = q[1]; h.P(q[0], "bunk", u0 + (.65 if q[0] != "c41" else 2.35), 16.45 if q[0] == "c38" else 15.4 if q[0] == "c40" else 16.45, "b" if q[0] != "c40" else "f"); h.P(q[0], "cell_toilet", u0 + (2.4 if q[0] == "c38" else 1.5), 17.1, "f"); h.light(q[0], u0 + 1.5, 15.6, "#c8d0a8", 4.2, .95, 2.2); h.P(q[0], "tube_light", u0 + 1.5, 15.6, "f", {y = 2.78, col = false, s = .7})
 	h.hang("c41", "r", 15.2, 1.5, 1.7, 1.5, "pen_tally"); h.hang("c40", "l", 17.0, 1.5, .9, .7, "postcards"); h.hang("c38", "r", 15.6, 1.4, 2.6, 1.6, "pen_tally", "#d8c8b0")
+	Dress.cell(h)
 	h.P("c37", "wardrobe", 3.5, 17.1, "f"); h.P("c37", "boxes", 2.7, 15.6, "r"); h.hang("c37", "r", 15.8, .96, 2.6, 1.9, "hell_blankets"); h.light("c37", 3.5, 15.6, "#ffb070", 3.6, .8, 2.2)
 	# the officers
 	h.P("guard", "desk_counter", -2.6, 10.0, "b"); h.P("guard", "chair", -2.6, 9.2, "b", {turn = 20}); h.P("guard", "mic_desk", -2.2, 9.95, "b", {y = 1.08, col = false}); h.tv("guard", -5.3, 13.6, "r", "tv_news"); h.P("guard", "filing", -5.4, 9.0, "r"); h.P("guard", "filing", -5.4, 9.8, "r"); h.P("guard", "coat_rack", -.7, 14.4); h.hang("guard", "f", -4.0, 1.4, 1.0, .8, "breaker"); h.hang("guard", "l", 11.6, 1.2, 1.6, 1.1, "timecard"); h.hang("guard", "r", 9.6, 1.5, 1.2, .9, "sign_weller"); h.hang("guard", "b", -1.1, 1.9, 1.1, .55, "sign_intake"); h.bulb("guard", -3, 11.6, "#e0e8c0", 7, 1.3, "tube_light"); h.light("guard", -4.6, 13.4, "#80b0d8", 4, .9, 1.0)

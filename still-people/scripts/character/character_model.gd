@@ -35,6 +35,8 @@ func set_recipe(r: Dictionary) -> void:
 	sk.reset_bone_poses(); var skin := sk.create_skin_from_rest_transforms(); whole = o.mesh; slim = o.get("far", o.mesh); mi.mesh = slim if is_far else whole; mi.skin = skin
 	if human_shadow.is_empty(): sh.mesh = slim; sh.skin = skin
 	else: var h = sew(human_shadow); sh.mesh = h.mesh; sh.skin = skin
+	kind = r.get("persona", {}).get("kind", "human"); nature = r.get("persona", {}).get("nature", "plain"); _sd = float(absi(str(r.get("name", "")).hash()) % 628) / 100.0; if o.has("reach"): reach = o.reach
+	else: _measure(); o.reach = reach
 	_seat(held_r, false); _seat(held_l, true); _acc = 1.0; animate(0.0)
 var whole: ArrayMesh; var slim: ArrayMesh; var is_far := false; var can_far := false
 func distant(x: bool) -> void: # seen from across the road: fewer triangles, the same person
@@ -79,7 +81,13 @@ func set_base(c: String) -> void:
 func hand_pos() -> Vector3: return at_r.global_position
 func head_pos() -> Vector3: return global_position + Vector3(0, (joints[4].y if joints.size() else 1.55) * (1 - .32 * _crouch) + .1, 0)
 func set_flash(c: Color) -> void: mat.set_shader_parameter("flash", c)
-func set_fade(f: float) -> void: mat.set_shader_parameter("fade", f); sh.visible = f < .9
+var _fade := 0.0; var _veil := 0.0
+func set_fade(f: float) -> void: _fade = f; mat.set_shader_parameter("fade", maxf(_fade, _veil)); sh.visible = f < .9
+## thinned out because they are standing between you and yourself
+func veil(x: float) -> void: if not is_equal_approx(x, _veil): _veil = x; mat.set_shader_parameter("fade", maxf(_fade, _veil))
+## how far they reach, hats, horns and shoulders included: [top, half the shoulders, half the head]
+var reach := Vector3(1.78, .3, .14)
+func _measure() -> void: var q := FitStage.span(bb); reach = Vector3(q.top, q.w, q.hw)
 func light(d: float) -> void:
 	if external_light: return
 	_light_t -= d
@@ -115,7 +123,7 @@ func _ik(fwd: float, down: float) -> Vector2: # thigh, shin X rotation
 func _pose(stride: float) -> void:
 	var e: Array[Vector3] = []; e.resize(19); var mv := _mv.normalized() if _mv.length() > .05 else Vector2(0, 1); var run := smoothstep(2.6, 5.2, _spd); var go := smoothstep(.05, .7, _spd); var fat: float = bb.b("fat"); var per := persona
 	var wid := maxf(bb.torso_w(.6) + bb.arm_r(.6) - bb.joint[8].x + (.03 if bb.slot("outer").get("id", "") != "" else .01), 0); var splay := rad_to_deg(atan2(wid, bb.up_len)) + 6.0
-	var hip = -.0 - .30 * _crouch * bb.leg - .02 * go - .05 * run; var bob := absf(sin(_ph * TAU)) * (.022 + .03 * run) * go; hip += bob; var sway := sin(_ph * TAU) * (.018 + .02 * maxf(fat, 0)) * go * (1 - run * .5)
+	var hip: float = -.0 - .30 * _crouch * bb.leg - .02 * go - .05 * run; var bob := absf(sin(_ph * TAU)) * (.022 + .03 * run) * go; hip += bob; var sway := sin(_ph * TAU) * (.018 + .02 * maxf(fat, 0)) * go * (1 - run * .5)
 	var tw := sin(_ph * TAU) * lerpf(5, 11, run) * go
 	e[0] = Vector3(0, tw * mv.y, -sway * 60); e[1] = Vector3(4 * go + 11 * run + 20 * _crouch, -tw * .7, 0); e[2] = Vector3(2 * run + 16 * _crouch + 9 * bb.b("hunch") + sin(_time * 1.7) * .9, -tw * .9, 0); e[3] = Vector3(-8 * _crouch - 5 * bb.b("hunch"), 0, 0); e[4] = Vector3(-(e[1].x + e[2].x) * .62 + sin(_time * .9) * 1.2, tw * .5, 0)
 	var br := sin(_time * 1.7) * 1.2
@@ -134,6 +142,7 @@ func _pose(stride: float) -> void:
 		"heavy": e[0].z *= 1.9; e[2].z = sway * 90; e[5].z -= 5; e[8].z += 5; e[1].y *= 1.5
 		"rigid": for i in [1, 2]: e[i].y = 0; e[5].x *= .35; e[8].x *= .35; e[6].x = 8; e[9].x = 8; e[4].y = roundf(sin(_time * .8) * 1.4) * 14
 		"limping": e[2].z = sin(_ph * TAU) * 6 * go; e[0].z += 4 * go
+	_stand(e, (1 - go) * (1 - _crouch)); hip += _hp.y; sway += _hp.x
 	e[2].z += -lean * 20; e[1].z += -lean * 14; e[4].z += lean * 22; e[4].x += look.x * .6; e[2].x += look.x * .25; e[4].y += look.y
 	e[2].z += 7 * bb.b("tilt"); e[4].z += 9 * bb.b("head_tilt") - 5 * bb.b("tilt")
 	e[17].x = -talking * (6 + 12 * absf(sin(_time * 13)))
@@ -171,6 +180,30 @@ func _fingers() -> void:
 		for j in 3: _hv[o + 8 + j] = lerpf(_hv[o + 8 + j], P[4][j], .3)
 		_hv[o + 11] = lerpf(_hv[o + 11], P[5], .3)
 		sk.set_bone_pose_rotation(b0 + 8, Quaternion.from_euler(Vector3(deg_to_rad(-_hv[o + 9]), 0, deg_to_rad(-s * _hv[o + 8])))); sk.set_bone_pose_rotation(b0 + 9, Quaternion.from_euler(Vector3(deg_to_rad(-_hv[o + 9] * .6), 0, deg_to_rad(-s * _hv[o + 10]))))
+## Standing still, which nobody does. Weight goes from one leg to the other, the shoulders answer the hips, the elbows are never quite straight.
+var kind := "human"; var nature := "plain"; var _sd := 0.0; var _hp := Vector2.ZERO
+func _stand(e: Array[Vector3], k: float) -> void:
+	_hp = Vector2.ZERO; if k <= .01: return
+	var t := _time + _sd * 3; var w := 0.0; var toe := 9.0
+	match kind:
+		"animatronic": # holds, then a motor runs
+			var c := floorf(t / 2.3); var u := smoothstep(0, .22, fposmod(t, 2.3) / 2.3); var r0 := sin(c * 12.9 + _sd); var r1 := sin((c + 1) * 12.9 + _sd); var tn := lerpf(r0, r1, u); var tick := (1.0 if u > .9 and fposmod(t, 2.3) < .62 else 0.0) * sin(t * 60) * 1.4
+			e[4] += Vector3(-3, tn * 24 + tick, 0) * k; e[2].y += tn * 7 * k; e[5] += Vector3(10, 0, 4) * k; e[6].x += 30 * k; e[8] += Vector3(4, 0, -4) * k; e[9].x += (12 + tn * 9) * k; e[1].x -= 2 * k; _hp = Vector2(0, -.006) * k; toe = 3
+		"doll", "plush": # nobody is holding them up very hard
+			var u2 := fposmod(t * .11, 1.0); var sag := smoothstep(0, .88, u2) * (1 - smoothstep(.9, .95, u2)); e[4] += Vector3(7 + 7 * sag, 4, 9 + 13 * sag) * k; e[2] += Vector3(4 + 4 * sag, 0, 4 + 3 * sag) * k; e[1].z -= 3 * k; e[5] += Vector3(5, 0, -9) * k; e[8] += Vector3(-2, 0, 13 - 4 * sag) * k; e[6].x -= 7 * k; e[9].x -= 5 * k; _hp = Vector2(.012, -.012 - .012 * sag) * k; toe = -11
+		"apparition", "dream": # the body arrives a little after they do
+			_hp = Vector2(sin(t * .5) * .02, .02 + sin(t * .9) * .016) * k; e[5] += Vector3(-9 + sin(t * .7) * 4, 0, -5) * k; e[8] += Vector3(-9 + sin(t * .7 + 1) * 4, 0, 5) * k; e[6].x += 6 * k; e[9].x += 9 * k; e[2].x += (4 + sin(t * .6) * 2) * k; e[4] += Vector3(5 + sin(t * .43) * 4, sin(t * .31) * 8, 3) * k; e[13].x -= 26 * k; e[16].x -= 20 * k; e[12].x -= 8 * k; toe = 2
+		_:
+			var pace: float = {restless = .75, stern = .16, polite = .3}.get(nature, .38); w = clampf(sin(t * pace) * 2.6, -1, 1); var big_: float = {stern = .35, polite = .6}.get(nature, 1.0); w *= big_
+			_hp = Vector2(w * .026, -.012 - .004 * absf(w)) * k; e[0].z -= w * 3.4 * k; e[0].y += w * 4 * k; e[1].z += w * 2.4 * k; e[2].z += w * 3.0 * k; e[2].y -= w * 4 * k; e[4].z -= w * 2.0 * k; e[4].y += (sin(t * .47) * 6 + maxf(sin(t * .19) - .6, 0) * 40) * k; e[2].x += sin(t * 1.35) * .8 * k
+			e[5].x += (3 - w * 5) * k; e[8].x += (2 + w * 5) * k; e[6].x += (7 + maxf(-w, 0) * 13) * k; e[9].x += (6 + maxf(w, 0) * 13) * k; toe = 9 + (3.0 if nature == "stern" else 0.0)
+			match nature:
+				"stern": e[2].x -= 5 * k; e[4].x += 2 * k; e[5].z -= 3 * k; e[8].z += 3 * k
+				"polite": e[5] += Vector3(19, 0, 7) * k; e[8] += Vector3(19, 0, -7) * k; e[6].x += 40 * k; e[9].x += 42 * k; e[4].x -= 3 * k
+				"curious": e[4].z += sin(t * .33) * 9 * k; e[2].x += 3 * k; e[4].x -= 2 * k
+				"restless": e[9].x += maxf(sin(t * 2.1), 0) * 16 * k; e[5].x += sin(t * 1.2) * 4 * k
+	# the feet stay where they are while the hips go
+	var side := rad_to_deg(atan(_hp.x / bb.leg)); for o: int in [0, 3]: var s := -1.0 if o == 0 else 1.0; var free := clampf(-w * s, 0, 1) * k; e[11 + o].z += -side + (3.4 * w if kind not in ["animatronic", "doll", "plush", "apparition", "dream"] else 0.0) * k + s * 1.5 * k; e[11 + o].y += -s * toe * k - e[0].y * .8; e[11 + o].x += 9 * free; e[12 + o].x -= 15 * free; e[13 + o].x += 6 * free
 func _layer(e: Array[Vector3], c: String, t: float, w0: float, hp: Vector3) -> Vector3:
 	var p := Clips.sample(c, t); var w: float = p._w * w0; var full: bool = Clips.D[c].get("full", false); var LL = bb.leg
 	for q: String in p:
