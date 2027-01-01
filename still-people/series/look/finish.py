@@ -11,7 +11,7 @@ for f in range(int(T*24)):
     t=f/24; g=f-f%2
     if cache[0]!=g: cache=(g,Image.open(f'{D}/{g:04d}.png').convert('RGB'))
     k=[q for q in K if q['a']<=t][-1]; u=(t-k['a'])/(k['b']-k['a']); z=1+k.get('z',.03)*u; w,h=cache[1].size; cx,cy=k.get('c',[.5,.45]); bw,bh=w/z,h/z; x0=(w-bw)*cx; y0=(h-bh)*cy
-    im=cache[1].resize((W,H),Image.LANCZOS,box=(x0,y0,x0+bw,y0+bh)); a=np.asarray(im,np.float32)*vg+G[g//2%6][...,None]; im=Image.fromarray(np.clip(a,0,255).astype(np.uint8))
+    im=cache[1].resize((W,H),Image.LANCZOS,box=(x0,y0,x0+bw,y0+bh)); a=np.asarray(im,np.float32)/255; l=a.mean(2,keepdims=True); a=l+(a-l)*.90; a=(1-(1-np.clip(a,0,1))**1.0)**.86; a=a*255*vg+G[g//2%6][...,None] # a little lighter and less heavy, for a phone; im=Image.fromarray(np.clip(a,0,255).astype(np.uint8))
     for s,e,txt in C:
         if s<=t<e:
             d=ImageDraw.Draw(im); d.text((W/2,H*.845),txt,font=F,fill='#f6efdd',stroke_width=5,stroke_fill='#14100c',anchor='mm')

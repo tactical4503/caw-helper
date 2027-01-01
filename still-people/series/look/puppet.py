@@ -103,7 +103,7 @@ class Puppet:
         for sd in(-1,1):
             k='r' if sd<0 else 'l'; C=W['chest']; sh=C@V((sd*.188,.002,.398+p.get('shrug',0))); h=p.get('h'+k,{}); R=root.to_3x3()
             w=(lambda v:V(v)) if h.get('world') else (lambda v:root@V(v)); wd=(lambda v:V(v)) if h.get('world') else (lambda v:R@V(v))
-            t=w(h.get('p',(sd*.27,-.03,hp.z-.045))); f=wd(h.get('f',(0,-.12,-1))); n=wd(h.get('n',(-sd,0,0))); pole=wd(h.get('pole',(sd*.35,.9,-.3))); e,d2,pl=ik(sh,t,s.UA,s.FA,pole); W['ua_'+k]=seg(sh,e-sh,-pl); W['fa_'+k]=seg(e,d2,-pl); W['ha_'+k]=seg(e+d2*s.FA,f,n); s.fingers(k,h.get('fist','relax'))
+            t=w(h.get('p',(sd*.27,-.03,hp.z-.045))); f=wd(h.get('f',(0,-.12,-1))); n=wd(h.get('n',(-sd,0,0))); pole=wd(h.get('pole',(sd*.35,.9,-.3))); e,d2,pl=ik(sh,t,s.UA,s.FA,pole); s.miss=getattr(s,'miss',{}); s.miss[k]=(t-(e+d2*s.FA)).length; W['ua_'+k]=seg(sh,e-sh,-pl); W['fa_'+k]=seg(e,d2,-pl); W['ha_'+k]=seg(e+d2*s.FA,f,n); s.fingers(k,h.get('fist','relax'))
             hj=W['pelvis']@V((sd*.088,0,-.02)); q=p.get('f'+k,{}); a=root@V(q.get('p',(sd*.10,0,.083))); kn,d2,pl=ik(hj,a,s.TH,s.SH,R@V((sd*.12,-1,0))); W['th_'+k]=seg(hj,kn-hj,pl); W['sh_'+k]=seg(kn,d2,pl); W['ft_'+k]=T(kn+d2*s.SH)@root.to_3x3().to_4x4()@E(q.get('r',(0,0,sd*9)))
         for n,m in W.items(): B[n].matrix_world=m
         s.W=W
