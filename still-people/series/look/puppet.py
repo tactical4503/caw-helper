@@ -14,7 +14,7 @@ MILKMAN=dict(HOLLIS,skin='#c99a74',hair='#5b4037',shirt='#dcd8cb',cuff='#dcd8cb'
 SHOPPER=dict(JO,hair='#7a3520',shirt='#b0603a',cuff='#b0603a',pants='#c99474',skirt='#b0603a',turtle=False,rib='#e0cfae',belt=None,ear=False,seed=12,cloud=.92,size=.94)
 CARDIGAN=dict(JO,hair='#3a261c',shirt='#b98a2e',cuff='#b98a2e',pants='#c08a68',skirt='#5e3a26',turtle=False,rib='#e0cfae',belt=None,seed=21,cloud=.88,size=.95)
 DALE=dict(HOLLIS,skin='#b9754a',shirt='#cdbd98',cuff='#2b3d63',pants='#3a5263',hat=True)
-def straw(): # Dale's hat. It has to come off, and lie in a road
+def straw(): # a separate object
     H=empty('hat'); m=mat('#cba860','cloth'); loft([oval((0,0,0),.155,.165,18,0),oval((0,0,.010),.157,.167,18,0)],m,.003,H); loft([oval((0,0,.008),.098,.108,14,0),oval((0,0,.060),.090,.100,14,0),oval((0,0,.078),.070,.080,14,0)],m,.005,H); loft([oval((0,0,.010),.1005,.1105,14,0),oval((0,0,.034),.097,.107,14,0)],mat('#4a2a1a','cloth'),.001,H); return H
 def milkcap():
     H=empty('milkcap'); m=mat('#dcd8cb','cloth'); loft([oval((0,0,-.02),.098,.108,14,0),oval((0,0,.03),.100,.110,14,0),oval((0,0,.045),.080,.090,14,0)],m,.004,H); box((0,-.118,-.016),(.12,.07,.008),mat('#2b2b2e','gloss'),.003,rot=(10,0,0),par=H); return H

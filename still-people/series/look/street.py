@@ -41,7 +41,7 @@ def street(far=True):
     for i in range(7): x,y=rd.uniform(-3,3),rd.uniform(-6,16); a=rd.uniform(0,6); pts=[(x+j*.35*math.cos(a)+rd.uniform(-.08,.08),y+j*.35*math.sin(a)+rd.uniform(-.08,.08)) for j in range(7)]; [rod((*p,.001),(*q,.001),.008,mat('#4d4b48'),n=4) for p,q in zip(pts,pts[1:])]
     shop(1,-13,-5.2,6.0,'#b9785a','#4c5d55','HARDWARE',None); shop(1,-5.2,1.9,5.6,'#cdbb93','#5f3c26','SHOES','#9c4a2a',door_y=-2.6)
     shop(1,5.3,12,6.3,'#9f6a50','#3f4f4a','BAKERY','#4d6f60'); shop(1,12,20,5.4,'#c9ab7c','#6a4630','DRUGS','#b0793a'); shop(1,20,31,6.6,'#8d6a55','#4a5a50')
-    box((7.4,3.6,-.01),(8.2,3.4,.26),mat('#8d877b'),.01); box((11,3.6,2.6),(.2,3.4,5.4),mat('#8f6a52'),.01) # the alley the milk van waits in
+    box((7.4,3.6,-.01),(8.2,3.4,.26),mat('#8d877b'),.01); box((11,3.6,2.6),(.2,3.4,5.4),mat('#8f6a52'),.01) # alley
     shop(-1,-13,-4,5.5,'#c2a274','#5d4030','CAFE','#a55a30'); shop(-1,-4,4,6.2,'#a8745a','#41524c','SAVINGS & LOAN'); shop(-1,4,11.5,5.5,'#d0c3a0','#7a4a2e','RADIO  TV','#57756a'); shop(-1,11.5,20,6.4,'#96705a','#4a3a2c'); shop(-1,20,31,5.6,'#bfa77f','#5b6a58')
     for i,(x,y) in enumerate([(-4.4,8.5),(4.5,16),(-4.5,21),(4.6,27),(-5,36),(5,38),(-7,44),(7,46),(-3.5,62),(3.5,64),(-9,58),(9,57),(0,70)]): tree(x,y,5+.4*(i%3),i+1)
     for i in range(7): box((math.copysign(8.5,(-1)**i)+rd.uniform(-1,1),37+i*4.5,2.4),(6,6,4.8),mat(['#d9cfb4','#a9b5a2','#c79a72'][i%3]),.02)
@@ -49,11 +49,11 @@ def street(far=True):
     for y in(7,24,41): rod((4.15,y,0),(4.15,y,7.4),.11,wd,n=8); box((4.15,y,7.0),(1.8,.10,.12),wd)
     for x in(3.4,4.9):
         for a,b in((7,24),(24,41),(-12,7)): q=[(x,a+(b-a)*i/10,7.1-.5*4*(i/10)*(1-i/10)) for i in range(11)]; [rod(u,v,.012,mat('#201d1a'),n=4) for u,v in zip(q,q[1:])]
-    # flag: still moving when nobody is
+    # flag
     rod((-4.3,2.9,0),(-4.3,2.9,5.6),.035,mat('#cfcabd','metal')); F=[]; n=9
     for j in range(7): F.append(obj('flag',[V((0,0,0))]*(2*n),[(i,i+1,n+i+1,n+i) for i in range(n-1)],mat(['#9c3f26','#e6dcc4'][j%2],'cloth')))
     box((4.15,-5.6,.55),(.34,.34,.86),mat('#a33f26'),.02); ball((4.15,-5.6,1.0),(.17,.17,.10),mat('#a33f26'),None,14); rod((4.15,-5.6,.1),(4.15,-5.6,.95),.11,mat('#a33f26'),n=10) # hydrant
-    sky(); world_e(.95); sun((38,-26,0),5.6); return dict(flag=F)
+    sky(); world_e(1.15); sun((33,-13,0),5.4); return dict(flag=F)
 def world_e(e): bpy.context.scene.world.node_tree.nodes['Background'].inputs[1].default_value=e
 def wave(F,t):
     n=9
