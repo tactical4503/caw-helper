@@ -23,6 +23,7 @@ func placed(T: Transform3D, fn: Callable) -> void:
 	for i in 7:
 		var A: Array = [seats, beds, hides, sets, glass, dummies, robes][i]; for j in range(n[i], A.size()):
 			A[j][0] = T * (A[j][0] as Vector3); if i in [0, 1, 5, 6]: A[j][1] = float(A[j][1]) + yaw
+			if i == 3 and A[j].size() > 2: A[j][2] = float(A[j][2]) + yaw
 	for k: String in homes: if not hh.has(k):
 		homes[k].box = T * (homes[k].box as AABB); var I: Dictionary = homes[k].get("inner", {}); for z: String in I: I[z] = T * (I[z] as AABB); indoors[z] = I[z]
 ## the plan's transform for a building whose front centre was drafted at fc, facing south (or north)

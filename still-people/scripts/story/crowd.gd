@@ -246,12 +246,14 @@ func chat(n: NPC, id: String) -> void:
 	if st.talking: return
 	var r: Dictionary = R[id]; if id == "frank" and town.happen.on("lost"): await town.happen.frank(n); return
 	st._hold(n); var T: Array = r.d.talk; var k := int(town.mem().get("l_" + id, 0)); town.mem()["l_" + id] = k + 1; Game.setf("met_l_" + id); var seen_ := Legend.greet(id); await st.ui.say(r.d.n, T[k % T.size()] if seen_ == "" else seen_, n)
+	var rc = town.quiet.recall(id); if rc != "": await st.ui.say(r.d.n, rc, n)
 	while is_instance_valid(n):
 		var X := town.jobs.asks(id); var c: int = await st.ask(n, r.d.n, "", X.map(func(q: Array) -> String: return q[0]) + ["Where are you off to?", "Heard anything?", "What do they say about me?", "I'll let you get on."]); 
 		if c < X.size():
 			await (X[c][1] as Callable).call(); if st.talking and is_instance_valid(n): continue
 			return
-		c -= X.size(); if c == 0: await st.ui.say(r.d.n, plans(r), n)
+		c -= X.size(); if c in [0, 1, 2]: town.quiet.note(id, ["plans", "tale", "me"][c])
+		if c == 0: await st.ui.say(r.d.n, plans(r), n)
 		elif c == 1: await st.ui.say(r.d.n, tale(r), n)
 		elif c == 2: await Legend.ask(st, n, id)
 		else: break
