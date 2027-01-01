@@ -17,7 +17,7 @@
 - A neighbour sometimes catches on a porch step for about three seconds (4 times in a simulated day) and then frees themself.
 - All 62 addresses can be entered. The attics of the capes and bungalows cannot, and motel rooms four and eight are shut on purpose.
 - In the opening, dying takes you back to the last save, which is just after the lights go out.
-- The heaviest fights draw 230 things at once against a budget of 220.
+- Alder Street at eight in the morning now draws up to 237 things at once against a budget of 220 (200 in 0.5.0). The speed test on the build machine was no slower, but a real Intel HD 630 has not been tried.
 - Tasha Vane does not remember Studio B if you talk to her in the street afterwards.
 - Families in the back rooms are drawn whenever the house is near, seen or not.
 - Rivals have one favour and one ally moment each, not full questlines.
