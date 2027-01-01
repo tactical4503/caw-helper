@@ -20,10 +20,10 @@ def crush(n,a,b): x=snd(n); return x[int(a*SR):int(b*SR)]
 # ---- kitchen. The refrigerator is off until the door is shut
 put(fade(loop(snd('room_kitchen'),13.4),.1,.06),0,.42); hum=loop(snd('fridge_hum'),9.5)*np.clip((np.arange(int(9.5*SR))/SR)/.5,0,1)
 put(crush('hands_on_door',0,.5),1.24,.30,.2); put(snd('stove_knob')[:int(.25*SR)],1.52,.22,.25); put(snd('fridge_open')[:int(.25*SR)] if 0 else snd('fixture_squeak')[:int(.6*SR)],2.05,.07,.25)
-put(snd('fridge_shut'),2.70,.95,.3,.12); put(snd('cloth_move'),3.1,.25); put(crush('hands_on_door',0,.6),3.70,.34,.3); put(snd('motor_start')[:int(1.2*SR)],3.95,.26,.35); put(fade(hum,.01,.06)[:int(9.3*SR)],4.1,.36,.35)
+put(snd('fridge_shut'),2.70,.95,.3,.12); put(snd('cloth_move'),3.1,.25); put(crush('hands_on_door',0,.6),3.70,.34,.3); put(snd('motor_start')[:int(1.2*SR)],3.95,.26,.35); put(fade(hum,.01,.06)[:int(9.3*SR)],4.1,.11,.35)
 line(say('hollis','There you go.',.93),5.05,.60,rev=.10)
 for t in(6.25,6.50): put(crush('hands_on_door',0,.4),t,.34,.3)
-put(lp(kn,1500),8.0,1.2,-.45,.5)
+put(lp(kn,1500),8.0,1.7,-.3,.5)
 put(snd('breath_held','voices'),8.95,.45); put(crush('hands_on_door',0,.4)*.6,11.58,.2,.3); put(snd('cloth_move'),12.0,.35)
 # ---- hall. Everything has gone quiet except the refrigerator, a room away
 put(fade(lp(loop(snd('fridge_hum'),16),240),.05,.1)[:int(16*SR)],13.4,.15,-.5); put(fade(loop(snd('room_living'),16),.05,.05),13.4,.32)
