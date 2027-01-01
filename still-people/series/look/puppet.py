@@ -18,6 +18,17 @@ def straw(): # a separate object
     H=empty('hat'); m=mat('#cba860','cloth'); loft([oval((0,0,0),.155,.165,18,0),oval((0,0,.010),.157,.167,18,0)],m,.003,H); loft([oval((0,0,.008),.098,.108,14,0),oval((0,0,.060),.090,.100,14,0),oval((0,0,.078),.070,.080,14,0)],m,.005,H); loft([oval((0,0,.010),.1005,.1105,14,0),oval((0,0,.034),.097,.107,14,0)],mat('#4a2a1a','cloth'),.001,H); return H
 def milkcap():
     H=empty('milkcap'); m=mat('#dcd8cb','cloth'); loft([oval((0,0,-.02),.098,.108,14,0),oval((0,0,.03),.100,.110,14,0),oval((0,0,.045),.080,.090,14,0)],m,.004,H); box((0,-.118,-.016),(.12,.07,.008),mat('#2b2b2e','gloss'),.003,rot=(10,0,0),par=H); return H
+def worn(h,dirt='#4a3d2c',z=(-.20,-.54),amt=.55,fade=.0): # thirty years of weather: blotches, grime that climbs from one end, soft creases
+    key=('worn'+h,dirt,z,amt); 
+    if key in MATS: return MATS[key]
+    m=mat(h,'cloth').copy(); MATS[key]=m; n=m.node_tree.nodes; l=m.node_tree.links; b=n['Principled BSDF']; src=b.inputs['Base Color'].links[0].from_socket; co=n.new('ShaderNodeTexCoord')
+    def noise(sc,lo,hi,sq=(1,1,1)):
+        mp=n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=sq; l.new(co.outputs['Object'],mp.inputs['Vector']); x=n.new('ShaderNodeTexNoise'); x.inputs['Scale'].default_value=sc; x.inputs['Detail'].default_value=6; l.new(mp.outputs['Vector'],x.inputs['Vector']); r=n.new('ShaderNodeMapRange'); r.inputs['From Min'].default_value=lo; r.inputs['From Max'].default_value=hi; l.new(x.outputs['Fac'],r.inputs['Value']); return r.outputs['Result'],x.outputs['Fac']
+    def ma(op,a,c): q=n.new('ShaderNodeMath'); q.operation=op; q.use_clamp=True; [l.new(v,q.inputs[i]) if not isinstance(v,(int,float)) else setattr(q.inputs[i],'default_value',v) for i,v in enumerate((a,c))]; return q.outputs[0]
+    bl,_=noise(6.5,.50,.72); st,_=noise(17,.56,.70); cr,cf=noise(5,.3,.7,(3.2,3.2,.9)); sp=n.new('ShaderNodeSeparateXYZ'); l.new(co.outputs['Object'],sp.inputs[0]); g=n.new('ShaderNodeMapRange'); g.interpolation_type='SMOOTHSTEP'; g.inputs['From Min'].default_value=z[0]; g.inputs['From Max'].default_value=z[1]; l.new(sp.outputs['Z'],g.inputs['Value'])
+    rag,_=noise(11,.30,.62); f=ma('MULTIPLY',ma('ADD',ma('ADD',ma('MULTIPLY',bl,.62),ma('MULTIPLY',st,.45)),ma('MULTIPLY',ma('ADD',g.outputs['Result'],ma('MULTIPLY',ma('MULTIPLY',g.outputs['Result'],rag),.9)),.85)),amt*1.35)
+    x=n.new('ShaderNodeMix'); x.data_type='RGBA'; l.new(f,x.inputs[0]); l.new(src,x.inputs[6]); x.inputs[7].default_value=hexc(dirt); l.new(x.outputs[2],b.inputs['Base Color'])
+    bp=n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.55; bp.inputs['Distance'].default_value=.03; l.new(cf,bp.inputs['Height']); old=b.inputs['Normal'].links[0].from_node; l.new(bp.outputs['Normal'],old.inputs['Normal']); return m
 class Puppet:
     UA,FA,TH,SH=.285,.262,.44,.41; HIP,SHO=.93,.52 # shoulder height above the hips
     def __init__(s,o):
@@ -29,7 +40,7 @@ class Puppet:
         if o.get('hat'): s.hat=straw(); s.hat.parent=s.fc; s.hat.location=(0,.006,.098); s.hat.rotation_euler=(D(-5),0,0)
         if o.get('milk'): s.cap=milkcap(); s.cap.parent=s.fc; s.cap.location=(0,.0,.112)
     def _body(s):
-        o=s.o; top=mat(o.get('jacket',o['shirt']),'cloth'); pa=mat(o['pants'],'cloth'); B=s.b
+        o=s.o; top=mat(o.get('jacket',o['shirt']),'cloth') if not o.get('worn') else worn(o['shirt'],z=(-.14,-.27)); pa=mat(o['pants'],'cloth'); B=s.b
         def ring(z,w,f,b,n=10): # a soft-cornered chest section
             P=[(-.45,-1),(.45,-1),(.88,-.62),(1,0),(.84,.66),(.42,1),(-.42,1),(-.84,.66),(-1,0),(-.88,-.62)]; w*=o.get('w',1.)*(1-o.get('waist',0)*max(0,1-abs(z-.08)/.16)); return [V((x*w,(y*f if y<0 else y*b),z)) for x,y in P]
         if 'jacket' in o: loft([ring(-.20,.196,.152,.150),ring(-.06,.180,.140,.134),ring(.10,.162,.120,.110)],top,.006,B['pelvis'])
@@ -37,7 +48,7 @@ class Puppet:
         loft([ring(-.02,.157,.114,.104),ring(.12,.168,.126,.112),ring(.26,.186,.134,.118),ring(.37,.192,.122,.112),ring(.430,.178,.094,.100),ring(.478,.090,.066,.072)],top,.008,B['chest'])
         for sd in(-1,1):
             k='r' if sd<0 else 'l'
-            ua=s.UA; fa=s.FA; cu=mat(o.get('cuff','#27567a' if 'jacket' not in o else '#f2ecdd'),'cloth')
+            ua=s.UA; fa=s.FA; cu=worn(o['cuff'],z=(-.1,-.26),amt=.8) if o.get('worn') else mat(o.get('cuff','#27567a' if 'jacket' not in o else '#f2ecdd'),'cloth')
             loft([oval((0,0,.048),.034,.040),oval((0,0,.024),.056,.062),oval((0,.0,-.03),.062,.068),oval((0,0,-.14),.056,.062),oval((0,0,-ua-.015),.050,.054)],top,.005,B['ua_'+k])
             loft([oval((0,0,.035),.040,.044),oval((0,0,-.02),.053,.057),oval((0,0,-.11),.049,.053),oval((0,0,-fa+.045),.039,.043)],top,.005,B['fa_'+k]); loft([oval((0,0,-fa+.055),.042,.046),oval((0,0,-fa+.008),.040,.044)],cu,.003,B['fa_'+k])
             g=.66 if o.get('skirt') else .74 if o.get('guard') else 1.; ak=-.425 if o.get('skirt') else -.36; loft([oval((0,0,.0),.070*g,.072*g),oval((0,0,-.07),.088*g,.094*g),oval((0,0,-.25),.080*g,.086*g),oval((0,0,-s.TH-.01),.066*g,.070*g)],pa,.006,B['th_'+k]); loft([oval((0,0,.03),.060*g,.064*g),oval((0,0,-.05),.067*g,.071*g),oval((0,0,ak),.078*(g*g if g<.7 else 1),.086*(g*g if g<.7 else 1))],pa,.006,B['sh_'+k])
@@ -90,20 +101,26 @@ class Puppet:
     def _skirt(s,c,L,w=(.192,.150,.140),h=(.250,.215,.205)):
         P=s.b['pelvis']; r=lambda u:oval((0,.0,-.04-L*u),*[w[0]+(h[0]-w[0])*u,w[1]+(h[1]-w[1])*u],12); loft([oval((0,0,.05),.186,.140,12)]+[r(u) for u in(0,.33,.66,1)],mat(c,'cloth'),.006,P)
     def _guard(s): # a mackintosh worn for thirty years, a rust sash, a whistle, a flat cloth cap
-        o=s.o; C=s.b['chest']; P=s.b['pelvis']; F=s.fc; c=mat('#8fa392','cloth'); d=mat('#66786a','cloth'); rs=mat('#a3572f','cloth'); k=.93
+        o=s.o; C=s.b['chest']; P=s.b['pelvis']; F=s.fc; wn=o.get('worn'); c=worn(o['shirt'],z=(.0,-.62)) if wn else mat('#8fa392','cloth'); c2=worn(o['shirt'],z=(-.16,-.50),amt=.72) if wn else c; d=worn(o['cuff'],amt=.7) if wn else mat('#66786a','cloth'); rs=worn('#7d4630',z=(-.9,-1.),amt=.5) if wn else mat('#a3572f','cloth'); k=.93
         W=lambda z:(key(z,[[-.06,.176],[.12,.186],[.26,.196],[.37,.196],[.44,.170],[.475,.110]]),key(z,[[-.06,.142],[.12,.150],[.26,.152],[.37,.138],[.44,.108],[.475,.082]]),key(z,[[-.06,.130],[.12,.140],[.26,.146],[.37,.136],[.44,.112],[.475,.084]]))
         def R(z,e=0): a,f,b=W(z); return [V(((a+e)*k*math.sin(math.tau*i/14),-(f+e if math.cos(math.tau*i/14)>0 else b+e)*math.cos(math.tau*i/14),z)) for i in range(14)]
         def on(x,z,e): a,f,b=W(z); return V((x,-(f+e)*math.sqrt(max(.02,1-(x/(a*k))**2)),z))
         loft([R(z) for z in(-.06,.12,.26,.37,.44,.475)],c,.006,C)
         sk=lambda z,e=0:oval((0,0,z),key(z,[[-.54,.222],[-.05,.190],[.06,.176]])+e,key(z,[[-.54,.196],[-.05,.158],[.06,.146]])+e,14,0)
-        loft([sk(z) for z in(.06,-.05,-.22,-.40,-.46)],c,.006,P); loft([sk(-.455,.002),sk(-.54,.003)],d,.005,P) # hem gone dark with road water
+        if not wn: loft([sk(z) for z in(.06,-.05,-.22,-.40,-.46)],c,.006,P); loft([sk(-.455,.002),sk(-.54,.003)],d,.005,P) # hem gone dark with road water
+        else: # the hem hangs by its last stitches; a square has been let in by somebody who was not a tailor
+            rh=random.Random(7); lo=[v+V((rh.uniform(-.006,.006),rh.uniform(-.006,.006),rh.uniform(-.020,.026)-(.030 if i in(4,5) else 0))) for i,v in enumerate(sk(-.535,.004))]; loft([sk(z) for z in(.06,-.05,-.22,-.40)]+[sk(-.47,.001),lo],c2,.006,P)
+            pz=mat('#4f5a4e','cloth'); th=mat('#b9ad90','cloth'); yy=lambda z:-key(z,[[-.54,.196],[-.05,.158]]); a_=[V((x,yy(z)*math.sqrt(1-(x/.215)**2)-.004,z)) for x,z in((-.125,-.285),(-.045,-.270),(-.038,-.372),(-.120,-.385))]; obj('patch',a_+[v+V((0,.006,0)) for v in a_],[(0,1,2,3),(7,6,5,4)]+[(i,(i+1)%4,4+(i+1)%4,4+i) for i in range(4)],pz,.001,par=P)
+            for i in range(4):
+                for j in range(5): v=a_[i].lerp(a_[(i+1)%4],(j+.5)/5); q=(v-(a_[0]+a_[2])/2); q.y=0; q.normalize(); rod(v+q*.007+V((0,-.002,0)),v-q*.007+V((0,-.003,0)),.0012,th,P,4)
+            for q in('r','l'): loft([oval((0,-.0,-.235),.0585,.0640),oval((0,0,-.285),.0560,.0600)],mat('#4f5a4e','cloth'),.003,s.b['ua_'+q])
         def strip(Q,h,m,e=.007): # a band lying on the coat through the points Q
             n=len(Q); up=V((0,0,1)); v=[]
             for j,q in enumerate(Q): t=(Q[min(n-1,j+1)]-Q[max(0,j-1)]).normalized(); o_=V((q.x,q.y*1.6,0)).normalized(); w=t.cross(o_).normalized()*h; v+=[q+w,q-w,q-w+o_*e,q+w+o_*e]
             obj('band',v,[(4*j+a,4*j+(a+1)%4,4*j+4+(a+1)%4,4*j+4+a) for j in range(n-1) for a in range(4)]+[(0,1,2,3),tuple(range(4*n-4,4*n))],m,.001,par=C)
         strip([on(-.150+.30*u,.02+.40*u,.001) for u in [i/10 for i in range(11)]],.026,rs); strip([V((.150-.30*u,W(.02+.40*(1-u))[2]*math.sqrt(1-((.150-.30*u)/(W(.02+.40*(1-u))[0]*k))**2)+.002,.02+.40*(1-u))) for u in [i/10 for i in range(11)]],.026,rs)
         loft([R(-.035,.006),R(.020,.006)],rs,.003,C); q=on(.0,-.008,.012); box(q,(.056,.012,.046),mat('#a8975f','metal'),.003,par=C)
-        for z,m in((.38,'#4a4238'),(.29,'#4a4238'),(.11,'#9a8d70')): ball(on(.012,z,.003),(.0125,.007,.0125),mat(m,'gloss'),C,12)
+        for z,m in(((.38,'#4a4238'),(.11,'#9a8d70')) if wn else ((.38,'#4a4238'),(.29,'#4a4238'),(.11,'#9a8d70'))): ball(on(.012,z,.003),(.0125,.007,.0125),mat(m,'gloss'),C,12)
         for z in(-.13,-.26): q=sk(z)[0]; ball((.012,-key(z,[[-.54,.196],[-.05,.158]])-.003,z),(.0125,.007,.0125),mat('#4a4238','gloss'),P,12)
         for q in(-1,1): # collar and pocket flaps
             A=[on(q*.014,.395,.012),on(q*.030,.452,.014),V((q*.092,-.050,.492)),V((q*.128,-.052,.440)),on(q*.100,.372,.016)]; B=[v+V((0,.010,-.002)) for v in A]; obj('lapel',A+B,[(0,1,2,3,4),(9,8,7,6,5)]+[(i,(i+1)%5,5+(i+1)%5,5+i) for i in range(5)],d,.002,par=C)
@@ -136,7 +153,7 @@ class Puppet:
     def _hand(s,sd):
         k='r' if sd<0 else 'l'; H=s.b['ha_'+k]; m=mat(s.o['skin'],'skin'); x=sd
         if s.o.get('guard'): # stuffed cloth gloves as wide as a tea tray
-            G=empty('glove',H); G.scale=(2.05,2.25,1.85); m=mat(s.o['glove'],'cloth'); loft([oval((0,0,.115),.046,.050),oval((0,0,.05),.060,.064),oval((0,0,-.02),.058,.050)],mat('#a89c7e','cloth'),.005,H); H=G; ball((0,-.014,-.055),(.030,.010,.030),mat('#9c9078','cloth'),G,12)
+            G=empty('glove',H); G.scale=(2.05,2.25,1.85); m=mat(s.o['glove'],'cloth') if not s.o.get('worn') else worn(s.o['glove'],'#5d4c36',z=(-.06,-.20),amt=.60); loft([oval((0,0,.115),.046,.050),oval((0,0,.05),.060,.064),oval((0,0,-.02),.058,.050)],mat('#a89c7e','cloth'),.005,H); H=G; ball((0,-.014,-.055),(.030,.010,.030),mat('#9c9078' if not s.o.get('worn') else '#6d604a','cloth'),G,12)
         if s.o.get('big'): G=empty('big',H); G.scale=(s.o['big'],)*3; H=G
         loft([oval((0,0,.030),.026,.031,8),oval((0,0,0),.030,.026,8),oval((x*.002,0,-.035),.040,.020,8),oval((0,0,-.075),.042,.017,8),oval((0,0,-.090),.039,.0145,8)],m,.005,H); F=[]
         for i,(fx,L,r) in enumerate([(.0285,.072,.0100),(.0095,.080,.0104),(-.0098,.074,.0098),(-.0275,.058,.0086)]): # index sits on the thumb side
