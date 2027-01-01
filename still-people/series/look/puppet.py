@@ -137,6 +137,7 @@ class Puppet:
         k='r' if sd<0 else 'l'; H=s.b['ha_'+k]; m=mat(s.o['skin'],'skin'); x=sd
         if s.o.get('guard'): # stuffed cloth gloves as wide as a tea tray
             G=empty('glove',H); G.scale=(2.05,2.25,1.85); m=mat(s.o['glove'],'cloth'); loft([oval((0,0,.115),.046,.050),oval((0,0,.05),.060,.064),oval((0,0,-.02),.058,.050)],mat('#a89c7e','cloth'),.005,H); H=G; ball((0,-.014,-.055),(.030,.010,.030),mat('#9c9078','cloth'),G,12)
+        if s.o.get('big'): G=empty('big',H); G.scale=(s.o['big'],)*3; H=G
         loft([oval((0,0,.030),.026,.031,8),oval((0,0,0),.030,.026,8),oval((x*.002,0,-.035),.040,.020,8),oval((0,0,-.075),.042,.017,8),oval((0,0,-.090),.039,.0145,8)],m,.005,H); F=[]
         for i,(fx,L,r) in enumerate([(.0285,.072,.0100),(.0095,.080,.0104),(-.0098,.074,.0098),(-.0275,.058,.0086)]): # index sits on the thumb side
             a=empty('f',H); a.location=(x*fx,0,-.086); loft([oval((0,0,.008),r,r*1.02,6),oval((0,0,-L*.5),r*.96,r*.98,6)],m,.002,a); b=empty('g',a); b.location=(0,0,-L*.48); loft([oval((0,0,.004),r*.95,r*.97,6),oval((0,0,-L*.38),r*.88,r*.88,6),oval((0,0,-L*.52),r*.52,r*.5,6)],m,.002,b); F.append((a,b))
