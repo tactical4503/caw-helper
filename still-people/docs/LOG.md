@@ -22,4 +22,6 @@
 - **An emptied slot stays empty.** New abilities take a free slot once. Found by saving with a blank slot and opening the file again.
 - **The first night is played, not told.** The photograph is the creator; the count is a stealth lesson with four answers.
 - **Missions list their leads.** Anything hidden behind a clock or a rumour has one plain line in the folder saying where to start.
+- **The overlay lost its boxes again.** 0.5.1 first put solid plates behind everything and turned the ability cards black and white. Side by side with 0.5.0 it was worse, so the floating prompt, painted cards and fading bars came back.
+- **Quiet before loud.** After dark a room can be slightly wrong, once a day each, and never while anything else is going on (`scripts/story/quiet.gd`).
 - **Lost Property takes things, not health.** A place with its own rules needed one that changes how you fight there.

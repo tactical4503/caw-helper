@@ -29,7 +29,7 @@ Everything can be changed in Settings, Controls. Every menu works with a control
 | The movement, defence and ultimate abilities | V, R, T | hold RB, then LB, LT, RT |
 | Throw a coin | G | RT |
 | Eat a mint | H | From Belongings |
-| Camera distance | Mouse wheel | Settings, Picture |
+| Camera distance | Mouse wheel | Settings, Camera |
 | File (map, people, journal, belongings, skills, legacy) | Esc or J | Start |
 | Next / previous tab | Mouse | LB / RB |
 

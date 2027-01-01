@@ -1,6 +1,6 @@
 # Checklist
 
-Version 0.5.0. **Completed** means it is in the game, can be played, and was run. **Partly done** means some of it is. **Remaining** means none of it is.
+Version 0.5.1. **Completed** means it is in the game, can be played, and was run. **Partly done** means some of it is. **Remaining** means none of it is.
 
 ## Completed
 - Performance pass: distant bodies and buildings, culling, shared effects, warm-up. Figures in PERFORMANCE.md.

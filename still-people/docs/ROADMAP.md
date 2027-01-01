@@ -11,6 +11,7 @@
 - 0.3.0: 218 garments, 59 shoes, 32 gloves, 39 hats, 15 pairs of eyewear, 87 hairstyles, 41 beards and moustaches, 68 materials, 65 patterns, 50 paint shapes, 24 builds, 56 finished looks. 16 kinds, 32 evolutions, 30 powers, 17 weapons, 5 instruments, 10 fittings.
 - 0.4.0: the town. Six districts on curving streets, 65 plots, 86 neighbours who walk everywhere they go, houses with kitchens and beds, ten missable happenings, nine working shops, an arcade game, a sound for each district. See `town/TOWN.md`.
 
+- 0.5.1: how it looks and reads. A larger creator, a camera that makes room for big people, standing poses, dressed rooms and an October street, and quiet wrongness after dark.
 - 0.5.0: who you are. A prison opening, twelve classes on one ability system with seven slots and two ways to grow each, backgrounds, a rebuilt creator, clothes that change what you can do, every home open, lying flat, hanging and hiding, stories the town tells about you, a planning page, two town missions, a personal history and a way down.
 
 ## Next, in this order

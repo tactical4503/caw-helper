@@ -22,6 +22,8 @@ Source plates are in `assets/source/higgsfield`; `tools/build_atlases.py` cuts t
 | Shop signs and shop windows (town overhaul) | c4a234b6-dcbe-4987-b80a-2b238f85ee13 |
 | Powers and kinds icons | 4ccd391a-0798-4f6c-abf3-4bbbf70b96de |
 | Ability and class cards (`hf_cards1` to `4`) | job IDs not recorded |
+| Paper, folder and record plates for the 0.5.1 interface | 9e0d126c-252f-4568-9c4a-212d4504090a, c4b2c305-fa05-4326-9dbf-4b4ae21e971e |
+| Room and street dressing, sheets 1 and 2 | 8b4c666a-9d79-4b5f-aa37-dfc1662ef24d, af2051ff-083f-4144-bbf1-a6e04a6faedd |
 | Prison and records walls (`hf_prison`) | d0e2e64b-8dce-4707-980b-1da998482998 |
 
 Plates not listed (first exterior, interior, foliage, patterns, signs, optics, machines, faces, night, dusk and dawn skies) came from the same account; their job IDs were not recorded.
